@@ -46,6 +46,7 @@ func _next_floor() -> void:
 	IcePatches.place(_world, BiomeCompiler.compile_surface(biome))  # as Main
 	_seed += 1
 	_view = WorldViewRoot.new()
+	_view.stage.retain_placements = true
 	_view.stage.mood = biome.mood
 	_view.stage.prop_style = biome.id
 	_view.stage.look = biome.look

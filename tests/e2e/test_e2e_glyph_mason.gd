@@ -74,4 +74,7 @@ func test_keeper_rest_and_glyph_mason_deployment_from_the_real_portal() -> void:
 	await e.frames(12)
 	assert_eq(fixtures._devices.size(), 1)
 	if fixtures._devices.size() == 1:
-		assert_eq(fixtures._devices[0].axle.name, &"GlyphDart")
+		var device := fixtures._devices[0]
+		assert_eq(device.form, Fixtures.Rig.Gear.BASE)
+		assert_eq(device.axle.name, &"Sentry")
+		assert_same((device.axle as MeshInstance3D).mesh, Fixtures.Rig.AIM_MESH)

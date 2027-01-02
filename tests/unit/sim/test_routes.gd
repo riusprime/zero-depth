@@ -314,13 +314,20 @@ func test_deep_floors_have_an_extra_chest_and_an_epic_altar_property() -> void:
 		)
 		var epic := 0
 		for i in d.rewards.size():
+			var room := d.floor_layout.room_of(d.rewards.pos(i))
 			if i < n.rewards.size():
-				assert_eq(d.rewards.pos(i), n.rewards.pos(i), "the floor's own rewards stay put")
+				assert_eq(room, n.floor_layout.room_of(n.rewards.pos(i)), "same reward room")
+				assert_eq(d.rewards.kind[i], n.rewards.kind[i])
+				assert_eq(d.rewards.price[i], n.rewards.price[i])
+				if not d.floor_layout.pillar_rooms.has(room):
+					assert_eq(d.rewards.pos(i), n.rewards.pos(i), "untouched outside a pillar room")
+			if d.floor_layout.pillar_rooms.has(room):
+				var center := d.floor_layout.rooms[room].get_center()
+				assert_gt(d.rewards.pos(i).distance_to(center), VoidPillars.RADIUS)
 			if Routes.is_epic_altar(d, i):
 				epic += 1
 				assert_eq(d.rewards.kind[i], RewardStore.Kind.ALTAR)
 				assert_eq(d.rewards.price[i], 0, "free")
-			var room := d.floor_layout.room_of(d.rewards.pos(i))
 			assert_ne(room, d.floor_layout.boss_room, "never in the boss room")
 			assert_ne(room, d.floor_layout.start_room, "never in the start hall")
 			if i >= n.rewards.size():  # the Deep extras keep clear of the shop and the Overrun room

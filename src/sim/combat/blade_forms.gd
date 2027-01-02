@@ -340,7 +340,10 @@ static func _advance_knock(w: World) -> void:
 		if i > 0 and w.actors.dead[i] == 0:
 			var vent := (b.k_left[j] & BladeState.VENT_SLIDE) != 0
 			# The Hive Lens can take control of a moving drone mid-slide.
-			if vent and w.actors.state[i] >= BossSignatures.EGG:
+			if (
+				ElitePatterns.braced(w.actors, i)
+				or (vent and w.actors.state[i] >= BossSignatures.EGG)
+			):
 				b.remove_knock(j)
 				continue
 			var at := w.actors.pos(i)

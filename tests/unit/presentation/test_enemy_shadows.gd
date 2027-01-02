@@ -43,7 +43,6 @@ const VAT_KINDS: Array[int] = [
 	ActorStore.Kind.SPLITTER,
 	ActorStore.Kind.SPLITLING,
 	ActorStore.Kind.SHIELD_BEARER,
-	ActorStore.Kind.MENDER,
 	ActorStore.Kind.MINE_LAYER,
 	ActorStore.Kind.SNIPER,
 ]

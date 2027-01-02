@@ -126,7 +126,9 @@ func advance(delta: float, reader: WorldReader, paused: bool, duck_db: float) ->
 			p.play(at)
 		changing = false
 	var trim := -7.0 if paused else duck_db * 0.4
-	if heart.get("state") == &"consume":
+	if reader != null and reader.forgotten_cinematic():
+		trim = minf(trim, -12.0)
+	elif heart.get("state") == &"consume":
 		trim -= 6.0
 	elif heart.get("state") == &"rupture" and heart.get("cycle", 0) > 0:
 		trim -= 14.0

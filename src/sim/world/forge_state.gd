@@ -65,3 +65,5 @@ func hash_into(h: StateHasher) -> void:
 			h.add_f32(p.x)
 			h.add_f32(p.y)
 		h.add_ints(m.hits)
+		if m.has("wand"):
+			h.add_string(CanonicalValue.sha256_hex(m.wand))

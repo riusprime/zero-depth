@@ -5,6 +5,8 @@ extends "fold_detail.gd"
 const HeartShaders := preload("heart_shaders.gd")
 const Inlay := preload("res://src/presentation/world_view/regional_gear/attack_cues.gd")
 const Warm := preload("res://src/presentation/world_view/attack_forms/power_warmup.gd")
+const Embers := preload("res://src/presentation/world_view/attack_forms/ember_bed.gd")
+const Teeth := preload("res://src/presentation/world_view/crown_recall_view.gd")
 var _samples: Dictionary = {}
 var _motion := false
 
@@ -77,10 +79,51 @@ func _region() -> void:
 	await _save("burn")
 	card.queue_free()
 	await _enamel()
+	await _keeper()
+	if not await record_forgotten(_main, _save):
+		push_error("Missing the seal, reflection or soul light")
+		_failed = true
 	if not await HeartShaders.record(self):
 		push_error("Missing one or more Heart passes")
 		_failed = true
 	_finish_pass()
+
+
+## The gate route skips this side room. Record the seal, woven outfit, threads,
+## spherical shell and light spill before visiting the Heart in the same world.
+## This recorder also runs against the shipping pack without tests or shortcuts.
+static func record_forgotten(main: Main, draw: Callable) -> bool:
+	var w := main.driver.world
+	var z := w.forgotten
+	var view := main.view.forgotten
+	if z == null or view == null or z.phase != ForgottenState.Phase.WAIT:
+		return false
+	w.actors.set_pos(0, ForgottenEncounter.fit(w, z.spawn - Vector2(3.0, 0.0)))
+	w.vel = Vector2.ZERO
+	step_review(main, 1)
+	if z.phase != ForgottenState.Phase.INTRO:
+		return false
+	step_review(main, 106)
+	main.view.rig.view_size = 10.1
+	main.view.rig.snap_to(SimPlane.to_3d(z.spawn, 0.55))
+	await draw.call("forgotten-cloth")
+	if not view.reflection.is_visible_in_tree():
+		return false
+	step_review(main, ForgottenState.INTRO_TICKS - 106 + ForgottenDuel.READY + 9)
+	var i := w.actors.index_of(z.actor_id)
+	if i <= 0:
+		return false
+	await draw.call("forgotten-aim")
+	Damage.share(w, i, w.actors.hp[i], w.actors.ids[0], z.spawn, &"echo")
+	step_review(main, 1 + ForgottenState.IGNITE + 8)
+	main.view.rig.snap_to(SimPlane.to_3d(z.spawn, 0.55))
+	await draw.call("forgotten-winner")
+	if z.winner < 0 or not view.rising[z.winner].is_visible_in_tree():
+		return false
+	step_review(main, ForgottenState.REVEAL_TICKS - ForgottenState.IGNITE)
+	main.view.rig.snap_to(SimPlane.to_3d(w.player_pos(), 0.55))
+	await draw.call("forgotten-bound")
+	return w.soul != null and view.follower.ball.is_visible_in_tree()
 
 
 ## The palette sheet shares its material across all eight districts. Record
@@ -99,6 +142,74 @@ func _enamel() -> void:
 			push_error("Unpainted local attack for " + key)
 			_failed = true
 		await _save("enamel-" + key, 2)
+	stage.queue_free()
+
+
+## The normal path never guarantees an elemental Void wand or so many
+## simultaneous lenses. Record the single and batched material variants.
+class LensFrame:
+	extends WorldReader
+	var rows: Array[Dictionary] = []
+	var frame := 0
+
+	func tick() -> int:
+		return frame
+
+	func attack_spec(_id: StringName) -> Dictionary:
+		return {"elements": PackedStringArray(["ember"])}
+
+	func attack_digest() -> String:
+		return "ember"
+
+	func void_shots() -> Array[Dictionary]:
+		return rows
+
+
+func _keeper() -> void:
+	var f := _world.floor_layout
+	if f.pillar_rooms.size() != VoidPillars.COUNT:
+		push_error("Missing Void chambers")
+		_failed = true
+		return
+	_focus(f.boss_door_center, 13.0)
+	await _save("barrier")
+	var p := f.rooms[f.pillar_rooms[0]].get_center()
+	_focus(p, 14.0)
+	await _save("pillar")
+	var stage := Node3D.new()
+	root.add_child(stage)
+	var bed := Embers.make_pool(1)
+	stage.add_child(bed)
+	bed.begin()
+	bed.add(Transform3D(Basis.IDENTITY, SimPlane.to_3d(p + Vector2.UP * 3.0, 0.06)), Color.WHITE)
+	bed.finish()
+	var crown := Teeth.new()
+	stage.add_child(crown)
+	crown.sync(
+		{
+			"shape": &"crown_recall",
+			"returning": false,
+			"progress": 800,
+			"radius": 0.61,
+			"fraction": 0.6,
+			"lanes": PackedVector2Array([p, p + Vector2.LEFT * 3.0, p, p + Vector2.RIGHT * 3.0])
+		}
+	)
+	var reader := LensFrame.new(_world)
+	var lenses := VoidView.new()
+	stage.add_child(lenses)
+	for i in VoidView.DETAIL + 4:
+		var at := p + Vector2(i % 5 - 2, i / 5 - 1) * 1.6
+		reader.rows.append(
+			{"id": i + 1, "pos": at, "dir": Vector2.RIGHT, "aura": 1.0, "pull": 2.5, "hit_age": 2}
+		)
+	lenses.sync(reader)
+	reader.frame = 10
+	lenses.sync(reader)
+	if lenses.voids != reader.rows.size() or lenses._burst.count != 4:
+		push_error("Missing batched Void bodies")
+		_failed = true
+	await _save("keeper")
 	stage.queue_free()
 
 

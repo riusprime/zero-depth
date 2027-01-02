@@ -62,10 +62,11 @@ func draw(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 	var r := float(ray.half)
 	var span := float(ray.length)
 	var u := Art.progress(s, sub)
-	var held: bool = s.state == &"lock"
-	var firing: bool = s.state == &"fire"
-	var spent: bool = s.state == &"recover"
-	var warming: bool = s.state == &"charge"
+	var cast: StringName = s.get("cast_state", s.state)
+	var held: bool = cast == &"lock"
+	var firing: bool = cast == &"fire"
+	var spent: bool = cast == &"recover"
+	var warming: bool = cast == &"charge"
 	var charge := smoothstep(0.0, 1.0, u) if warming else 1.0
 	var rest := 1.0 - smoothstep(0.0, 0.78, u) if spent else 1.0
 	var t := 0.0 if calm else time

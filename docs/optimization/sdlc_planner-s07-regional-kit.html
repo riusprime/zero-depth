@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to improve resource use and loading for this opportunity. Warm only reachable scenery.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "S07 · Warm only reachable scenery",
+  "objective": "Defer unreachable scenery without moving stalls into a transition or play.",
+  "current": "Boot and each kit floor request every district. On Metal, first-floor assets and optional poses can overlap the boot kit pass.",
+  "evidence": "The investigation estimates at most 25.26 MiB of incremental local imports after sharing. The current district must be added back.",
+  "expected": "Fewer unnecessary requests and lower measured wait or residency with identical scenery.",
+  "cause": "Common and district models share one unconditional loop.",
+  "path": "Hall → common → actual floor → parallel dressing and models → market substitution and court → retirement.",
+  "strategy": "Verify the 26 candidates before narrowing both passes. Evaluate retirement separately.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the matching GODOT editor and bash scripts/native/ensure.sh debug for GUT. Inspect existing traces first. Limit new runs to authorized targeted cases.",
+  "exclusions": "No asset repacking or changes to visual fidelity.",
+  "dependencies": "S00 supplies matched reference runs. Reconcile implemented S01, S03, S05, S08, S09, S22 and S25 contracts.",
+  "risks": "A shorter kit pass may leave the same wait for first-floor assets. Late reads, fallback changes and reload churn can erase a gain.",
+  "recovery": "Restore full selection and retain cache entries. Recheck the affected route.",
+  "notes": "File totals overlap texture sharing. The permanent detail library can limit savings. Earlier estimate · P2 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Select district pieces before lookup and release proven idle entries",
+      "objective": "Keep every reachable model ready without warming every district.",
+      "current": "BootWarm can stage the hall after stone_arch, brazier_pole and shop preparation. Boot and kit floors each traverse all 100 specs. The court separately prepares six reduced meshes per district.",
+      "expected": "One ordered selection for boot and actual floors, with a conservative full fallback, verified reader coverage and measured cache lifetimes.",
+      "evidence": "Gun seed 525 targets Hanging Market. A spice_stall placement may become silk_trader before StageKit even tests availability. Ruins can draw clay_urn. A revision-zero Wispwood save can lack district walls yet still draw its court.",
+      "cause": "Tags alone omit scenery. A boot-only filter shifts unused reads to the first floor. Waiting for placements would serialize dressing and pool setup.",
+      "ownership": "FloorAssembly owns the actual reader and look. On eligible CPUs start_dress calls has_structure before queue_pools. StageDresser checks file existence, then bakes without mesh reads. The models job joins before view setup and floor_dress joins before attach. On Metal, leave kit reads on boot_models. The first_floor_assets worker starts after enemy imports and must join even if _warm_kit stops early.",
+      "patterns": "Audit these groups against KIT, OTHER, landmark composition, court STAGE and FALLBACK, stories, generated names and actual placements. Wispwood includes root_buttress, ivy_pier, saffron_stump, fallen_arch, canopy_arch, seed_lantern, moon_bloom, split_oak. Belfry includes lancet_pier, bronze_winch, belfry_yoke, clapper_cradle, sundial, broken_cogs, bell_weight, fallen_bell, sun_bell. Hanging Market includes rug_booth, flower_pier, spice_baskets, mosaic_font, mooring_crane, carpet_rack, rope_bollard, fruit_dome, silk_trader.",
+      "approach": "Review #16 of 34 · Regional scenery. Recount unique scenery after texture sharing. Keeping fewer pieces ready could save memory across rooms but risks a missing variant or a hitch on first use. Trace ID, caller, phase, hit and mesh identity in a temporary diagnostic run. Promote uncertain or shared IDs to common. Keep at least 74, including all wall and cover roles, purpose pieces, hazards, shop dependencies and chest. Recompute distinct district dependencies minus common and resident paths after S01. Stop unchanged if no meaningful avoidable work remains.",
+      "changes": "In KitModels define proven groups in SPECS order. Boot selects common. Both FloorAssembly paths select common plus the actual style group and extras. Before queue_pools collect wall_piece and layout_prop names, all look pool and square_cover keys and decor_swap values on the main thread. Include edge choices. Feed immutable IDs through queue_pools into the same optional value-only ViewWarmup.warm selection as S05 and S08. Missing kit IDs mean full coverage. Pass IDs through _warm_shared. In _warm_kit skip excluded IDs after the boot stop check and before get_piece. Preserve hall isolation, chest split, decor and Arena.warm. Extend test_regional_kit.gd with cold reader and cache checks.",
+      "constraints": "Keep full warming for unclassified kit requests, overrides and tools. Preserve kit=false. Leave availability checks, cache-miss behavior, CodeProps, original scenery switches and fallbacks intact. Keep world_view_root.gd within 1,000 lines by moving binding into ViewWarmup if needed.",
+      "edges": "Only if retained bytes warrant it, retire prior selection minus current in staged _plan_pools before dress, after common and retirement joins. Confirm old view destruction with a weak reference. Skip direct builds, pending frees, other live owners, cancellation and uncertain pins. Drop only privately owned decor keys before path entries. Keep split, hall and shared library references. Never clear all caches. Keep the Mac after_models callback, stop signals and extra.finish independent of any early kit return. Recheck overlaps against the incremental preparation baseline.",
+      "fallback": "Reinstate disputed IDs. Disable retirement on return stalls. Revert the selector and bindings if gains disappear or parity fails.",
+      "shared": "Required input from S00. Use S00 spread. Recount S01 external UID sharing and S09 baked dependencies. Preserve S03 original versus displayed placements and S05 arena flag. Merge S08 arguments without changing enemy selection. Give S22 and S25 only confirmed IDs. Reconcile extras at handoff and drop stale hints. Hints never authorize skipping a real lookup. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S07, record kitMiB, firstMove and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Provide proven groups, common exceptions, canonical paths, last readers and marginal results.",
+      "regression": "A warm process can conceal a late synchronous model read or a stale decor entry.",
+      "observations": "Capture before boot, after common, after models, after court batching and after teardown. On Metal time kit completion, remaining wait in extra.finish() and common_done separately. Compare the exposed wait through first control in uninstrumented runs.",
+      "prohibited": "No new loader, speculative reads, art reductions, simulation or save changes.",
+      "sources": [
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Boot now passes a Mac asset callback to the common worker."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 174,
+          "anchor": "for id in KitModels.HALL_PIECES:",
+          "why": "Hall first, including its separate shop pass."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 90,
+          "anchor": "_warm_shared(true, false, true)",
+          "why": "Boot calls the same model loop as floors."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 41,
+          "anchor": "_warm_shared(kit, shop)",
+          "why": "The floor already knows its style here."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 186,
+          "anchor": "for id: StringName in KitModels.SPECS:",
+          "why": "Filter before get_piece. Preserve cancellation and split."
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 293,
+          "anchor": "const HALL_PIECES: Array[StringName] = [&\"brazier_pole\", &\"stone_arch\"]",
+          "why": "Brazier and arch use the hall cache."
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 334,
+          "anchor": "var cache := _hall_cache if id in HALL_PIECES else _cache",
+          "why": "The full path selects a cache entry, including cached absence."
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 301,
+          "anchor": "static var _stage_library: Resource = _detail_library()",
+          "why": "The static detail library can outlive every instance."
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 438,
+          "anchor": "var key := mesh.get_instance_id()",
+          "why": "Reduced meshes use the original mesh instance ID."
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 365,
+          "anchor": "if SPECS[id][\"role\"] in [&\"wall\", &\"cover\"] and get_piece(id).is_empty():",
+          "why": "Structure probes can load real files."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 335,
+          "anchor": "var rules := RunSaver.floor_tables(run, repo, &\"\" if old else biome_id)",
+          "why": "Old saves can omit regional generation while keeping the style."
+        },
+        {
+          "file": "src/sim/map/regional_rooms.gd",
+          "line": 50,
+          "anchor": "const KIT := {",
+          "why": "Compare KIT, OTHER and landmark branches against all three districts."
+        },
+        {
+          "file": "src/sim/map/regional_rooms.gd",
+          "line": 147,
+          "anchor": "f.piece_tags[key] = _tags[i]",
+          "why": "Successful placements publish tags after connectivity checks."
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 1664,
+          "anchor": "return f.piece_tag(_w.walls[i])",
+          "why": "Read the realized wall tag."
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 1694,
+          "anchor": "_layout_wall_index[FloorLayout.piece_key(_w.walls[k])] = k",
+          "why": "Layout prop lookup lazily fills a wall index. Keep this on the owner."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 80,
+          "anchor": "and (preparing_hall or not (ViewWarmup.hall_ready() if hall else ViewWarmup.common_done()))",
+          "why": "Floor entry waits for common models. Hall can proceed earlier."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 168,
+          "anchor": "while _retiring > 0:",
+          "why": "The retirement barrier precedes queue execution."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 224,
+          "anchor": "root.queue_free()",
+          "why": "Uncovered queue_free is outside the retirement counter."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 93,
+          "anchor": "dress = _view.stage.start_dress(_reader)",
+          "why": "Parallel dressing can precede queue_pools."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 101,
+          "anchor": "q.add_started_worker(\"floor_dress\", dress)",
+          "why": "Adopt the started job before attach."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 145,
+          "anchor": "_view.queue_pools(q, _reader, _biome.palette)",
+          "why": "Synchronous builds also queue pools."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 393,
+          "anchor": "ViewWarmup.warm.bind(",
+          "why": "Pass immutable selections to models before setup."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 661,
+          "anchor": "if reader.final_arena() or mood == null or not KitModels.has_structure():",
+          "why": "Early dressing consults structural readiness."
+        },
+        {
+          "file": "src/presentation/world_view/stage_dress_plan.gd",
+          "line": 89,
+          "anchor": "dressing.merge(StageDresser.look_input(look), true)",
+          "why": "The constructor snapshots resolved pools before the bake."
+        },
+        {
+          "file": "src/presentation/world_view/stage_dresser.gd",
+          "line": 152,
+          "anchor": "if StageKit.has_piece(StringName(str(k))):",
+          "why": "Pool membership uses availability."
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 279,
+          "anchor": "return KitModels.SPECS.has(id) and ResourceLoader.exists(KitModels.dir + String(id) + \".glb\")",
+          "why": "Presence is independent of residency."
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 169,
+          "anchor": "available[id] = not piece_of(id).is_empty()",
+          "why": "First per-placement lookup precedes chunk creation."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 704,
+          "anchor": "displayed = StoryScenery.market_variant(placements)",
+          "why": "Market substitution happens before the kit consumes placements."
+        },
+        {
+          "file": "src/presentation/world_view/region_scenery.gd",
+          "line": 183,
+          "anchor": "if KitModels.get_piece(&\"silk_trader\").is_empty():",
+          "why": "High density may read a trader absent from wall tags."
+        },
+        {
+          "file": "src/presentation/world_view/region_scenery.gd",
+          "line": 168,
+          "anchor": "_model(ledge, &\"clay_urn\", Vector3(1.59, .02, .38), Vector3(.54, .71, .54))",
+          "why": "Ruins can consume clay_urn."
+        },
+        {
+          "file": "src/presentation/world_view/region_scenery.gd",
+          "line": 27,
+          "anchor": "&\"belfry\": &\"sun_bell\",",
+          "why": "Belfry wall story can use sun_bell."
+        },
+        {
+          "file": "src/presentation/world_view/region_scenery.gd",
+          "line": 389,
+          "anchor": "var id := &\"canopy_arch\" if forest else &\"mooring_crane\"",
+          "why": "Showpieces have separate style selection."
+        },
+        {
+          "file": "src/presentation/world_view/regional_stage.gd",
+          "line": 74,
+          "anchor": "Arena.warm(style)",
+          "why": "Keep the court warm call within the models job."
+        },
+        {
+          "file": "src/presentation/world_view/regional_arena.gd",
+          "line": 35,
+          "anchor": "for id: StringName in STAGE.get(biome, []):",
+          "why": "Six per-style models prepare decor LOD."
+        },
+        {
+          "file": "src/presentation/world_view/regional_arena.gd",
+          "line": 177,
+          "anchor": "key = FALLBACK[biome][slot % 3]",
+          "why": "An absent court piece can select a fallback."
+        },
+        {
+          "file": "src/presentation/world_view/biome_edge.gd",
+          "line": 132,
+          "anchor": "var pools: Dictionary = StageDresser.look_input(look).get(\"pools\", {})",
+          "why": "Edge models also come from look pools."
+        },
+        {
+          "file": "src/presentation/world_view/final_arena_stage.gd",
+          "line": 487,
+          "anchor": "var model := StarVoid.model_piece(&\"floating_island_starfall\", true)",
+          "why": "The island remains a real arena consumer."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 113,
+          "anchor": "if DisplayServer.get_name() == \"headless\":",
+          "why": "Headless checks do not exercise renderer threading."
+        },
+        {
+          "file": "tests/unit/presentation/test_regional_kit.gd",
+          "line": 6,
+          "anchor": "for id: StringName in RegionalRooms.SIZE:",
+          "why": "This test checks footprints, not warm coverage."
+        },
+        {
+          "file": "tests/unit/presentation/test_prism.gd",
+          "line": 71,
+          "anchor": "var displayed := Scenery.market_variant(pieces)",
+          "why": "Existing market transform and wall assertions."
+        },
+        {
+          "file": "tests/unit/presentation/test_view_build_queue.gd",
+          "line": 333,
+          "anchor": "for c: Array in [[&\"ruins\", 7, 1], [&\"night_rocks\", 11, 2]]:",
+          "why": "Existing sliced comparison omits all three districts."
+        },
+        {
+          "file": "tests/unit/sim/test_regional_rooms.gd",
+          "line": 4,
+          "anchor": "const SEEDS := {&\"wispwood\": [519, 524], &\"belfry\": [537, 523], &\"hanging_market\": [525, 548]}",
+          "why": "Use verified fixture definitions and check style at runtime."
+        },
+        {
+          "file": "tests/unit/sim/test_regional_rooms.gd",
+          "line": 154,
+          "anchor": "save.erase(\"room_revision\")",
+          "why": "Legacy Continue fixture."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation after native registration."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 24,
+          "anchor": "Assembly._warm_assets()",
+          "why": "The extra worker prepares floor assets and optional poses while the boot worker owns kit reads."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 165,
+          "anchor": "extra.start(_after_models, \"first_floor_assets\")",
+          "why": "Metal can overlap this worker with kit loading once enemy imports finish."
+        }
+      ],
+      "watch": [
+        "src/app/boot_warm.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/kit_models.gd",
+        "src/app/floor_plan.gd",
+        "src/sim/map/regional_rooms.gd",
+        "src/sim/world/world_reader.gd",
+        "src/app/cover_loads.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/world_view/stage_dress_plan.gd",
+        "src/presentation/world_view/stage_dresser.gd",
+        "src/presentation/world_view/stage_kit.gd",
+        "src/presentation/world_view/region_scenery.gd",
+        "src/presentation/world_view/regional_stage.gd",
+        "src/presentation/world_view/regional_arena.gd",
+        "src/presentation/world_view/biome_edge.gd",
+        "src/presentation/world_view/final_arena_stage.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "tests/unit/presentation/test_regional_kit.gd",
+        "tests/unit/presentation/test_prism.gd",
+        "tests/unit/presentation/test_view_build_queue.gd",
+        "tests/unit/sim/test_regional_rooms.gd",
+        "scripts/ci/gut_shard.sh",
+        "src/app/main.gd",
+        "src/presentation/world_view/detail_kit.res",
+        "src/presentation/world_view/cover_sets.res",
+        "src/presentation/world_view/star_void.gd",
+        "src/presentation/world_view/hub_stations.gd",
+        "src/presentation/world_view/hub_dressing.gd",
+        "src/content/defs/biome_look.gd",
+        "data/run/five_floors.tres",
+        "data/final_boss/hollow_arena.tres",
+        "tests/unit/presentation/test_kit_models.gd",
+        "data/biomes/belfry.tres",
+        "data/biomes/frozen_shore.tres",
+        "data/biomes/hanging_market.tres",
+        "data/biomes/night_rocks.tres",
+        "data/biomes/red_canyon.tres",
+        "data/biomes/ruins.tres",
+        "data/biomes/starfall.tres",
+        "data/biomes/void.tres",
+        "data/biomes/wispwood.tres",
+        "gdlintrc",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "src/app/mac_floor_warm.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Boot excludes only proven district pieces. Both build orders serve real readers before first use.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "Release preserves shared textures, current pins and prior peer behavior.",
+          "refs": [
+            "R1",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_regional_kit.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+          "expect": "Exit 0. Check four files, new cases and no errors or skips. For 519, 537 and 525 compare sliced and synchronous placement IDs, transforms, wall owners and hash with full warming. Verify hall and structure hits, each of 26 decisions, no unwanted district warm and zero new late reads.",
+          "false_pass": "Earlier tests load everything.",
+          "control": "Reset isolated test caches between cold cases. Assert membership before consumer lookups. Inject a foreign pool ID and omit silk_trader in a negative control that must expose a miss. Verify genuine missing art still falls back.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Trace Wispwood → Belfry → Market → Wispwood across separate private fixtures in one process. Hold an old view across one handoff, then free it. Inspect S01 atlas UIDs and S03 market wall binding. Separately quit the Metal game while the kit and first_floor_assets overlap.",
+          "expect": "Retained IDs remain usable. Only eligible old meshes and matching decor keys retire. Oath Sentinel retains its map when shared. The trader preserves stall ownership. Shutdown joins both jobs without hanging or accessing released caches.",
+          "false_pass": "Cache size falls while textures remain or a retained court loses detail.",
+          "control": "Compare live mesh and texture handles and returned court geometry. Without S01 use distinct import identities. Repeat after any peer correction. Confirm both jobs actually started before cancellation.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S07 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S07 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for kitMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Matched performance improves without a repeatable regression.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "All affected routes retain scenery and gameplay.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Metal, Boost and Safe separately alternate full, filtered and conditional retirement runs using S00 matched settings, audio and cache states. Repeat each order. Measure launch through control, first district, portals, Continue, restart, return and late combat. Keep the Metal flag fixed across kit variants. ZD_METAL_CACHE=0 also disables early preparation.",
+      "expect": "Exposed wait, peak MiB or settled MiB improves beyond baseline spread. No repeatable loss in any gate, p95/p99 or worst frames, missed deadlines or first use.",
+      "false_pass": "Deferred work hides behind boot or shared maps are counted twice.",
+      "control": "Compare models and dress joins against presented movement. Count unique imports, live handles, CPU, I/O, process and GPU memory separately. Recheck repeated visits for growth.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each build compare all eight styles, Void, legacy Deep, Hollow Arena and restored districts at first draw. Exercise high and low effects, hall, shop, chest, court, hidden reveal, consecutive portals and death/restart.",
+      "expect": "Same walls, collision, silhouettes, shading, shadows, fades, sound, warnings and immediate response. No pop-in or unexpected fallback.",
+      "false_pass": "Identical hashes hide absent meshes.",
+      "control": "Compare matched camera frames, including a real stall substitution and Ruins outpost. Replay equal inputs and compare ticks, RNG, damage, loot, navigation and reload.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S07 trial use python3 docs/optimization/measure.py template S07 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:06:45.870484+00:00",
+      "reason": "Resolve boot versus floor selection and require reader coverage for each candidate, including the late-read control.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched performance improves without a repeatable regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All affected routes retain scenery and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate full, filtered and conditional retirement runs using S00 matched settings, audio and cache states. Repeat each order. Measure launch through control, first district, portals, Continue, restart, return and late combat.",
+              "expect": "Exposed wait or peak or settled MiB improves beyond baseline spread. No repeatable loss in any gate, p95/p99 or worst frames, missed deadlines or first use.",
+              "false_pass": "Deferred work hides behind boot or shared maps are counted twice.",
+              "control": "Compare models and dress joins against presented movement. Count unique imports, live handles, CPU, I/O, process and GPU memory separately. Recheck repeated visits for growth.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare all eight styles, Void, legacy Deep, Hollow Arena and restored districts at first draw. Exercise high and low effects, hall, shop, chest, court, hidden reveal, consecutive portals and death/restart.",
+              "expect": "Same walls, collision, silhouettes, shading, shadows, fades, sound, warnings and immediate response. No pop-in or unexpected fallback.",
+              "false_pass": "Identical hashes hide absent meshes.",
+              "control": "Compare matched camera frames, including a real stall substitution and Ruins outpost. Replay equal inputs and compare ticks, RNG, damage, loot, navigation and reload.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Boot excludes only proven district pieces. Both build orders serve real readers before first use.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Release preserves shared textures, current pins and prior peer behavior.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_regional_kit.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Exit 0. Check four files, new cases and no errors or skips. For 519, 537 and 525 compare sliced and synchronous placement IDs, transforms, wall owners and hash with full warming. Verify hall and structure hits.",
+              "false_pass": "Earlier tests load everything.",
+              "control": "Reset test caches between cold cases. Assert membership before consumer lookups. Inject a foreign pool ID and omit silk_trader in a negative control. Verify genuine missing art still falls back.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Wispwood → Belfry → Market → Wispwood across separate private fixtures in one process. Hold an old view across one handoff, then free it. Inspect S01 atlas UIDs and S03 market wall binding.",
+              "expect": "Retained IDs remain usable. Only eligible old meshes and matching decor keys retire. Oath Sentinel retains its map when shared. The trader preserves stall ownership.",
+              "false_pass": "Cache size falls while textures remain or a retained court loses detail.",
+              "control": "Compare live mesh and texture handles and returned court geometry. Without S01 use distinct import identities. Repeat after any peer correction.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:23.115178+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Warm only reachable scenery.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched performance improves without a repeatable regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All affected routes retain scenery and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate full, filtered and conditional retirement runs using S00 matched settings, audio and cache states. Repeat each order. Measure launch through control, first district, portals, Continue, restart, return and late combat.",
+              "expect": "Exposed wait, peak MiB or settled MiB improves beyond baseline spread. No repeatable loss in any gate, p95/p99 or worst frames, missed deadlines or first use.",
+              "false_pass": "Deferred work hides behind boot or shared maps are counted twice.",
+              "control": "Compare models and dress joins against presented movement. Count unique imports, live handles, CPU, I/O, process and GPU memory separately. Recheck repeated visits for growth.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare all eight styles, Void, legacy Deep, Hollow Arena and restored districts at first draw. Exercise high and low effects, hall, shop, chest, court, hidden reveal, consecutive portals and death/restart.",
+              "expect": "Same walls, collision, silhouettes, shading, shadows, fades, sound, warnings and immediate response. No pop-in or unexpected fallback.",
+              "false_pass": "Identical hashes hide absent meshes.",
+              "control": "Compare matched camera frames, including a real stall substitution and Ruins outpost. Replay equal inputs and compare ticks, RNG, damage, loot, navigation and reload.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Boot excludes only proven district pieces. Both build orders serve real readers before first use.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Release preserves shared textures, current pins and prior peer behavior.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_regional_kit.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Exit 0. Check four files, new cases and no errors or skips. For 519, 537 and 525 compare sliced and synchronous placement IDs, transforms, wall owners and hash with full warming. Verify hall and structure hits, each of 26 decisions, no unwanted district warm and zero new late reads.",
+              "false_pass": "Earlier tests load everything.",
+              "control": "Reset isolated test caches between cold cases. Assert membership before consumer lookups. Inject a foreign pool ID and omit silk_trader in a negative control that must expose a miss. Verify genuine missing art still falls back.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Wispwood → Belfry → Market → Wispwood across separate private fixtures in one process. Hold an old view across one handoff, then free it. Inspect S01 atlas UIDs and S03 market wall binding.",
+              "expect": "Retained IDs remain usable. Only eligible old meshes and matching decor keys retire. Oath Sentinel retains its map when shared. The trader preserves stall ownership.",
+              "false_pass": "Cache size falls while textures remain or a retained court loses detail.",
+              "control": "Compare live mesh and texture handles and returned court geometry. Without S01 use distinct import identities. Repeat after any peer correction.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:49.695110+00:00",
+      "reason": "At 4ab06365b, S07 retains performance, quality and baseline checks. Kit loading now overlaps poses. Preserve the join on cancellation and check the remaining player wait.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched performance improves without a repeatable regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All affected routes retain scenery and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate full, filtered and conditional retirement runs using S00 matched settings, audio and cache states. Repeat each order. Measure launch through control, first district, portals, Continue, restart, return and late combat.",
+              "expect": "Exposed wait, peak MiB or settled MiB improves beyond baseline spread. No repeatable loss in any gate, p95/p99 or worst frames, missed deadlines or first use.",
+              "false_pass": "Deferred work hides behind boot or shared maps are counted twice.",
+              "control": "Compare models and dress joins against presented movement. Count unique imports, live handles, CPU, I/O, process and GPU memory separately. Recheck repeated visits for growth.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare all eight styles, Void, legacy Deep, Hollow Arena and restored districts at first draw. Exercise high and low effects, hall, shop, chest, court, hidden reveal, consecutive portals and death/restart.",
+              "expect": "Same walls, collision, silhouettes, shading, shadows, fades, sound, warnings and immediate response. No pop-in or unexpected fallback.",
+              "false_pass": "Identical hashes hide absent meshes.",
+              "control": "Compare matched camera frames, including a real stall substitution and Ruins outpost. Replay equal inputs and compare ticks, RNG, damage, loot, navigation and reload.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S07 trial use python3 docs/optimization/measure.py template S07 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Boot excludes only proven district pieces. Both build orders serve real readers before first use.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Release preserves shared textures, current pins and prior peer behavior.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_regional_kit.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Exit 0. Check four files, new cases and no errors or skips. For 519, 537 and 525 compare sliced and synchronous placement IDs, transforms, wall owners and hash with full warming. Verify hall and structure hits, each of 26 decisions, no unwanted district warm and zero new late reads.",
+              "false_pass": "Earlier tests load everything.",
+              "control": "Reset isolated test caches between cold cases. Assert membership before consumer lookups. Inject a foreign pool ID and omit silk_trader in a negative control that must expose a miss. Verify genuine missing art still falls back.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Wispwood → Belfry → Market → Wispwood across separate private fixtures in one process. Hold an old view across one handoff, then free it. Inspect S01 atlas UIDs and S03 market wall binding.",
+              "expect": "Retained IDs remain usable. Only eligible old meshes and matching decor keys retire. Oath Sentinel retains its map when shared. The trader preserves stall ownership.",
+              "false_pass": "Cache size falls while textures remain or a retained court loses detail.",
+              "control": "Compare live mesh and texture handles and returned court geometry. Without S01 use distinct import identities. Repeat after any peer correction.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S07 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S07 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for kitMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.657786+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Warm only reachable scenery.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched performance improves without a repeatable regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All affected routes retain scenery and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate full, filtered and conditional retirement runs using S00 matched settings, audio and cache states. Repeat each order. Measure launch through control, first district, portals, Continue, restart, return and late combat. Keep the Metal flag fixed across kit variants. ZD_METAL_CACHE=0 also disables early preparation.",
+              "expect": "Exposed wait, peak MiB or settled MiB improves beyond baseline spread. No repeatable loss in any gate, p95/p99 or worst frames, missed deadlines or first use.",
+              "false_pass": "Deferred work hides behind boot or shared maps are counted twice.",
+              "control": "Compare models and dress joins against presented movement. Count unique imports, live handles, CPU, I/O, process and GPU memory separately. Recheck repeated visits for growth.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare all eight styles, Void, legacy Deep, Hollow Arena and restored districts at first draw. Exercise high and low effects, hall, shop, chest, court, hidden reveal, consecutive portals and death/restart.",
+              "expect": "Same walls, collision, silhouettes, shading, shadows, fades, sound, warnings and immediate response. No pop-in or unexpected fallback.",
+              "false_pass": "Identical hashes hide absent meshes.",
+              "control": "Compare matched camera frames, including a real stall substitution and Ruins outpost. Replay equal inputs and compare ticks, RNG, damage, loot, navigation and reload.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S07 trial use python3 docs/optimization/measure.py template S07 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Boot excludes only proven district pieces. Both build orders serve real readers before first use.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Release preserves shared textures, current pins and prior peer behavior.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_regional_kit.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Exit 0. Check four files, new cases and no errors or skips. For 519, 537 and 525 compare sliced and synchronous placement IDs, transforms, wall owners and hash with full warming. Verify hall and structure hits, each of 26 decisions, no unwanted district warm and zero new late reads.",
+              "false_pass": "Earlier tests load everything.",
+              "control": "Reset isolated test caches between cold cases. Assert membership before consumer lookups. Inject a foreign pool ID and omit silk_trader in a negative control that must expose a miss. Verify genuine missing art still falls back.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Wispwood → Belfry → Market → Wispwood across separate private fixtures in one process. Hold an old view across one handoff, then free it. Inspect S01 atlas UIDs and S03 market wall binding. Separately quit the Metal game while the kit and first_floor_assets overlap.",
+              "expect": "Retained IDs remain usable. Only eligible old meshes and matching decor keys retire. Oath Sentinel retains its map when shared. The trader preserves stall ownership. Shutdown joins both jobs without hanging or accessing released caches.",
+              "false_pass": "Cache size falls while textures remain or a retained court loses detail.",
+              "control": "Compare live mesh and texture handles and returned court geometry. Without S01 use distinct import identities. Repeat after any peer correction. Confirm both jobs actually started before cancellation.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S07 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S07 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for kitMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

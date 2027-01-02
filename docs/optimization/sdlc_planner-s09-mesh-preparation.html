@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to improve resource use and loading for this opportunity. Prepare normalized scenery meshes offline.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "S09 · Prepare normalized scenery meshes offline",
+  "objective": "Avoid converting scenery on the loading path where offline preparation wins.",
+  "current": "The detail bake reduces triangles. Full normalized geometry and materials still come from scene reads.",
+  "evidence": "The baker writes a shaded mesh and two source counts for each of 27 pieces. Conversion cost remains unmeasured.",
+  "expected": "Equivalent first draws with lower exposed cost, or an evidence-based decision to keep live conversion.",
+  "cause": "Full and reduced consumers share one dictionary assembled after scene readback.",
+  "path": "ViewWarmup → KitModels.get_piece → ModelLibrary.first_surface → _normalise → _add_detail → StageKit or full model consumer.",
+  "strategy": "Measure once per cache miss. Test individual prepared pieces against the same ordinary detail policy.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Run bash scripts/native/ensure.sh all. Keep isolated profiles.",
+  "exclusions": "No edits to source art, shader variants, collision, saves or gameplay. No release.",
+  "dependencies": "S00 supplies matched timing and memory baselines. Reconcile S01, S03 and S07 when present.",
+  "risks": "Stale imported arrays, duplicate maps and eager material dependencies can erase the gain.",
+  "recovery": "Retain GLBs, original conversion and the established reduced meshes. Rebuild the ordinary pack if needed.",
+  "notes": "The per-piece layout is a proposed experiment. Package growth buys no benefit unless the affected loads improve. Earlier estimate · P2 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Move measured first-use conversions into the scenery bake",
+      "objective": "Load one equivalent normalized piece on demand while preserving both full and reduced draws.",
+      "current": "ViewWarmup reads brazier_pole and stone_arch for the hall, then wall_2m during common kit warming. On a cold path ModelLibrary instantiates the scene, reads surface zero and its active material, then frees the root. KitModels rotates by π/2, bottom-centers, rescales normals and tangents, computes natural size and generates LODs.",
+      "expected": "A measured list of useful per-piece resources, generation inputs, hit and fallback evidence, package cost and decision by build.",
+      "evidence": "The 27 shaded meshes in detail_kit.res only substitute after conversion. StageKit can then replace a prop again with a painted cover. HubProps still mounts the full mesh.",
+      "cause": "The existing bake stores counts and reduced geometry alone. Matching counts cannot prove a fresh full mesh. Even unchanged GLBs imported differently for 15 pieces during the 4.8 upgrade.",
+      "ownership": "Keep get_piece as sole path-cache writer with separate hall storage. Join hall before hub reads and common before early structural checks, which precede floor warming. Publish complete entries and preserve boot cancellation between IDs. On Mac, keep first_floor_assets parallel to _warm_kit and preserve its join before common_done.",
+      "patterns": "Reuse _normalise, _with_lods, _add_detail and glossed. Keep the current detail library and its vertex and index guards. Split and decor_mesh may still read arrays independently.",
+      "approach": "Review #13 of 34 · Mesh preparation. Time repeated scenery conversion first. Moving it offline can enlarge the download and duplicates can outlive a floor. Compare both costs with the time saved. Using S00, time cold scene load, first_surface, normalization, LODs and upload separately for the selected IDs. Separate hall, common and dress waits. MacFloorWarm slices enemy surface reads. Time KitModels misses separately and measure how long the floor waits for both jobs at common_done. Stop unchanged if conversion adds no repeatable exposed wait or memory pressure. Pilot wall_2m, star_crystal and the largest measured contributor. Extend only to beneficial IDs.",
+      "changes": "Add a normalized mode in bake_stage_meshes.gd. Read fresh imports through first_surface and _normalise before gloss or detail. Save compressed per-ID .res files under a fresh .godot/zero_depth/kit generation. Embed the full ArrayMesh, size and private copy of the active material with external textures. Reject scene dependencies. Publish a value-only index last by atomic rename after uncached readback. On Mac read local output after preparation. Add a trial-only -PreparedKit switch to export_boost.ps1. Only with it, bake after import and use transition_shaders/plugin.gd to add exactly that generation like poses. In KitModels try one ID after the existing path and source checks, then share the ordinary detail and gloss tail. Extend test_stage_detail.gd.",
+      "constraints": "Bind ID, engine and converter revision, spec, imported scene content and material dependencies. Verify per requested ID against current editor import digests and recheck all selected entries at packaging. Include baked file identity. Reject unknown or mixed generations. Pin one immutable snapshot through reads. Never republish over live files.",
+      "edges": "Keep --original-scenery on live conversion without the library. Preserve --original-props and --original-scatter independently, including coarsest generated scatter where available. Keep extract, pack and shade independent of the new cache.",
+      "fallback": "Missing, stale or invalid entry or alternate dir uses current conversion. Missing source still yields {}. Restore ordinary imports and export without the optional generation on any mismatch or marginal gain.",
+      "shared": "Required input from S00. Use S00 spread. Preserve S01 external texture UIDs. Keep S07 selection before any lookup and its teardown ownership. An index retaining resources defeats both savings. Keep S03 Market placement reads synchronous. Share the export pass with S11, M03 and W02. Keep optional kit files in their own namespace. Check the packed dependency graph and preserve pose and Vulkan validation on exports with and without baked kit entries. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S09, record conversion, packMiB and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Report selected paths and unique resident bytes after retirement. Recheck regional costs when membership changes.",
+      "regression": "Compare all affected pieces against independently converted originals, including builds generating no LODs.",
+      "observations": "Record first-use calls and dependencies separately from clean timing runs.",
+      "prohibited": "No extra simplification, source removal, global preloads, new worker, simulation changes or delayed draws.",
+      "sources": [
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 174,
+          "anchor": "for id in KitModels.HALL_PIECES:",
+          "why": "Hall first"
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 189,
+          "anchor": "var piece := KitModels.get_piece(id)",
+          "why": "Cold floor lookup"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 90,
+          "anchor": "&\"wall_2m\": {\"yaw\": PI * 0.5, \"height\": 1.0, \"role\": &\"wall\"},",
+          "why": "Rotated wall"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 301,
+          "anchor": "static var _stage_library: Resource = _detail_library()",
+          "why": "Static reduced resource"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 321,
+          "anchor": "if mesh.surface_get_array_len(0) != spec[0] or mesh.surface_get_array_index_len(0) != spec[1]:",
+          "why": "Geometry guards"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 339,
+          "anchor": "out = _normalise(ModelLibrary.first_surface(load(path) as PackedScene), SPECS[id])",
+          "why": "Live conversion"
+        },
+        {
+          "file": "src/presentation/world_view/model_library.gd",
+          "line": 22,
+          "anchor": "\"arrays\": mesh.surface_get_arrays(0),",
+          "why": "Scene surface readback"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 510,
+          "anchor": "var ext := (hi - lo).max(Vector3(0.0001, 0.0001, 0.0001))",
+          "why": "Bounds before unit scaling"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 518,
+          "anchor": "var ns: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]",
+          "why": "Normal transform"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 525,
+          "anchor": "var t := ((turn * Vector3(ts[k], ts[k + 1], ts[k + 2])) * inv).normalized()",
+          "why": "Tangent transform"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 429,
+          "anchor": "im.generate_lods(LOD_NORMAL_MERGE_DEG, LOD_NORMAL_SPLIT_DEG, [])",
+          "why": "Generated LOD chain"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 395,
+          "anchor": "var arrays := (piece[\"mesh\"] as ArrayMesh).surface_get_arrays(0)",
+          "why": "Chest still needs arrays"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 451,
+          "anchor": "arrays[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, n - 1)",
+          "why": "Fallback scatter"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 199,
+          "anchor": "if piece.has(\"stage_mesh\") and _cover.apply(node, p[\"piece\"], p[\"xform\"]):",
+          "why": "Painted replacement and override"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 223,
+          "anchor": "var mesh := KitModels.decor_mesh(piece[\"mesh\"])",
+          "why": "Decor by full mesh identity"
+        },
+        {
+          "file": "src/presentation/world_view/hub_props.gd",
+          "line": 419,
+          "anchor": "mi.mesh = piece[\"mesh\"]",
+          "why": "Full hall mesh"
+        },
+        {
+          "file": "src/presentation/world_view/region_scenery.gd",
+          "line": 183,
+          "anchor": "if KitModels.get_piece(&\"silk_trader\").is_empty():",
+          "why": "Trader availability"
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 661,
+          "anchor": "if reader.final_arena() or mood == null or not KitModels.has_structure():",
+          "why": "Structure required before dress"
+        },
+        {
+          "file": "scripts/assets/bake_stage_meshes.gd",
+          "line": 131,
+          "anchor": "var previous: Array = KitModels._stage_library.get_meta(id)",
+          "why": "Shade reads existing library"
+        },
+        {
+          "file": "scripts/assets/bake_stage_meshes.gd",
+          "line": 151,
+          "anchor": "library.set_meta(id, [verts, indices, shaded])",
+          "why": "Reduced record format"
+        },
+        {
+          "file": "scripts/assets/bake_stage_meshes.gd",
+          "line": 156,
+          "anchor": "var verified := ResourceLoader.load(DEST, \"\", ResourceLoader.CACHE_MODE_IGNORE)",
+          "why": "Uncached bake check"
+        },
+        {
+          "file": "docs/boost/GODOT_4_8.md",
+          "line": 48,
+          "anchor": "Run the following only when rebuilding scenery. This checkout includes the refreshed `src/presentation/world_view/detail_kit.res`. The shipped GLBs stayed unchanged, but 4.8 imported 15 of 27 models with different vertex counts. The old library therefore failed the source geometry checks. Several walls used the fallback material and some scatter lost its painted shading.",
+          "why": "Importer drift and original comparison"
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 78,
+          "anchor": "& $editor --headless --path $root -s res://scripts/assets/bake_pose_tables.gd",
+          "why": "After final import"
+        },
+        {
+          "file": "addons/transition_shaders/plugin.gd",
+          "line": 95,
+          "anchor": "add_file(\"res://.godot/zero_depth/poses/\" + key + \".rows\", bytes, false)",
+          "why": "Existing generated pack entry pattern"
+        },
+        {
+          "file": "tests/export/export_smoke.gd",
+          "line": 30,
+          "anchor": "if _args.get(\"expect_pack\", \"0\") == \"1\":",
+          "why": "Exclude project fallback"
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation"
+        },
+        {
+          "file": "tests/unit/presentation/test_stage_detail.gd",
+          "line": 12,
+          "anchor": "for id: StringName in Bake.TARGETS:",
+          "why": "Existing reduced checks"
+        },
+        {
+          "file": "tests/unit/presentation/test_kit_models.gd",
+          "line": 42,
+          "anchor": "KitModels.dir = \"res://nowhere/\"",
+          "why": "Alternate root fallback"
+        },
+        {
+          "file": "tests/unit/presentation/test_stage_cover.gd",
+          "line": 62,
+          "anchor": "first.set_faded(PackedInt32Array([0]))",
+          "why": "Wall fading"
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 80,
+          "anchor": "and (preparing_hall or not (ViewWarmup.hall_ready() if hall else ViewWarmup.common_done()))",
+          "why": "Separate joins"
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 93,
+          "anchor": "dress = _view.stage.start_dress(_reader)",
+          "why": "Dress precedes per-floor warm"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 325,
+          "anchor": "_decor_cache[mesh.get_instance_id()] = spec[2]",
+          "why": "Scatter lookup by full mesh ID"
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 342,
+          "anchor": "out[\"material\"] = glossed(out[\"material\"], GLOSS[id][0], GLOSS[id][1])",
+          "why": "Gloss after selection"
+        },
+        {
+          "file": "tests/export/export_smoke.gd",
+          "line": 143,
+          "anchor": "var path: String = _args.get(\"world_hash\", \"\")",
+          "why": "World fixture is mandatory"
+        },
+        {
+          "file": "tests/export/export_smoke.gd",
+          "line": 160,
+          "anchor": "var path: String = _args.get(\"manifest\", \"\")",
+          "why": "Content manifest is mandatory"
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 165,
+          "anchor": "extra.start(_after_models, \"first_floor_assets\")",
+          "why": "Parallel work can mask a faster scenery bake"
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 74,
+          "anchor": "EnemyModels.surface_arrays(mesh, _surface)",
+          "why": "Incremental enemy reads are separate from scenery conversion"
+        }
+      ],
+      "watch": [
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/kit_models.gd",
+        "src/presentation/world_view/model_library.gd",
+        "src/presentation/world_view/stage_kit.gd",
+        "src/presentation/world_view/hub_props.gd",
+        "src/presentation/world_view/region_scenery.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "scripts/assets/bake_stage_meshes.gd",
+        "docs/boost/GODOT_4_8.md",
+        "scripts/export_boost.ps1",
+        "addons/transition_shaders/plugin.gd",
+        "tests/export/export_smoke.gd",
+        "scripts/ci/gut_shard.sh",
+        "tests/unit/presentation/test_stage_detail.gd",
+        "tests/unit/presentation/test_kit_models.gd",
+        "tests/unit/presentation/test_stage_cover.gd",
+        "tests/unit/presentation/test_kit_decor_lod.gd",
+        "tests/unit/presentation/test_kit_chest.gd",
+        "src/presentation/world_view/detail_kit.res",
+        "src/presentation/world_view/stage_cover.gd",
+        "export_presets.cfg",
+        "scripts/ci/export_smoke.sh",
+        "assets/models/kit/wall_2m.glb.import",
+        "assets/models/kit/star_crystal.glb.import",
+        "src/app/cover_loads.gd",
+        "src/app/floor_assembly.gd",
+        "assets/models/kit/wall_2m.glb",
+        "assets/models/kit/star_crystal.glb",
+        "assets/models/kit/root_buttress.glb",
+        "assets/models/kit/ivy_pier.glb",
+        "assets/models/kit/root_buttress.glb.import",
+        "assets/models/kit/ivy_pier.glb.import",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "scripts/content/print_manifest.gd",
+        "tests/golden/fixtures/export_smoke_hash.txt",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/app/mac_floor_warm.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "Verified hits skip scene load, first_surface and LOD rebuilding with full geometry, overrides and fallback intact.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "The combined reader preserves texture sharing, regional isolation and Market selection.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual After matching native builds and import run \"$GODOT\" --headless --path . -s res://scripts/assets/bake_stage_meshes.gd -- normalized --original-scenery. In a fresh process compare each hit against live conversion.",
+          "expect": "Exit 0. Match surface count, packed channels, indices, LOD distances and buffers, AABB, pivot, size, shadow mesh, material slots and texture paths. Inspect serialized _surfaces only in diagnostics.",
+          "false_pass": "A cached resource masks stale bytes.",
+          "control": "In private fixtures replace one import at unchanged counts and remove another baked entry. Both fall back live. Interrupt rebaking before publication. Only still-valid neighbors can reuse the previous generation.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_stage_detail.gd,res://tests/unit/presentation/test_stage_cover.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_kit_decor_lod.gd,res://tests/unit/presentation/test_kit_chest.gd -gexit",
+          "expect": "Exit 0. Five files, 12 existing tests plus new hit and fallback cases, no errors or skips.",
+          "false_pass": "All cases use fallback.",
+          "control": "Count actual conversions before reference reads. Require valid hits, one miss then cache reuse, unchanged low meshes and actual chest split.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual In isolation load one prepared piece before enumeration. Include Wispwood root_buttress and ivy_pier in a diagnostic bake. Visit Market and return. Trace dependencies and live handles.",
+          "expect": "Only demanded baked IDs load. Match S01 texture RIDs where shared, S07 retained IDs and S03 trader wall owner.",
+          "false_pass": "A resource index loads all districts.",
+          "control": "Check the first ID cannot load the second mesh or another district. Compare the full warm list if S07 is absent. Recheck after teardown and peer revisions.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S09 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S09 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for conversion, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "A real package demonstrates repeatable useful savings with accounted size and no displaced stalls.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "Original, fallback and prepared scenery preserve appearance and play.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Use separate disposable checkouts. Run pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" for the ordinary package. Repeat in the candidate with the proposed -PreparedKit switch. Retain both packs separately. Use the external staging steps in scripts/ci/export_smoke.sh for each Boost PCK. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+      "expect": "Zero misses. Report PCK byte delta, per-ID bytes and dependencies, actual hits and GLB reachability. Require exit zero, manifest equality and the 600-tick fixture.",
+      "false_pass": "The smoke script builds Desktop by default.",
+      "control": "Verify the Boost path and generation. Inspect prepared IDs in an external diagnostic copy of export_smoke.gd. Verify the ordinary export omits the prepared generation even with old bake files present.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Alternate three matched S00 pairs per Metal, Boost and Safe target, identical audio, settings, route and cache states. Compare launch through control, first district, two portals, repeat visit and dense combat.",
+      "expect": "Require repeatable improvement beyond baseline spread in exposed ms or peak MiB in both orders. Reject repeatable losses in waits, residency, first-use frames, p95, p99, worst or misses. Trim costly entries and retest.",
+      "false_pass": "Disabling detail changes rendering cost.",
+      "control": "Use identical reduced meshes on both sides. Measure cold and warm separately with ordinary launches. On Metal, hold ZD_METAL_CACHE enabled and match shader cache state. Vary only the prepared kit generation.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each target compare hall, Ruins painted cover, glossy scatter, Market, chest and preview near and far, after two portals and death/restart twice. Separately compare each original switch against its own baseline.",
+      "expect": "Same silhouettes, seams, LOD transitions, lighting, shadows, fades, wall visibility, collision, sound, warnings, input and simulation hashes.",
+      "false_pass": "Similar distant views hide a missing override.",
+      "control": "Inspect close first frames, move behind a wall and leave spawn. Exercise missing bake and missing art independently.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S09 trial use python3 docs/optimization/measure.py template S09 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:13:23.060265+00:00",
+      "reason": "FloorAssembly starts dressing before per-floor warming. Exercise early structure, interrupted generation fallback and independently loaded atlas siblings without changing required coverage.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Verified hits skip scene load, first_surface and LOD rebuilding with full geometry, overrides and fallback intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined reader preserves texture sharing, regional isolation and Market selection.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After matching native builds and import run \"$GODOT\" --headless --path . -s res://scripts/assets/bake_stage_meshes.gd -- normalized --original-scenery. In a fresh process compare each hit against live conversion.",
+              "expect": "Exit 0. Match surface count, packed channels, indices, LOD distances and buffers, AABB, pivot, size, shadow mesh, material slots and texture paths. Inspect serialized _surfaces only in diagnostics.",
+              "false_pass": "A cached resource masks stale bytes.",
+              "control": "Reopen after a same-count vertex change, missing file and interrupted rebake. Verify live fallback per affected ID and working neighbors.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_stage_detail.gd,res://tests/unit/presentation/test_stage_cover.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_kit_decor_lod.gd,res://tests/unit/presentation/test_kit_chest.gd -gexit",
+              "expect": "Exit 0. Five files, 12 existing tests plus new hit and fallback cases, no errors or skips.",
+              "false_pass": "All cases use fallback.",
+              "control": "Count actual conversions before reference reads. Require valid hits, one miss then cache reuse, unchanged low meshes and actual chest split.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Cold-load one selected Wispwood piece, then visit Market and return. Trace dependencies before any test enumeration.",
+              "expect": "Only demanded baked IDs load. Match S01 texture RIDs where shared, S07 retained IDs and S03 trader wall owner.",
+              "false_pass": "A resource index loads all districts.",
+              "control": "Inspect untouched Belfry-only paths and live handles before and after teardown. Compare current full selection if S07 is absent. Repeat after peer revisions.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:35:17.987852+00:00",
+      "reason": "Use both required smoke fixtures. Verify the proposed candidate separately from the control and challenge stale generated output.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "A real package demonstrates repeatable useful savings with accounted size and no displaced stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Original, fallback and prepared scenery preserve appearance and play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Export via pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\". Inspect the fresh PCK outside the project using scripts/ci/export_smoke.sh staging steps with that pack and expect_pack=1. Compare ordinary and prepared exports.",
+              "expect": "Zero misses. Report PCK byte delta, per-ID bytes and dependencies, actual hits and GLB reachability.",
+              "false_pass": "The smoke script builds Desktop by default.",
+              "control": "Verify the Boost path and generation. Inspect prepared IDs in an external diagnostic copy of export_smoke.gd.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate three matched S00 pairs per Metal, Boost and Safe target, identical audio, settings, route and cache states. Compare launch through control, first district, two portals, repeat visit and dense combat.",
+              "expect": "Require repeatable improvement beyond baseline spread in exposed ms or peak MiB in both orders. Reject repeatable losses in waits, residency, first-use frames, p95, p99, worst or misses. Trim costly entries and retest.",
+              "false_pass": "Disabling detail changes rendering cost.",
+              "control": "Use identical reduced meshes on both sides. Measure cold and warm separately with ordinary launches.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare hall, Ruins painted cover, glossy scatter, Market, chest and preview near and far, after two portals and death/restart twice. Separately compare each original switch against its own baseline.",
+              "expect": "Same silhouettes, seams, LOD transitions, lighting, shadows, fades, wall visibility, collision, sound, warnings, input and simulation hashes.",
+              "false_pass": "Similar distant views hide a missing override.",
+              "control": "Inspect close first frames, move behind a wall and leave spawn. Exercise missing bake and missing art independently.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:23.720496+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Prepare normalized scenery meshes offline.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "A real package demonstrates repeatable useful savings with accounted size and no displaced stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Original, fallback and prepared scenery preserve appearance and play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Use separate disposable checkouts. Run pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" for the ordinary package. Repeat in the candidate with the proposed -PreparedKit switch. Retain both packs separately. Use the external staging steps in scripts/ci/export_smoke.sh for each Boost PCK. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses. Report PCK byte delta, per-ID bytes and dependencies, actual hits and GLB reachability. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "The smoke script builds Desktop by default.",
+              "control": "Verify the Boost path and generation. Inspect prepared IDs in an external diagnostic copy of export_smoke.gd. Verify the ordinary export omits the prepared generation even with old bake files present.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate three matched S00 pairs per Metal, Boost and Safe target, identical audio, settings, route and cache states. Compare launch through control, first district, two portals, repeat visit and dense combat.",
+              "expect": "Require repeatable improvement beyond baseline spread in exposed ms or peak MiB in both orders. Reject repeatable losses in waits, residency, first-use frames, p95, p99, worst or misses. Trim costly entries and retest.",
+              "false_pass": "Disabling detail changes rendering cost.",
+              "control": "Use identical reduced meshes on both sides. Measure cold and warm separately with ordinary launches.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare hall, Ruins painted cover, glossy scatter, Market, chest and preview near and far, after two portals and death/restart twice. Separately compare each original switch against its own baseline.",
+              "expect": "Same silhouettes, seams, LOD transitions, lighting, shadows, fades, wall visibility, collision, sound, warnings, input and simulation hashes.",
+              "false_pass": "Similar distant views hide a missing override.",
+              "control": "Inspect close first frames, move behind a wall and leave spawn. Exercise missing bake and missing art independently.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Verified hits skip scene load, first_surface and LOD rebuilding with full geometry, overrides and fallback intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined reader preserves texture sharing, regional isolation and Market selection.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After matching native builds and import run \"$GODOT\" --headless --path . -s res://scripts/assets/bake_stage_meshes.gd -- normalized --original-scenery. In a fresh process compare each hit against live conversion.",
+              "expect": "Exit 0. Match surface count, packed channels, indices, LOD distances and buffers, AABB, pivot, size, shadow mesh, material slots and texture paths. Inspect serialized _surfaces only in diagnostics.",
+              "false_pass": "A cached resource masks stale bytes.",
+              "control": "In private fixtures replace one import at unchanged counts and remove another baked entry. Both fall back live. Interrupt rebaking before publication. Only still-valid neighbors can reuse the previous generation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_stage_detail.gd,res://tests/unit/presentation/test_stage_cover.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_kit_decor_lod.gd,res://tests/unit/presentation/test_kit_chest.gd -gexit",
+              "expect": "Exit 0. Five files, 12 existing tests plus new hit and fallback cases, no errors or skips.",
+              "false_pass": "All cases use fallback.",
+              "control": "Count actual conversions before reference reads. Require valid hits, one miss then cache reuse, unchanged low meshes and actual chest split.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In isolation load one prepared piece before enumeration. Include Wispwood root_buttress and ivy_pier in a diagnostic bake. Visit Market and return. Trace dependencies and live handles.",
+              "expect": "Only demanded baked IDs load. Match S01 texture RIDs where shared, S07 retained IDs and S03 trader wall owner.",
+              "false_pass": "A resource index loads all districts.",
+              "control": "Check the first ID cannot load the second mesh or another district. Compare the full warm list if S07 is absent. Recheck after teardown and peer revisions.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:50.422839+00:00",
+      "reason": "At 4ab06365b, S09 retains performance, quality and baseline checks. Distinguish scenery conversion from the earlier enemy readbacks and measure any remaining wait.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "A real package demonstrates repeatable useful savings with accounted size and no displaced stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Original, fallback and prepared scenery preserve appearance and play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Use separate disposable checkouts. Run pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" for the ordinary package. Repeat in the candidate with the proposed -PreparedKit switch. Retain both packs separately. Use the external staging steps in scripts/ci/export_smoke.sh for each Boost PCK. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses. Report PCK byte delta, per-ID bytes and dependencies, actual hits and GLB reachability. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "The smoke script builds Desktop by default.",
+              "control": "Verify the Boost path and generation. Inspect prepared IDs in an external diagnostic copy of export_smoke.gd. Verify the ordinary export omits the prepared generation even with old bake files present.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate three matched S00 pairs per Metal, Boost and Safe target, identical audio, settings, route and cache states. Compare launch through control, first district, two portals, repeat visit and dense combat.",
+              "expect": "Require repeatable improvement beyond baseline spread in exposed ms or peak MiB in both orders. Reject repeatable losses in waits, residency, first-use frames, p95, p99, worst or misses. Trim costly entries and retest.",
+              "false_pass": "Disabling detail changes rendering cost.",
+              "control": "Use identical reduced meshes on both sides. Measure cold and warm separately with ordinary launches.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare hall, Ruins painted cover, glossy scatter, Market, chest and preview near and far, after two portals and death/restart twice. Separately compare each original switch against its own baseline.",
+              "expect": "Same silhouettes, seams, LOD transitions, lighting, shadows, fades, wall visibility, collision, sound, warnings, input and simulation hashes.",
+              "false_pass": "Similar distant views hide a missing override.",
+              "control": "Inspect close first frames, move behind a wall and leave spawn. Exercise missing bake and missing art independently.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S09 trial use python3 docs/optimization/measure.py template S09 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.239402+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Prepare normalized scenery meshes offline.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "A real package demonstrates repeatable useful savings with accounted size and no displaced stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Original, fallback and prepared scenery preserve appearance and play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Use separate disposable checkouts. Run pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" for the ordinary package. Repeat in the candidate with the proposed -PreparedKit switch. Retain both packs separately. Use the external staging steps in scripts/ci/export_smoke.sh for each Boost PCK. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses. Report PCK byte delta, per-ID bytes and dependencies, actual hits and GLB reachability. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "The smoke script builds Desktop by default.",
+              "control": "Verify the Boost path and generation. Inspect prepared IDs in an external diagnostic copy of export_smoke.gd. Verify the ordinary export omits the prepared generation even with old bake files present.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate three matched S00 pairs per Metal, Boost and Safe target, identical audio, settings, route and cache states. Compare launch through control, first district, two portals, repeat visit and dense combat.",
+              "expect": "Require repeatable improvement beyond baseline spread in exposed ms or peak MiB in both orders. Reject repeatable losses in waits, residency, first-use frames, p95, p99, worst or misses. Trim costly entries and retest.",
+              "false_pass": "Disabling detail changes rendering cost.",
+              "control": "Use identical reduced meshes on both sides. Measure cold and warm separately with ordinary launches. On Metal, hold ZD_METAL_CACHE enabled and match shader cache state. Vary only the prepared kit generation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare hall, Ruins painted cover, glossy scatter, Market, chest and preview near and far, after two portals and death/restart twice. Separately compare each original switch against its own baseline.",
+              "expect": "Same silhouettes, seams, LOD transitions, lighting, shadows, fades, wall visibility, collision, sound, warnings, input and simulation hashes.",
+              "false_pass": "Similar distant views hide a missing override.",
+              "control": "Inspect close first frames, move behind a wall and leave spawn. Exercise missing bake and missing art independently.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S09 trial use python3 docs/optimization/measure.py template S09 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Verified hits skip scene load, first_surface and LOD rebuilding with full geometry, overrides and fallback intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined reader preserves texture sharing, regional isolation and Market selection.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After matching native builds and import run \"$GODOT\" --headless --path . -s res://scripts/assets/bake_stage_meshes.gd -- normalized --original-scenery. In a fresh process compare each hit against live conversion.",
+              "expect": "Exit 0. Match surface count, packed channels, indices, LOD distances and buffers, AABB, pivot, size, shadow mesh, material slots and texture paths. Inspect serialized _surfaces only in diagnostics.",
+              "false_pass": "A cached resource masks stale bytes.",
+              "control": "In private fixtures replace one import at unchanged counts and remove another baked entry. Both fall back live. Interrupt rebaking before publication. Only still-valid neighbors can reuse the previous generation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_stage_detail.gd,res://tests/unit/presentation/test_stage_cover.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_kit_decor_lod.gd,res://tests/unit/presentation/test_kit_chest.gd -gexit",
+              "expect": "Exit 0. Five files, 12 existing tests plus new hit and fallback cases, no errors or skips.",
+              "false_pass": "All cases use fallback.",
+              "control": "Count actual conversions before reference reads. Require valid hits, one miss then cache reuse, unchanged low meshes and actual chest split.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In isolation load one prepared piece before enumeration. Include Wispwood root_buttress and ivy_pier in a diagnostic bake. Visit Market and return. Trace dependencies and live handles.",
+              "expect": "Only demanded baked IDs load. Match S01 texture RIDs where shared, S07 retained IDs and S03 trader wall owner.",
+              "false_pass": "A resource index loads all districts.",
+              "control": "Check the first ID cannot load the second mesh or another district. Compare the full warm list if S07 is absent. Recheck after teardown and peer revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S09 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S09 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for conversion, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

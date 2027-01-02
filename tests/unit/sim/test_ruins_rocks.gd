@@ -1,7 +1,7 @@
 extends GutTest
 ## v0.11.0 O13b (ENEMIES.md R1-R4, approved 2026-11-07): the Ruins' and the Night Rocks' signature enemies (RuinsRocks),
 ## each its behaviour, its tell and its answer: the Wire Weaver's posts and live cable (it hurts and blocks; breaking a
-## post drops it); the Scrap Hound circling and darting only from behind while you attack (a hit stops it); the Rock
+## post drops it); the Scrap Hound circling before its pounce or an earlier ambush; the Rock
 ## Lurker waiting as cover for both sides and bursting out with a slam within 2 m; the Stone Thrower's rock landing on
 ## its marked ring and standing as cover for 15 s (a cap per floor). Then the same seed gives the same fight, and a
 ## snapshot of it round-trips.
@@ -192,21 +192,32 @@ func test_a_death_by_the_cable_names_it() -> void:
 
 
 # --- R2 Scrap Hound ---------------------------------------------------------------------------------------------
-func test_the_hound_circles_at_5_m_and_never_comes_in_while_you_hold_off() -> void:
+func test_the_hound_circles_then_feints_and_bites_a_stationary_player_once() -> void:
 	var w := _world(true)
 	var id := _enemy(w, KIND.SCRAP_HOUND, Vector2(9, 0))
-	var t := w.enemy_table(KIND.SCRAP_HOUND)
-	assert_eq(t.hp, 30)
-	assert_gt(t.speed * 60.0, 6.0, "fast")
 	var seq := w.last_event_seq()
-	_steps(w, 180)
-	var far := []
-	for _k in 120:
-		w.step(InputFrame.new())
-		far.append(w.actors.pos(_i(w, id)).length())
-		assert_ne(w.actors.state[_i(w, id)], ST.WINDUP, "no attack while the hero holds off")
-	assert_between(far.min(), 4.0, 6.0, "it keeps to its circle")
-	assert_between(far.max(), 4.0, 6.0)
+	_steps(w, SimTick.SPAWN_IN_TICKS + 70)
+	var i := _i(w, id)
+	assert_eq(w.actors.state[i], ST.MOVE)
+	assert_between(w.actors.pos(i).length(), 4.0, 6.0)
+	assert_gte(_until_state(w, id, ST.WINDUP, 90), 0)
+	assert_true(EnemyAi.telegraph(w, i).get("ground", false))
+	var hp := w.actors.hp[0]
+	Damage.hit(w, i, 1, 1, 1, w.take_root(), 0, w.player_pos(), w.actors.pos(i))
+	_steps(w, 70)
+	assert_eq(_hits(w, seq).size(), 1)
+	assert_eq(hp - w.actors.hp[0], w.enemy_table(KIND.SCRAP_HOUND).damage)
+
+
+func test_locked_pounce_can_be_dodged() -> void:
+	var w := _world(true)
+	var id := _enemy(w, KIND.SCRAP_HOUND, Vector2(5, 0))
+	assert_gte(_until_state(w, id, ST.ACTIVE, 240), 0)
+	var i := _i(w, id)
+	var direction := Kin.dir(w.actors.lock_a[i])
+	w.actors.set_pos(0, direction.orthogonal() * 2.0)
+	var seq := w.last_event_seq()
+	_steps(w, 50)
 	assert_eq(_hits(w, seq).size(), 0)
 
 
@@ -225,11 +236,11 @@ func _attack_watch(w: World, id: int, toward: bool, limit: int) -> int:
 	return -1
 
 
-func test_the_hound_darts_in_only_from_behind_while_you_attack() -> void:
+func test_the_hound_prefers_an_early_ambush_but_cannot_be_stalled_by_facing_it() -> void:
 	var w := _world(true)
 	var id := _enemy(w, KIND.SCRAP_HOUND, Vector2(5, 0))
 	_steps(w, SimTick.SPAWN_IN_TICKS + 2)
-	assert_eq(_attack_watch(w, id, true, 300), -1, "facing it while attacking: it never turns in")
+	assert_gte(_attack_watch(w, id, true, 180), 0, "a frontal pounce after circling")
 	var w2 := _world(true)
 	var id2 := _enemy(w2, KIND.SCRAP_HOUND, Vector2(5, 0))
 	_steps(w2, SimTick.SPAWN_IN_TICKS + 2)
@@ -237,8 +248,8 @@ func test_the_hound_darts_in_only_from_behind_while_you_attack() -> void:
 	var i := _i(w2, id2)
 	assert_true(RuinsRocks.behind_hero(w2, i))
 	var tg := EnemyAi.telegraph(w2, i)
-	assert_eq(tg.get("shape"), &"lane", "its dart's line is its tell (the eyes; no ground mark)")
-	assert_false(tg.get("ground", true))
+	assert_eq(tg.get("shape"), &"lane", "the lane shows the attack")
+	assert_true(tg.get("ground", false))
 	var seq := w2.last_event_seq()
 	var f := InputFrame.new()
 	f.held = InputFrame.PRIMARY
@@ -246,17 +257,6 @@ func test_the_hound_darts_in_only_from_behind_while_you_attack() -> void:
 	_steps(w2, 60, f)
 	var bites := _hits(w2, seq).filter(func(h: Array) -> bool: return h[1] == id2)
 	assert_eq(bites.size(), 1, "the dart bites once")
-	var w3 := _world(true)
-	var id3 := _enemy(w3, KIND.SCRAP_HOUND, Vector2(5, 0))
-	_steps(w3, SimTick.SPAWN_IN_TICKS + 2)
-	for k in 200:
-		var j := _i(w3, id3)
-		var g := InputFrame.new()
-		g.aim_angle = (Kin.angle_of(w3.actors.pos(j) - w3.player_pos()) + 2048) & 4095
-		w3.step(g)
-		assert_ne(
-			w3.actors.state[_i(w3, id3)], ST.WINDUP, "behind, but the hero not attacking: no dart"
-		)
 
 
 func test_a_hit_stops_the_hound_with_a_yelp() -> void:

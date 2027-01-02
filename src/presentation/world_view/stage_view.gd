@@ -7,7 +7,6 @@ const TILE_M := 4.0
 const EDGE_WALL_HEIGHT := 1.0
 ## Cover slabs inside rooms. 1.8 m (was 2.4) so slabs hide less of the floor from the iso camera.
 const SLAB_HEIGHT := 1.8
-const FADED_ALPHA := 0.3
 ## Soft-shadow blur: 0.5 straightens the edges; 1.0 and above wiped out the props' small shadows in the test
 ## renders (evidence/SHADOWS.md).
 const SHADOW_BLUR := 0.5
@@ -67,12 +66,15 @@ var sun: DirectionalLight3D
 var vignette: TextureRect
 var contact_shadows: MeshInstance3D
 ## The floor kit, with primitive props as a fallback if a wall or cover piece is missing.
+var props := preload("prop_occlusion.gd").new()
 var kit: StageKit
 var floor_material: ShaderMaterial
 ## High-tier fog, embers and dust. Null without the kit.
 var atmosphere: StageAtmosphere
 ## The crystal-shard clusters dressing the floor (null without the kit or a floor).
 var shards: ShardCluster
+## Art tools can request the original transforms before building this stage.
+var retain_placements := false
 ## A Deep floor (WorldReader.floor_is_deep) keeps its biome's
 ## mood and gets a violet haze on top: violet-tinted fog (thicker), ambient, sun and void (_apply_deep).
 var deep := false
@@ -84,7 +86,6 @@ var wall_specs: Array = []
 var wall_build_ms := 0.0
 var _wall_nodes: Array[MeshInstance3D] = []
 var _wall_solid: StandardMaterial3D
-var _wall_faded: StandardMaterial3D
 var _wall_classes: Array[int] = []
 ## Sim-plane rects the ground covers on a generated floor (empty in the arena: a square ground).
 var _ground_rects: Array[Rect2] = []
@@ -197,7 +198,6 @@ func _finish_arena() -> void:
 		sun.light_energy = 0.91
 	_wall_nodes = final_arena.wall_nodes
 	_wall_solid = final_arena.wall_material
-	_wall_faded = final_arena.wall_faded
 
 
 ## The sim's ice patches, wherever the floor has them (Frozen Shore's surface).
@@ -577,9 +577,6 @@ func covers_ground(p: Vector2) -> bool:
 ## The walls' specs (for occlusion and the dresser) and, unless the kit dresses them, their boxes.
 func _build_walls(reader: WorldReader, draw := true) -> void:
 	_wall_solid = _mat(palette["cover"])
-	_wall_faded = _mat(palette["cover"])
-	_wall_faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_wall_faded.albedo_color.a = FADED_ALPHA
 	for i in reader.wall_count():
 		var kind := reader.wall_class(i)
 		if kind == 2:
@@ -685,7 +682,8 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	var rooms := _dress_plan.rooms
 	var doors := _dress_plan.doors
 	var keep := _dress_plan.keep
-	_placements = _dress_plan.placements
+	var placements := _dress_plan.placements
+	_placements = placements if retain_placements else []
 	wall_build_ms = _dress_plan.wall_build_ms
 	var geometry := _dress_plan.geometry
 	if not _dress_plan.snow.is_empty():
@@ -701,17 +699,18 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	kit.prop_style = prop_style
 	add_child(kit)
 	# In parts (StageKit.queue_build), then the shadows and the shards after them.
-	var displayed := _placements
+	var displayed := placements
 	if (
 		prop_style == &"hanging_market"
 		and ArtLayers.has(ArtLayers.SCENERY)
 		and ViewPrefs.effects_density != "low"
 	):
-		displayed = StoryScenery.market_variant(_placements)
+		displayed = StoryScenery.market_variant(placements)
 	kit.queue_build(_queue, displayed, wall_specs.size(), palette["cover"], mood, geometry, tex)
 	_queue.add_next(
 		"kit_shadows", func() -> void: kit.set_shadows(GraphicsSettings.torch_shadows(lighting))
 	)
+	_queue.add_next("kit_props", props.build.bind(kit, _wall_classes, rooms))
 	_queue.add_next("kit_hidden", _hide_kit_walls)  # v0.9.0 TD
 	# Kit registration submits pipelines for the last walls. Avoid queuing
 	# the fog and particle shaders behind that burst on the same draw.
@@ -720,9 +719,9 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	if prop_style in BiomeBackdrop.VISTAS:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
 		if prop_style == &"hanging_market":
-			_build_shards(reader, walls, rooms, doors, keep, _placements)
+			_build_shards(reader, walls, rooms, doors, keep, placements)
 	elif prop_style != &"void":
-		_build_shards(reader, walls, rooms, doors, keep, _placements)
+		_build_shards(reader, walls, rooms, doors, keep, placements)
 		if District.has_outposts(prop_style) and not rooms.is_empty():
 			var trim := {}
 			var scenery := StoryScenery.new()
@@ -889,6 +888,8 @@ func _place_shards() -> void:
 
 
 func _build_shard_rooms() -> void:
+	# The queue has joined shards_place or run it inline. Its original pieces can go now.
+	_shard_input = {}
 	shards = ShardCluster.new()
 	shards.name = "Shards"
 	add_child(shards)
@@ -896,15 +897,13 @@ func _build_shard_rooms() -> void:
 		_shard_placed, ShardCluster.tint_key(prop_style, deep), lighting == "high"
 	):
 		_queue.add_next("shards", shards.build_room.bind(r, _shard_surfaces))
+	_shard_placed = []  # ShardCluster keeps the clusters and their room order.
 
 
-## Fades the walls at the given indices (dithered alpha) and restores the rest.
+## Only the freestanding props selected by the hero's sight line can fade.
 func apply_occlusion(indices: PackedInt32Array) -> void:
 	if kit != null:
 		kit.set_faded(indices)
-		return
-	for i in _wall_nodes.size():
-		_wall_nodes[i].material_override = _wall_faded if i in indices else _wall_solid
 
 
 ## Night Rocks and Red Canyon props (docs/art/ART_DIRECTION.md §1, §3): decoration only, never in the way.

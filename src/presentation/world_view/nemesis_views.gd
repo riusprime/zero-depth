@@ -30,6 +30,7 @@ const GHOST_TICKS := 18
 const CUE := Color(0.82, 0.45, 1.0)
 const CUE_R := 1.0
 
+var _recall := preload("crown_recall_view.gd").new()
 var _sigil := MeshInstance3D.new()
 var _sigil_mat := StandardMaterial3D.new()
 ## The owner's sigil (FxTextures.sigil_material; null: the code disc).
@@ -56,6 +57,7 @@ var _cue_left := 0.0
 
 func _init() -> void:
 	name = "NemesisViews"
+	add_child(_recall)
 	var disc := CylinderMesh.new()
 	disc.top_radius = SIGIL_R
 	disc.bottom_radius = SIGIL_R
@@ -126,6 +128,8 @@ func sync(reader: WorldReader) -> void:
 	_tick = reader.tick()
 	var i := reader.boss_index()
 	var n := reader.nemesis(i) if i >= 0 else {}
+	var recall := not n.is_empty() and reader.boss_attack_id(i) == &"fallen_recall"
+	_recall.sync(reader.telegraph(i) if recall else {})
 	_casting = int(n.get("casting", -1))
 	_progress = float(n.get("cast_progress", 0)) / 1000.0
 	_card = -1

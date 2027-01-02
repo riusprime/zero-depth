@@ -2,7 +2,7 @@ extends SceneTree
 ## v0.9.0 RG (PLAN W2 "alternate between intense combat, exploration, discovery, and smaller environmental challenges",
 ## W72 §12 pacing bands, W74 "not every floor needs every interaction"): the special rooms' pacing over N run seeds,
 ## floors 1-5 of each run built in order as Main builds them (SaveLab.build_floor: FloorScenario, the shop, the events,
-## FloorPlan.add_secrets), the run's purple-rune history carried from floor to floor (one a loop: finish_floor).
+## FloorPlan.add_secrets), carrying pact and purple-rune history through RunState.finish_floor.
 ## For each floor and each special room kind (RoomCensus.KINDS, data/special_rooms): mean, min and max a floor and the
 ## share of floors with none; the share of rooms that are special, by W72's bands; and the spacing along the critical
 ## path (the shortest doorway path from the start hall to the boss room): each special room is counted at the path
@@ -54,13 +54,9 @@ func _initialize() -> void:
 			)
 		)
 	for s in range(1, seeds + 1):
-		var purple := PackedInt32Array()
+		var run := Lab.run_state(s, 1, &"blade", 0, repo)
 		for floor_index in range(1, FLOORS + 1):
-			var run := Lab.run_state(s, floor_index, &"blade", 0, repo)
-			run.purple_floors = purple.duplicate()
-			var w := Lab.build_floor(run, &"", repo)
-			if w.purple != null and not purple.has(run.run_floor()):
-				purple.append(run.run_floor())
+			var w := Lab.sample_floor(run, repo)
 			_count(stats[floor_index - 1], w)
 	var lines := PackedStringArray()
 	lines.append(

@@ -26,6 +26,7 @@ var _covered := false
 var _was_choosing := false
 var _live := false
 var _panel_open := false
+var _rewards: Control
 var _landing := false
 var _boss := false
 var _prompt := false
@@ -65,12 +66,23 @@ func begin_floor(floor_index: int, reader: WorldReader) -> void:
 		_refresh()
 
 
+## The deal and card flight still cover the controls after the simulation accepts a pick.
+## Pausing visibility also pauses the tip's reading time without advancing its queue.
+func follow_rewards(panel: Control) -> void:
+	if is_instance_valid(_rewards):
+		_rewards.visibility_changed.disconnect(_refresh)
+	_rewards = panel
+	if panel != null:
+		panel.visibility_changed.connect(_refresh)
+	_refresh()
+
+
 func end_floor() -> void:
 	_live = false
 	_panel_open = false
 	_prompt = false
 	_confirmation = 0.0
-	_refresh()
+	follow_rewards(null)
 
 
 func observe(reader: WorldReader) -> void:
@@ -136,6 +148,7 @@ func _refresh() -> void:
 		(lesson or _current != &"")
 		and _live
 		and not _covered
+		and (_prompt or not is_instance_valid(_rewards) or not _rewards.visible)
 		and not _landing
 		and not _boss
 		and store != null

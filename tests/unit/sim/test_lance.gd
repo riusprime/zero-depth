@@ -10,6 +10,8 @@ extends GutTest
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
 const LANCE_ON: Array[StringName] = [
+	&"gun_shotgun",
+	&"gun_rewind",
 	&"gun_twin",
 	&"halo_shot",
 	&"gun_ring",

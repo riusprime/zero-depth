@@ -113,7 +113,9 @@ static func expire(w: World, z: AbyssState) -> void:
 
 ## Every well uses a radial falloff. The sum is capped once, including overlap.
 static func pull(w: World, z: AbyssState, p: Vector2, ahead := 0) -> Vector2:
-	if z.well_pos.is_empty() or z.pull_break > ahead:
+	if z.traversing():
+		return AbyssAnchors.attraction_at(w, z, p, ahead)
+	if (z.well_pos.is_empty() and not z.defending()) or z.pull_break > ahead:
 		return Vector2.ZERO
 	var a := z.data(w).attacks[M.WELLS]
 	var total := Vector2.ZERO
@@ -124,7 +126,16 @@ static func pull(w: World, z: AbyssState, p: Vector2, ahead := 0) -> Vector2:
 		var delta := z.well_pos[j] - p
 		var r := Kin.length(delta)
 		if r > 0.001 and r < a.radius_m:
-			total += delta * ((1.0 - r / a.radius_m) / r)
+			var strength := 1.0
+			if z.defending():
+				var active := age - a.windup_ticks
+				strength = minf(1.0, minf(active / 24.0, (a.active_ticks - active) / 36.0))
+			total += delta * ((1.0 - r / a.radius_m) * strength / r)
+	if z.defending():
+		var toward := z.center - p
+		var distance := Kin.length(toward)
+		if distance > 0.001:
+			total += toward * (AbyssWaves.force(z, ahead) * 0.64 / distance)
 	var cap := MAX_PULL * w.player.move_speed
 	return total * (cap / maxf(1.0, Kin.length(total)))
 
@@ -135,6 +146,11 @@ static func lane(z: AbyssState, a: BossAttackTable) -> Obb:
 
 static func resolve(w: World, i: int, z: AbyssState) -> void:
 	if z.state == S.CONSUME:
+		if z.traversing() and z.first_launch == z.clock:
+			_fire(w, i, z)
+			z.cue(w, &"abyss_fire", z.center, M.PULSE)
+			z.clear_launches()
+			z.attack = M.CONSUMPTION
 		AbyssAnchors.advance(w, i, z)
 		return
 	if z.state == S.FIRE:

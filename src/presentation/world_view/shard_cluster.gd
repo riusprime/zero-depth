@@ -38,6 +38,20 @@ const CORE_Y := 0.45
 ## crystal carries its own glow factor (ShardDressing: 1 .. 1.35 toward a vein's centre, 1.55 for the hero cluster),
 ## stored in the vertex colour's green channel (factor / GLOW_SCALE) so a room still bakes into one mesh.
 const GLOW_ENERGY := 0.45
+## One tuning value for the soft facet rim and the bounced tint on the floor.
+## Zero restores the former look without changing the existing light or bloom.
+const SPILL := 0.095
+const FLOOR_GLOW := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec4 tint : source_color;
+uniform float gain;
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float attenuation = max(0.0, 1.0 - dot(p, p));
+	ALBEDO = tint.rgb * gain * attenuation * attenuation * attenuation;
+}
+"""
 const GLOW_SCALE := 2.0
 const OUTLINE_WIDTH := 0.022
 const INK := Color(0.05, 0.06, 0.09)
@@ -55,6 +69,7 @@ render_mode cull_back;
 uniform vec4 body : source_color = vec4(0.72, 0.96, 0.93, 1.0);
 uniform vec4 glow : source_color = vec4(0.36, 0.84, 0.77, 1.0);
 uniform float glow_energy = 0.45;
+uniform float spill;
 uniform float bob = 0.0;
 uniform float bob_speed = 1.6;
 
@@ -82,6 +97,7 @@ void fragment() {
 	RIM = 0.35;
 	RIM_TINT = 0.6;
 	EMISSION = glow.rgb * glow_energy * v_glow * (0.35 + 0.65 * facing * facing) * mix(0.6, 1.0, v_shade);
+	EMISSION += glow.rgb * spill * (1.0 - facing) * (1.0 - facing) * v_glow;
 }
 """
 
@@ -124,6 +140,7 @@ var hero_light: OmniLight3D
 var clusters: Array = []
 var _tint: Array = []
 var _shadows := true
+var _pool: ShaderMaterial
 var _by_room := {}
 
 
@@ -188,6 +205,8 @@ func build_room(r: int, surfaces: Dictionary = {}) -> void:
 	)
 	add_child(node)
 	room_meshes[r] = node
+	if SPILL > 0.0 and ViewPrefs.effects_density != "low":
+		_pool_at_bases(r, node)
 	if frags.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -203,6 +222,39 @@ func build_room(r: int, surfaces: Dictionary = {}) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	room_fragments[r] = mmi
+
+
+## One small patch per cluster, batched and culled with its room. No dynamic
+## lights, shadows, animation or collision. The floor blocks it behind walls.
+func _pool_at_bases(r: int, parent: MeshInstance3D) -> void:
+	var patches: Array[Transform3D] = []
+	for cluster: Dictionary in _by_room[r]:
+		if cluster.crystals.is_empty():
+			continue
+		var first: Dictionary = cluster.crystals[0]
+		var xf: Transform3D = first.xform
+		var radius := clampf(0.4 + xf.basis.y.length() * 0.4, 0.45, 1.38)
+		var center := Vector3(xf.origin.x, 0.021, xf.origin.z)
+		patches.append(Transform3D(Basis.from_scale(Vector3(radius, 1, radius)), center))
+	if patches.is_empty():
+		return
+	if _pool == null:
+		_pool = ShaderMaterial.new()
+		_pool.shader = FxTextures.shader(FLOOR_GLOW)
+		_pool.set_shader_parameter("tint", _tint[1])
+		_pool.set_shader_parameter("gain", SPILL * 0.64)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = PlaneMesh.new()
+	batch.instance_count = patches.size()
+	for i in patches.size():
+		batch.set_instance_transform(i, patches[i])
+	var field := MultiMeshInstance3D.new()
+	field.name = "CrystalBounce"
+	field.multimesh = batch
+	field.material_override = _pool
+	field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(field)
 
 
 ## r's room index when one of its clusters is the hero's, else -1.
@@ -245,6 +297,7 @@ static func material(tint: Array, glow_energy: float, bob: float) -> ShaderMater
 	m.set_shader_parameter(&"body", tint[0])
 	m.set_shader_parameter(&"glow", tint[1])
 	m.set_shader_parameter(&"glow_energy", glow_energy)
+	m.set_shader_parameter(&"spill", SPILL)
 	m.set_shader_parameter(&"bob", bob)
 	m.set_shader_parameter(&"bob_speed", BOB_SPEED)
 	var o := ShaderMaterial.new()

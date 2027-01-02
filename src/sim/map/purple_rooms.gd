@@ -1,7 +1,6 @@
 class_name PurpleRooms
 extends RefCounted
-## v0.9.0 DP (owner Q26b: "one of the event rooms, in a big room, has activation purple runes"; "never in floor 1, 50%
-## of appearing in floor 2 if does not appear, then warrantee on the next floor"): the floor's purple-rune room, chosen
+## The purple-rune room is chosen
 ## after every other room kind and secret is set (PurpleRunes.setup), from the rooms already generated, so the floor's
 ## walls and draws stay as they were:
 ## - on chance_permille of the floors (PurpleRunes.chance: the data's per-floor chance while the loop has had none;
@@ -17,6 +16,9 @@ extends RefCounted
 ## Pure sim code: integers, the doorway graph and the reach grid.
 
 const STREAM := "map:purple_runes"
+## A successful roll with no legal side room is distinct from a failed roll.
+const NO_SPACE := -2
+const MAX_LAYOUTS := 8
 ## "In a big room": at least 2 x 2 grid cells.
 const MIN_CELLS := 4
 const DAIS_CLEAR_M := 1.2
@@ -25,7 +27,7 @@ const DOOR_GAP_M := 2.0
 const REACH_CLEARANCE_M := 0.5
 
 
-## Marks `f`'s purple-rune room and its dais (FloorLayout.purple_*). Returns the room, or -1.
+## A room index, -1 if undrawn, or NO_SPACE if the layout could not fit the rolled site.
 static func mark(
 	f: FloorLayout, chance_permille: int, taken: PackedInt32Array, avoid: PackedVector2Array
 ) -> int:
@@ -45,7 +47,7 @@ static func mark(
 			f.purple_room = room
 			f.purple_pos = at[0]
 			return room
-	return -1
+	return NO_SPACE
 
 
 ## No purple-rune room (the fields' defaults).

@@ -4,6 +4,7 @@ extends Control
 ## Ambush Cache fight or a Wandering Drone defence runs, the event panel (EventPanel), and threat T with the curses
 ## held (ThreatLine, top left, while T > 0). Reads only; only the panel's cards take the mouse.
 
+var payout := preload("beacon_payout.gd").new()
 var panel := EventPanel.new()
 var threat := ThreatLine.new()
 var _prompt := InteractPrompt.new()
@@ -26,6 +27,7 @@ func _init() -> void:
 	_status.visible = false
 	add_child(_prompt)
 	add_child(_status)
+	add_child(payout)
 	threat.place_top_left(20)
 	threat.visible = false
 	add_child(threat)
@@ -42,9 +44,24 @@ func sync(reader: WorldReader) -> void:
 	else:
 		_prompt.hide_prompt()
 	_sync_status(reader)
+	payout.sync(reader)
 	threat.visible = reader.threat() > 0 or not reader.curses_owned().is_empty()
 	threat.sync(reader)
 	panel.sync(reader)
+
+
+## Reserve the whole moving card above the difficulty line, including on a phase change.
+func stack_feedback(top: float, gap: float, picking: bool) -> float:
+	if picking or panel.visible:
+		_status.hide()
+		payout.hide()
+		return top
+	if _status.visible:
+		_status.position.y = maxf(112.0, top)
+		top = _status.position.y + _status.get_combined_minimum_size().y + gap
+	if payout.visible:
+		top = payout.place_below(top) + gap
+	return top
 
 
 func prompt_text() -> String:

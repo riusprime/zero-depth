@@ -26,6 +26,11 @@ const PYLON_REACH_M := 2.0
 const BUILDUP_TICKS := 180
 ## How far in from the ring (m) a hero still on the causeway is set when the walls rise.
 const EDGE_IN := 1.5
+# Match the 2.58 m top and 3.25 m foot of the Crown's three courses.
+# Leave three facets open toward the causeway for the stair approach.
+const ALTAR_TOP := 2.58
+const ALTAR_BASE := 3.25
+const FACETS := 16
 
 var state := State.WALK
 ## Each pylon's switch: 0 off, 1 on; and the tick it was pressed (-1 not yet).
@@ -70,7 +75,33 @@ func register(w: World) -> void:
 			k
 		)
 		w.solids.add_square(Solids.Kind.PYLON, k, f.pylons[k], Solids.PYLON_HALF_M)  # v0.9.5 SB
+	_rim(w)
 	sync_registry(w)
+
+
+func _rim(w: World) -> void:
+	var radius := (ALTAR_TOP + ALTAR_BASE) * 0.5
+	var half := Vector2((ALTAR_BASE - ALTAR_TOP) * 0.5, 0.65)
+	for k in range(2, FACETS - 1):
+		var angle := (FinalArena.START_ANGLE + k * 4096 / FACETS) & 4095
+		var point := w.floor_layout.altar_pos + Kin.dir(angle) * radius
+		w.solids.add(Solids.Kind.CROWN_ALTAR, k, point, half, angle)
+
+
+func crosses_rim(w: World, start: Vector2, dest: Vector2) -> bool:
+	if state == State.FIGHT:
+		# Once the altar sinks, the light walls seal the causeway and heart room.
+		for wall in w.floor_layout.light_walls:
+			if Collide.sweep_vs_obb(start, dest, 0.0, wall) >= 0.0:
+				return true
+		return false
+	var props := w.solids
+	for i in props.size():
+		if props.kind[i] != Solids.Kind.CROWN_ALTAR or not props.placed[i]:
+			continue
+		if Collide.sweep_vs_obb(start, dest, w.player.radius_m, props.obb(i)) >= 0.0:
+			return true
+	return false
 
 
 ## The registry's pylon entries follow `lit` (a lit one is on and takes no press; none takes one past WALK). A restore
@@ -108,9 +139,17 @@ func press(w: World, k: int) -> void:
 
 ## Tick phase 9 (before FinalBoss.advance): the buildup's end raises the walls and begins the fight.
 func advance(w: World) -> void:
+	if state == State.FIGHT:
+		return
+	# Existing Continue snapshots can predate the rim. Use Solids' usual
+	# clearance rule so a player already on a step can walk away first.
+	if w.solids.on and w.solids.find(Solids.Kind.CROWN_ALTAR, 2) < 0:
+		_rim(w)
 	if state != State.BUILDUP or w.tick - buildup_tick < buildup_ticks:
 		return
 	state = State.FIGHT
+	for k in range(2, FACETS - 1):
+		w.solids.remove(w, Solids.Kind.CROWN_ALTAR, k)
 	fight_tick = w.tick
 	var f := w.floor_layout
 	var r := FinalArena.radius_of(f)
@@ -119,6 +158,12 @@ func advance(w: World) -> void:
 		var axis := Kin.dir(FinalArena.START_ANGLE)
 		w.actors.set_pos(0, f.altar_pos + axis * (r - EDGE_IN))
 		w.vel = Vector2.ZERO
+	if Kin.length(w.player_pos() - f.altar_pos) < ALTAR_BASE + w.player.radius_m:
+		# The body rises at the center as the courses sink.
+		var step_out := Kin.dir(FinalArena.START_ANGLE) * (ALTAR_BASE + w.player.radius_m)
+		w.actors.set_pos(0, f.altar_pos + step_out)
+		w.vel = Vector2.ZERO
+		w.dash_ticks_left = 0
 	w.add_walls_now(f.light_walls)
 	FinalBoss.begin(w, tables, shatter_ticks, f.boss_spawn)
 	w.final_fight.name_key = name_key

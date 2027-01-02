@@ -1,0 +1,1235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to improve resource use and loading for this opportunity. Coalesce duplicate profile writes.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "S15 · Coalesce duplicate profile writes",
+  "objective": "Avoid a second synchronous write when one successful floor-end save already contains every pending profile change.",
+  "current": "Two dirty groups save the shared profile independently.",
+  "evidence": "Both paths serialize all sections. Frequency and cost remain unknown.",
+  "expected": "One successful replacement per identical exit snapshot.",
+  "cause": "The second gate lacks the first result.",
+  "path": "A biome visit and perfect_vent precede portal carry and character grants. _end_floor writes profile.json. New floors start separate run checkpoints. ProfileStore.open reloads both sections at boot.",
+  "strategy": "First prove duplicate work is worth changing. Verify the writer rejects a failed store before reusing a successful result within one call.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Verify the private user directory and migration source before launch. Set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md. For GUT run bash scripts/native/ensure.sh debug with the matching editor. Use Git Bash on Windows.",
+  "exclusions": "No global save deduplication, delayed writes, worker, format change or speculative persistence.",
+  "dependencies": "S00 supplies controls. Reconcile S22 and S24.",
+  "risks": "A successful rename can conceal a short write. The second call can repair it today.",
+  "recovery": "If reuse regresses, restore separate calls without migrating data. Keep any independently verified short-write protection distinct.",
+  "notes": "One saved write need not shorten player wait. Earlier estimate · P3 · Low impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Reuse the successful hint write in Main._end_floor",
+      "objective": "Remove a proven duplicate without delaying recovery.",
+      "current": "HintStore.mark, CodexStore.add and AchievementStore.unlock mutate Main.profile. Hints write first. Either dirty progress store triggers another write.",
+      "evidence": "Only AchievementTracker.detach intervenes, clearing _reader without yielding. save_file stamps game_version, writes full JSON, closes .tmp and renames it.",
+      "cause": "An early return skips retries and teardown.",
+      "expected": "Disk attempts per exit are zero when clean, one per single dirty group, one for both unless the first fails, then two.",
+      "ownership": "Stay after hints.end_floor and set_covered. Preserve detach, retirement, portal, hub, restart, menu and dev reset order.",
+      "patterns": "Retain the existing tmp path, serialization, synchronous close and rename handling. Both gates accept memory-only false when path is empty.",
+      "approach": "Review #28 of 34 · Save writes. A few repeated writes are a poor trade for any risk to player progress. Prove a material cost and safe recovery from failed writes first. Trace isolated exits by caller, path, dirty mask, results and exact serialized bytes. Separate milestones and window close. Verify stable identity and no intervening mutations. Run the short-write control before coalescing. Only if overlap has repeatable cost, compare the original two gates, the corrected writer with both gates, then coalescing on top of that control.",
+      "changes": "1. In ProfileStore.save_file capture the bool from the existing store_string. Always close the temporary file. On false return false before rename, preserving the previous profile and normal retry. Retain the rename error check. Test this alone with both original attempts enabled. 2. Only after the writer passes the controls, in main.gd use local wrote = hint_store.dirty and profile.save_file(). Set hint_store.dirty = hint_store.dirty and not (wrote or profile.path.is_empty()). Keep the progress gate with kept = wrote or profile.save_file() or profile.path.is_empty(). Assign both progress flags to not kept. Add two focused cases in test_floor_lifecycle.gd using E2e.boot with a counting ProfileStore subclass and unique test path.",
+      "constraints": "Keep Main within 1,000 lines. No persistent flag or runtime hashing, copies or extra serialization.",
+      "edges": "Failure then success leaves only hints dirty. Two failures leave all dirty. Progress failure sets both progress flags even if one started clean. Retry on the next existing boundary.",
+      "fallback": "Keep separate attempts if overlap is absent, snapshots differ, mutations can interleave or any fault can still pass as a complete write. Stop on unresolved failures, preserve prior data and report limitations. Revert reuse independently on regression.",
+      "shared": "Required input from S00. If S22 hints or S24 layouts write profile data or move finish_floor, retain both saves, repair peer ordering and repeat portal and reload checks. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S15, record profileBytes, profileWait and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Preserve grants, Loop, Heart, recap, options, window close and RunSaver.close retries. Keep _floor_nodes entry and visit after transition.",
+      "regression": "Capture raw bytes before reload or retry. ProfileStore.open can quarantine malformed JSON and return fresh defaults. Reopen a separate disposable copy so inspection cannot move the file under test. Default E2e profiles never hit disk.",
+      "observations": "Count attempts and replacements. The API returns a bool from store_string. The current writer ignores it and can report success on a truncated file.",
+      "prohibited": "No global save rewrite, personal files or deferred retry.",
+      "sources": [
+        {
+          "file": "src/app/main.gd",
+          "line": 109,
+          "anchor": "profile = ProfileStore.shared()",
+          "why": "Main binds the shared profile"
+        },
+        {
+          "file": "src/app/vent_lesson.gd",
+          "line": 33,
+          "anchor": "_main.hint_store.mark(ID)",
+          "why": "Successful refund marks perfect_vent"
+        },
+        {
+          "file": "src/application/hint_store.gd",
+          "line": 43,
+          "anchor": "dirty = true",
+          "why": "New hint raises the first gate"
+        },
+        {
+          "file": "src/application/codex_recorder.gd",
+          "line": 68,
+          "anchor": "store.add(&\"biomes\", biome, &\"visits\")",
+          "why": "Biome entry counts visits"
+        },
+        {
+          "file": "src/application/codex_store.gd",
+          "line": 165,
+          "anchor": "dirty = true",
+          "why": "Counter marks progress"
+        },
+        {
+          "file": "src/application/achievement_store.gd",
+          "line": 54,
+          "anchor": "dirty = true",
+          "why": "Unlock marks progress independently"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 552,
+          "anchor": "MetaHooks.finish_floor(self)",
+          "why": "Carry precedes teardown and its timer"
+        },
+        {
+          "file": "src/app/meta_hooks.gd",
+          "line": 40,
+          "anchor": "main.profile.save_file()",
+          "why": "Character grant has its own persistence boundary"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 961,
+          "anchor": "hint_store.dirty = not (profile.save_file() or profile.path.is_empty())",
+          "why": "First write controls only hints"
+        },
+        {
+          "file": "src/application/achievement_tracker.gd",
+          "line": 105,
+          "anchor": "_reader = null",
+          "why": "Detach changes no profile fields"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 965,
+          "anchor": "var kept := profile.save_file() or profile.path.is_empty()",
+          "why": "Second attempt and paired flags"
+        },
+        {
+          "file": "src/application/profile_store.gd",
+          "line": 137,
+          "anchor": "file.store_string(JSON.stringify(data, \"\\t\"))",
+          "why": "Whole snapshot precedes close and rename"
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 117103,
+          "anchor": "\"name\": \"store_string\",",
+          "why": "FileAccess.store_string returns bool at line 117113"
+        },
+        {
+          "file": "src/application/profile_store.gd",
+          "line": 83,
+          "anchor": "_merge_loaded(json.data)",
+          "why": "Reader merges a parsed file on fresh open"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 153,
+          "anchor": "profile.save_file()",
+          "why": "Window close bypasses floor teardown"
+        },
+        {
+          "file": "src/app/hub_flow.gd",
+          "line": 23,
+          "anchor": "main.saves.close()",
+          "why": "Hub closes the run before ending the stage"
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 143,
+          "anchor": "if not store.flush() and not last.is_empty():  # the async write failed: once more, now",
+          "why": "Independent checkpoint retry"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 460,
+          "anchor": "saves.begin_floor(world, run, _stage_seed, resume.get(\"rooms\", PackedByteArray()))",
+          "why": "Next floor starts or restores the run checkpoint"
+        },
+        {
+          "file": "tests/support/e2e.gd",
+          "line": 39,
+          "anchor": "ProfileStore.use_shared(profile if profile != null else ProfileStore.new(\"\"))",
+          "why": "Inject a file-backed profile"
+        },
+        {
+          "file": "tests/integration/test_floor_lifecycle.gd",
+          "line": 50,
+          "anchor": "before.boss_flow.state = BossFlow.State.EXITED",
+          "why": "Exercise actual covered teardown via controlled exit"
+        },
+        {
+          "file": "tests/e2e/test_e2e_saves.gd",
+          "line": 110,
+          "anchor": "assert_eq(r.state_hash(), at_entry[\"hash\"], \"with the same state hash\")",
+          "why": "Room-entry hash after Continue"
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 31,
+          "anchor": "ProfileStore.use_shared(ProfileStore.new(\"\"))",
+          "why": "Diagnostic profile cannot measure disk savings"
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation"
+        },
+        {
+          "file": "tests/unit/application/test_meta_progress.gd",
+          "line": 97,
+          "anchor": "func test_a_version_2_profile_round_trips() -> void:",
+          "why": "Preserve complete round-trip behavior and existing migrations."
+        },
+        {
+          "file": "src/application/profile_store.gd",
+          "line": 115,
+          "anchor": "DirAccess.rename_absolute(path, bad)",
+          "why": "A failed parse can move the file before the second attempt"
+        },
+        {
+          "file": "src/app/meta_hooks.gd",
+          "line": 214,
+          "anchor": "main.profile.save_file()",
+          "why": "The hub can persist an archive unlock independently of the menu retry"
+        }
+      ],
+      "watch": [
+        "src/app/main.gd",
+        "src/app/vent_lesson.gd",
+        "src/application/hint_store.gd",
+        "src/application/codex_recorder.gd",
+        "src/application/codex_store.gd",
+        "src/application/achievement_store.gd",
+        "src/app/meta_hooks.gd",
+        "src/application/achievement_tracker.gd",
+        "src/application/profile_store.gd",
+        "src/app/hub_flow.gd",
+        "src/application/run_saver.gd",
+        "tests/support/e2e.gd",
+        "tests/integration/test_floor_lifecycle.gd",
+        "tests/e2e/test_e2e_saves.gd",
+        "scripts/checks/transition_route.gd",
+        "scripts/ci/gut_shard.sh",
+        "src/application/game_version.gd",
+        "src/application/run_save_store.gd",
+        "src/app/cover_loads.gd",
+        "tests/e2e/test_e2e_old_save.gd",
+        "native/api/extension_api.json",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "tests/unit/application/test_meta_progress.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "A rejected store never replaces the prior profile. Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+          "refs": [
+            "R1",
+            "C2"
+          ],
+          "why": "An extra or premature visit makes the snapshots unequal."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual Before editing Main, use a disposable diagnostic copy with both groups dirty. For the first store_string only, substitute an operation that writes a prefix to .tmp and returns false. Exercise actual close, rename and save_file return. Inspect bytes immediately and after the second attempt. Compare unchanged code, the writer fix with the original two gates, then the combined candidate. Restore the real call before timing.",
+          "expect": "Expose the current false success unless already fixed. With the writer correction a failed store must skip rename, report failure and preserve prior bytes before the immediate retry. A successful retry restores the complete profile. A full first write and a forced rename error retain their true results. Verify each before changing Main.",
+          "false_pass": "The progress save repairs the first write before inspection.",
+          "control": "Observe both results separately. Capture the original path and raw bytes before each retry. Use a copy in its own directory for any interim ProfileStore.open. Repeat with a full first write. Never simulate this by forcing save_file itself to return false. Also force a failed rename after a full .tmp write in the disposable copy. The old file must remain intact until the existing progress retry replaces it. Check dirty flags and the next open. Also exercise two failed stores. If a partial write can still claim success, including during close, keep both attempts. Do not equate return values with guaranteed crash durability.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd,res://tests/unit/application/test_meta_progress.gd -gexit",
+          "expect": "Exit 0. Two suites with profile migration and round trip, existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Check each mask, empty path, single failures and both retry outcomes immediately and next exit.",
+          "false_pass": "The fixture counts boot writes or fakes all successes.",
+          "control": "Reset counts after setup. Fail selected attempts, otherwise call super.save_file. ProfileStore.open must restore hint, visits, unlock order and settings. Compare prior bytes on dual failure. Original dual success writes twice.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Trace a fresh portal and canceled prediction with any S22/S24 paths active and bypassed.",
+          "expect": "Only a committed exit advances carry. A fresh floor records one visit. Prediction alone saves nothing.",
+          "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+          "control": "Separate callers. Repeat with character already granted. Verify visits and disk before close. Repeat after peer revisions.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S15 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S15 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for profileBytes, profileWait and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "The combined builds eliminate a full duplicate write on qualifying exits with no material delay or frame regression.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "Profile recovery, independent run saves, visible floors and player control survive transitions and failures.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Alternate S00 controls and candidate per target on cloned profiles with matched seed, hero, settings, cache and input. Earn perfect_vent, take a portal. Repeat with all cues spent and verify hints clean. Include hub return. Separate file traces from timing runs.",
+      "expect": "Overlap alone drops from two replacements to one. Report frequency, bytes, synchronous and portal end_floor ms, wait to visible control, frame tails and peak MiB. Require repeatable I/O savings without regression beyond baseline variability.",
+      "false_pass": "In-memory transition_route or a faster unrelated frame suggests a win.",
+      "control": "Verify profile.json events by caller against immediate parent and original baseline. Separate Play Safe. Claim shorter waits only beyond noise. Compare against the corrected writer with both calls retained to isolate the gain from coalescing.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each target mark hints and progress in a private disk profile. Block .tmp with an empty test directory, exit to hub, verify prior bytes and teardown. Remove only that blocker, retry via menu, reopen before quitting. Repeat healthy consecutive portals, Continue, death and two restarts.",
+      "expect": "Failed opens preserve the prior file. Recovery retains hints, counts, unlocks and settings. Continue restores the saved room. Death clears the run. Walls, collisions, minimap and input agree after leaving spawn.",
+      "false_pass": "Window close repairs a missed save or live objects supply stale reads.",
+      "control": "Compare raw bytes before reload and reopen isolated copies before close and relaunch. Attribute the retry to show_main_menu → _end_stage → _end_floor. Check hub entry rewards separately because an archive unlock can write the same profile. Compare milestones and separate checkpoint timing without faults.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S15 trial use python3 docs/optimization/measure.py template S15 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:28:50.823586+00:00",
+      "reason": "A seen Vent hint still allows teaching cues to dirty the profile. Require a verified clean mask and explicit disk failure setup.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The combined builds eliminate a full duplicate write on qualifying exits with no material delay or frame regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Profile recovery, independent run saves, visible floors and player control survive transitions and failures.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On each S00 target alternate baseline and candidate using cloned private profiles, same seed, hero, settings, cache state and input. Earn perfect_vent on a fresh visit, exit by portal and repeat with the hint seen. Include hub return. Compare file events and separate uninstrumented timing runs.",
+              "expect": "Two replacements become one only for overlap. Report frequency, bytes, synchronous ms, portal end_floor ms, action to visible control, frame tails and peak MiB. Require repeatable I/O savings and no regression beyond matched variability.",
+              "false_pass": "In-memory transition_route or a faster unrelated frame suggests a win.",
+              "control": "Verify real profile.json replacements per caller, repeat against the immediate parent and original baseline and keep Play Safe separate. Claim shorter waits only beyond noise.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Seed a private valid profile. Block its .tmp with an empty test directory, exit to hub, verify prior bytes and continued teardown. Remove only that blocker, retry via menu, reopen before quitting. Repeat healthy consecutive portals, Continue, death and two restarts on each target.",
+              "expect": "Failed opens preserve the prior file. Recovery retains hints, counts, unlocks and settings. Continue restores the saved room. Death clears the run. Walls, collisions, minimap and input agree after leaving spawn.",
+              "false_pass": "Window close repairs a missed save or live objects supply stale reads.",
+              "control": "Inspect independent disk copies before close and relaunch. Compare the same route without faults, including milestone contents and separate run checkpoint timing.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An extra or premature visit makes the snapshots unequal."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd -gexit",
+              "expect": "Exit 0. Existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Cover every dirty combination, empty path, each single failure and both retry outcomes. Check flags immediately and after a later exit.",
+              "false_pass": "The fixture counts boot writes or fakes all successes.",
+              "control": "Reset counts after setup. Fail selected attempts only, delegate others to super.save_file. Reopen with ProfileStore.open and check seen ID, visits, unlock order and unchanged settings. On dual failure compare previous bytes. The old dual success writes twice.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On the combined checkout trace a fresh portal and a canceled choice with available S22/S24 paths active and bypassed. Compare grant, exit write and subsequent visit order.",
+              "expect": "Only a committed exit advances carry and a new floor records one visit. A canceled prediction alone saves nothing.",
+              "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+              "control": "Separate callers. Repeat with the character already granted. Check the visit delta and persisted profile before close. Recheck after peer revisions.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:29:12.611671+00:00",
+      "reason": "FileAccess.store_string returns a bool ignored by ProfileStore. A truncated first save could be silently repaired by the existing second save. Gate reuse on this failure control.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An extra or premature visit makes the snapshots unequal."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd -gexit",
+              "expect": "Exit 0. Existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Check each mask, empty path, single failures and both retry outcomes immediately and next exit.",
+              "false_pass": "The fixture counts boot writes or fakes all successes.",
+              "control": "Reset counts after setup. Fail selected attempts, otherwise call super.save_file. ProfileStore.open must restore hint, visits, unlock order and settings. Compare prior bytes on dual failure. Original dual success writes twice.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a fresh portal and canceled prediction with any S22/S24 paths active and bypassed.",
+              "expect": "Only a committed exit advances carry. A fresh floor records one visit. Prediction alone saves nothing.",
+              "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+              "control": "Separate callers. Repeat with character already granted. Verify visits and disk before close. Repeat after peer revisions.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:31:06.062067+00:00",
+      "reason": "Distinguish a failed final replacement from a failed open and verify the same retry boundary.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An extra or premature visit makes the snapshots unequal."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before editing Main, use a disposable diagnostic copy with both groups dirty. For the first store_string only, substitute an operation that writes a prefix to .tmp and returns false. Exercise actual close, rename and save_file return. Inspect bytes immediately and after the second attempt.",
+              "expect": "A partial write must report failure and preserve prior bytes before the immediate retry. If save_file returns true, stop S15 and retain separate writes. The current unchecked result predicts this blocker.",
+              "false_pass": "The progress save repairs the first write before inspection.",
+              "control": "Observe both results separately. Repeat with a full first write. Never simulate this by forcing save_file itself to return false.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd -gexit",
+              "expect": "Exit 0. Existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Check each mask, empty path, single failures and both retry outcomes immediately and next exit.",
+              "false_pass": "The fixture counts boot writes or fakes all successes.",
+              "control": "Reset counts after setup. Fail selected attempts, otherwise call super.save_file. ProfileStore.open must restore hint, visits, unlock order and settings. Compare prior bytes on dual failure. Original dual success writes twice.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a fresh portal and canceled prediction with any S22/S24 paths active and bypassed.",
+              "expect": "Only a committed exit advances carry. A fresh floor records one visit. Prediction alone saves nothing.",
+              "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+              "control": "Separate callers. Repeat with character already granted. Verify visits and disk before close. Repeat after peer revisions.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:41:33.630932+00:00",
+      "reason": "A successful rename can hide a failed store. Verify the minimal prerequisite on the original two-gate path before removing a duplicate write.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The combined builds eliminate a full duplicate write on qualifying exits with no material delay or frame regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Profile recovery, independent run saves, visible floors and player control survive transitions and failures.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate S00 controls and candidate per target on cloned profiles with matched seed, hero, settings, cache and input. Earn perfect_vent, take a portal. Repeat with all cues spent and verify hints clean. Include hub return. Separate file traces from timing runs.",
+              "expect": "Overlap alone drops from two replacements to one. Report frequency, bytes, synchronous and portal end_floor ms, wait to visible control, frame tails and peak MiB. Require repeatable I/O savings without regression beyond baseline variability.",
+              "false_pass": "In-memory transition_route or a faster unrelated frame suggests a win.",
+              "control": "Verify profile.json events by caller against immediate parent and original baseline. Separate Play Safe. Claim shorter waits only beyond noise.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target mark hints and progress in a private disk profile. Block .tmp with an empty test directory, exit to hub, verify prior bytes and teardown. Remove only that blocker, retry via menu, reopen before quitting. Repeat healthy consecutive portals, Continue, death and two restarts.",
+              "expect": "Failed opens preserve the prior file. Recovery retains hints, counts, unlocks and settings. Continue restores the saved room. Death clears the run. Walls, collisions, minimap and input agree after leaving spawn.",
+              "false_pass": "Window close repairs a missed save or live objects supply stale reads.",
+              "control": "Inspect disk copies before close and relaunch. Compare milestones and separate checkpoint timing without faults.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An extra or premature visit makes the snapshots unequal."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before editing Main, use a disposable diagnostic copy with both groups dirty. For the first store_string only, substitute an operation that writes a prefix to .tmp and returns false. Exercise actual close, rename and save_file return. Inspect bytes immediately and after the second attempt.",
+              "expect": "A partial write must report failure and preserve prior bytes before the immediate retry. If save_file returns true, stop S15 and retain separate writes. The current unchecked result predicts this blocker.",
+              "false_pass": "The progress save repairs the first write before inspection.",
+              "control": "Observe both results separately. Repeat with a full first write. Never simulate this by forcing save_file itself to return false. Also force a failed rename after a full .tmp write in the disposable copy. The old file must remain intact until the existing progress retry replaces it. Check dirty flags and the next open.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd -gexit",
+              "expect": "Exit 0. Existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Check each mask, empty path, single failures and both retry outcomes immediately and next exit.",
+              "false_pass": "The fixture counts boot writes or fakes all successes.",
+              "control": "Reset counts after setup. Fail selected attempts, otherwise call super.save_file. ProfileStore.open must restore hint, visits, unlock order and settings. Compare prior bytes on dual failure. Original dual success writes twice.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a fresh portal and canceled prediction with any S22/S24 paths active and bypassed.",
+              "expect": "Only a committed exit advances carry. A fresh floor records one visit. Prediction alone saves nothing.",
+              "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+              "control": "Separate callers. Repeat with character already granted. Verify visits and disk before close. Repeat after peer revisions.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:25.393574+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Coalesce duplicate profile writes.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "The combined builds eliminate a full duplicate write on qualifying exits with no material delay or frame regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Profile recovery, independent run saves, visible floors and player control survive transitions and failures.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate S00 controls and candidate per target on cloned profiles with matched seed, hero, settings, cache and input. Earn perfect_vent, take a portal. Repeat with all cues spent and verify hints clean. Include hub return. Separate file traces from timing runs.",
+              "expect": "Overlap alone drops from two replacements to one. Report frequency, bytes, synchronous and portal end_floor ms, wait to visible control, frame tails and peak MiB. Require repeatable I/O savings without regression beyond baseline variability.",
+              "false_pass": "In-memory transition_route or a faster unrelated frame suggests a win.",
+              "control": "Verify profile.json events by caller against immediate parent and original baseline. Separate Play Safe. Claim shorter waits only beyond noise. Compare against the corrected writer with both calls retained to isolate the gain from coalescing.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target mark hints and progress in a private disk profile. Block .tmp with an empty test directory, exit to hub, verify prior bytes and teardown. Remove only that blocker, retry via menu, reopen before quitting. Repeat healthy consecutive portals, Continue, death and two restarts.",
+              "expect": "Failed opens preserve the prior file. Recovery retains hints, counts, unlocks and settings. Continue restores the saved room. Death clears the run. Walls, collisions, minimap and input agree after leaving spawn.",
+              "false_pass": "Window close repairs a missed save or live objects supply stale reads.",
+              "control": "Inspect disk copies before close and relaunch. Compare milestones and separate checkpoint timing without faults.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A rejected store never replaces the prior profile. Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An extra or premature visit makes the snapshots unequal."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before editing Main, use a disposable diagnostic copy with both groups dirty. For the first store_string only, substitute an operation that writes a prefix to .tmp and returns false. Exercise actual close, rename and save_file return. Inspect bytes immediately and after the second attempt. Compare unchanged code, the writer fix with the original two gates, then the combined candidate. Restore the real call before timing.",
+              "expect": "Expose the current false success unless already fixed. With the writer correction a failed store must skip rename, report failure and preserve prior bytes before the immediate retry. A successful retry restores the complete profile. A full first write and a forced rename error retain their true results. Verify each before changing Main.",
+              "false_pass": "The progress save repairs the first write before inspection.",
+              "control": "Observe both results separately. Repeat with a full first write. Never simulate this by forcing save_file itself to return false. Also force a failed rename after a full .tmp write in the disposable copy. The old file must remain intact until the existing progress retry replaces it. Check dirty flags and the next open. Also exercise two failed stores. If a partial write can still claim success, including during close, keep both attempts. Do not equate return values with guaranteed crash durability.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd,res://tests/unit/application/test_meta_progress.gd -gexit",
+              "expect": "Exit 0. Two suites with profile migration and round trip, existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Check each mask, empty path, single failures and both retry outcomes immediately and next exit.",
+              "false_pass": "The fixture counts boot writes or fakes all successes.",
+              "control": "Reset counts after setup. Fail selected attempts, otherwise call super.save_file. ProfileStore.open must restore hint, visits, unlock order and settings. Compare prior bytes on dual failure. Original dual success writes twice.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a fresh portal and canceled prediction with any S22/S24 paths active and bypassed.",
+              "expect": "Only a committed exit advances carry. A fresh floor records one visit. Prediction alone saves nothing.",
+              "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+              "control": "Separate callers. Repeat with character already granted. Verify visits and disk before close. Repeat after peer revisions.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:52.494175+00:00",
+      "reason": "At 4ab06365b, S15 retains performance, quality and baseline checks. Opening a malformed profile may quarantine it. Preserve bytes before retry and distinguish reward writes from duplicate saves.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The combined builds eliminate a full duplicate write on qualifying exits with no material delay or frame regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Profile recovery, independent run saves, visible floors and player control survive transitions and failures.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate S00 controls and candidate per target on cloned profiles with matched seed, hero, settings, cache and input. Earn perfect_vent, take a portal. Repeat with all cues spent and verify hints clean. Include hub return. Separate file traces from timing runs.",
+              "expect": "Overlap alone drops from two replacements to one. Report frequency, bytes, synchronous and portal end_floor ms, wait to visible control, frame tails and peak MiB. Require repeatable I/O savings without regression beyond baseline variability.",
+              "false_pass": "In-memory transition_route or a faster unrelated frame suggests a win.",
+              "control": "Verify profile.json events by caller against immediate parent and original baseline. Separate Play Safe. Claim shorter waits only beyond noise. Compare against the corrected writer with both calls retained to isolate the gain from coalescing.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target mark hints and progress in a private disk profile. Block .tmp with an empty test directory, exit to hub, verify prior bytes and teardown. Remove only that blocker, retry via menu, reopen before quitting. Repeat healthy consecutive portals, Continue, death and two restarts.",
+              "expect": "Failed opens preserve the prior file. Recovery retains hints, counts, unlocks and settings. Continue restores the saved room. Death clears the run. Walls, collisions, minimap and input agree after leaving spawn.",
+              "false_pass": "Window close repairs a missed save or live objects supply stale reads.",
+              "control": "Inspect disk copies before close and relaunch. Compare milestones and separate checkpoint timing without faults.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S15 trial use python3 docs/optimization/measure.py template S15 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A rejected store never replaces the prior profile. Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An extra or premature visit makes the snapshots unequal."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before editing Main, use a disposable diagnostic copy with both groups dirty. For the first store_string only, substitute an operation that writes a prefix to .tmp and returns false. Exercise actual close, rename and save_file return. Inspect bytes immediately and after the second attempt. Compare unchanged code, the writer fix with the original two gates, then the combined candidate. Restore the real call before timing.",
+              "expect": "Expose the current false success unless already fixed. With the writer correction a failed store must skip rename, report failure and preserve prior bytes before the immediate retry. A successful retry restores the complete profile. A full first write and a forced rename error retain their true results. Verify each before changing Main.",
+              "false_pass": "The progress save repairs the first write before inspection.",
+              "control": "Observe both results separately. Repeat with a full first write. Never simulate this by forcing save_file itself to return false. Also force a failed rename after a full .tmp write in the disposable copy. The old file must remain intact until the existing progress retry replaces it. Check dirty flags and the next open. Also exercise two failed stores. If a partial write can still claim success, including during close, keep both attempts. Do not equate return values with guaranteed crash durability.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd,res://tests/unit/application/test_meta_progress.gd -gexit",
+              "expect": "Exit 0. Two suites with profile migration and round trip, existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Check each mask, empty path, single failures and both retry outcomes immediately and next exit.",
+              "false_pass": "The fixture counts boot writes or fakes all successes.",
+              "control": "Reset counts after setup. Fail selected attempts, otherwise call super.save_file. ProfileStore.open must restore hint, visits, unlock order and settings. Compare prior bytes on dual failure. Original dual success writes twice.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a fresh portal and canceled prediction with any S22/S24 paths active and bypassed.",
+              "expect": "Only a committed exit advances carry. A fresh floor records one visit. Prediction alone saves nothing.",
+              "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+              "control": "Separate callers. Repeat with character already granted. Verify visits and disk before close. Repeat after peer revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S15 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S15 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for profileBytes, profileWait and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:28.398410+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Coalesce duplicate profile writes.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "The combined builds eliminate a full duplicate write on qualifying exits with no material delay or frame regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Profile recovery, independent run saves, visible floors and player control survive transitions and failures.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate S00 controls and candidate per target on cloned profiles with matched seed, hero, settings, cache and input. Earn perfect_vent, take a portal. Repeat with all cues spent and verify hints clean. Include hub return. Separate file traces from timing runs.",
+              "expect": "Overlap alone drops from two replacements to one. Report frequency, bytes, synchronous and portal end_floor ms, wait to visible control, frame tails and peak MiB. Require repeatable I/O savings without regression beyond baseline variability.",
+              "false_pass": "In-memory transition_route or a faster unrelated frame suggests a win.",
+              "control": "Verify profile.json events by caller against immediate parent and original baseline. Separate Play Safe. Claim shorter waits only beyond noise. Compare against the corrected writer with both calls retained to isolate the gain from coalescing.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target mark hints and progress in a private disk profile. Block .tmp with an empty test directory, exit to hub, verify prior bytes and teardown. Remove only that blocker, retry via menu, reopen before quitting. Repeat healthy consecutive portals, Continue, death and two restarts.",
+              "expect": "Failed opens preserve the prior file. Recovery retains hints, counts, unlocks and settings. Continue restores the saved room. Death clears the run. Walls, collisions, minimap and input agree after leaving spawn.",
+              "false_pass": "Window close repairs a missed save or live objects supply stale reads.",
+              "control": "Compare raw bytes before reload and reopen isolated copies before close and relaunch. Attribute the retry to show_main_menu → _end_stage → _end_floor. Check hub entry rewards separately because an archive unlock can write the same profile. Compare milestones and separate checkpoint timing without faults.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S15 trial use python3 docs/optimization/measure.py template S15 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A rejected store never replaces the prior profile. Only a successful identical write is reused. Attempt order, flags, complete readback and subsequent retry match the specified cases.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Route prediction and layout preparation leave the save boundary and actual visit count intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An extra or premature visit makes the snapshots unequal."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before editing Main, use a disposable diagnostic copy with both groups dirty. For the first store_string only, substitute an operation that writes a prefix to .tmp and returns false. Exercise actual close, rename and save_file return. Inspect bytes immediately and after the second attempt. Compare unchanged code, the writer fix with the original two gates, then the combined candidate. Restore the real call before timing.",
+              "expect": "Expose the current false success unless already fixed. With the writer correction a failed store must skip rename, report failure and preserve prior bytes before the immediate retry. A successful retry restores the complete profile. A full first write and a forced rename error retain their true results. Verify each before changing Main.",
+              "false_pass": "The progress save repairs the first write before inspection.",
+              "control": "Observe both results separately. Capture the original path and raw bytes before each retry. Use a copy in its own directory for any interim ProfileStore.open. Repeat with a full first write. Never simulate this by forcing save_file itself to return false. Also force a failed rename after a full .tmp write in the disposable copy. The old file must remain intact until the existing progress retry replaces it. Check dirty flags and the next open. Also exercise two failed stores. If a partial write can still claim success, including during close, keep both attempts. Do not equate return values with guaranteed crash durability.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/integration/test_floor_lifecycle.gd,res://tests/unit/application/test_meta_progress.gd -gexit",
+              "expect": "Exit 0. Two suites with profile migration and round trip, existing lifecycle plus new test_profile_exit_masks and test_profile_exit_retries run. Check each mask, empty path, single failures and both retry outcomes immediately and next exit.",
+              "false_pass": "The fixture counts boot writes or fakes all successes.",
+              "control": "Reset counts after setup. Fail selected attempts, otherwise call super.save_file. ProfileStore.open must restore hint, visits, unlock order and settings. Compare prior bytes on dual failure. Original dual success writes twice.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a fresh portal and canceled prediction with any S22/S24 paths active and bypassed.",
+              "expect": "Only a committed exit advances carry. A fresh floor records one visit. Prediction alone saves nothing.",
+              "false_pass": "An earlier grant writes matching bytes and hides the missing exit save.",
+              "control": "Separate callers. Repeat with character already granted. Verify visits and disk before close. Repeat after peer revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S15 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S15 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for profileBytes, profileWait and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

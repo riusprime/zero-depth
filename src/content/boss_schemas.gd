@@ -372,6 +372,7 @@ const MOVES := {
 	## after another (their count, fan, size and spacing: the boss's `wardens`).
 	&"shadow_cross": {"shape": 4, "params": ["width_m", "length_m", "weapon"]},
 	&"shadow_return": {"shape": 3, "params": ["inner_radius_m", "radius_m", "weapon"]},
+	&"crown_recall": {"shape": 4, "params": ["radius_m", "length_m", "gap_seconds", "weapon"]},
 	&"shadow_swords": {"shape": 2, "params": []},
 	## BOSSES_HARD.md T3; BossStream: the Tidecaller's crossing wave, in no attack list. A phase's
 	## wave_attack forms one every wave_every_seconds. lengths_m: the lengths one is drawn from; thickness_m; speed_mps
@@ -446,6 +447,7 @@ const LOCKED_MOVES: Array[StringName] = [
 	&"mimic_combo",
 	&"shadow_cross",
 	&"shadow_return",
+	&"crown_recall",
 	&"mimic_shots",
 	&"card_cast",
 	&"chain_sweep",  # v0.9.0 NB2

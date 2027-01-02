@@ -18,7 +18,9 @@ const EPIC_PERMILLE := 500
 ## The setup's spots to keep clear of (rewards, pedestals, the shrine) and the rooms already holding one.
 static func taken_rooms(w: World) -> PackedInt32Array:
 	var f := w.floor_layout
-	var out := PackedInt32Array()
+	var out := f.pillar_rooms.duplicate()
+	if f.forgotten_room >= 0:
+		out.append(f.forgotten_room)
 	for i in w.rewards.size():
 		out.append(f.room_of(w.rewards.pos(i)))
 	for k in w.ev.ids.size():

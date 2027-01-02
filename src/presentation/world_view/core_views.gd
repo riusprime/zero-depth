@@ -111,6 +111,8 @@ func sync(reader: WorldReader) -> void:
 			# Leave the jewel between the model and the nameplate. It used
 			# to pass through the collar and the Breaker's lifted fist.
 			h = float(EliteAvatar.HEIGHTS[kind]) + .36
+		elif EliteAvatar.Poses.HEIGHTS.has(kind):
+			h = float(EliteAvatar.Poses.HEIGHTS[kind]) + .36
 		elif kind == WorldReader.KIND_FAULT_REGENT:
 			h = 3.2
 		gem.position = SimPlane.to_3d(reader.actor_pos(i), h)

@@ -44,7 +44,7 @@ script = ExtResource("2_op")
 op = 0
 stage = 5
 field = &"period_seconds"
-value = 0.6
+value = 0.8
 
 [sub_resource type="Resource" id="Op_7"]
 script = ExtResource("2_op")

@@ -13,6 +13,8 @@ extends Node3D
 ## goes dark. Glowing materials have emission on from creation; only energies and colours change (flash-safe).
 ## Reads only (EI-07).
 
+const Core := preload("unstable_core.gd")
+const SCARLET := Color("#ff4957")
 const GLOW := Color("#B98CFF")
 const FIGHT := Color("#FF5A4D")
 const GUARD := Color("#ffb447")
@@ -56,6 +58,7 @@ var _roots: Array[Node3D] = []
 var _glyphs: Array[Node3D] = []
 var _glyph_mats: Array[StandardMaterial3D] = []
 var _lights: Array[OmniLight3D] = []
+var _done_applied: Array[bool] = []
 var _ring: MeshInstance3D
 var _ring_fill: Node3D
 var _fill_mat := StandardMaterial3D.new()
@@ -87,6 +90,7 @@ func setup(reader: WorldReader) -> void:
 		root.position = SimPlane.to_3d(reader.event_pos(k))
 		add_child(root)
 		_roots.append(root)
+		_done_applied.append(false)
 	if reader.event_curse_altar() >= 0:  # The dark room round it
 		curse_room = CurseRoomView.new()
 		add_child(curse_room)
@@ -152,7 +156,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	if _ring.visible:
-		var t := 0.0 if ViewPrefs.reduced_motion else _t
+		var t := 0.0 if ViewPrefs.reduced_motion else _power * 20.0
 		_charge.set_shader_parameter("clock", t)
 		for i in _sparks.size():
 			var u := float(i) / _sparks.size()
@@ -166,20 +170,39 @@ func _process(delta: float) -> void:
 				spark.scale = Vector3.ONE * (1.0 if i % 3 == 0 else 0.6)
 	for k in _roots.size():
 		var state := _reader.event_state(k)
+		var done := state == WorldReader.EVENT_DONE
+		var clock := 0.0 if ViewPrefs.reduced_motion else _t
+		if done and _done_applied[k]:
+			# The spent beacon still shimmers and follows motion settings.
+			if _crystals.has(k):
+				_crystals[k].set_shader_parameter("clock", clock)
+			continue
 		var c := GUARD if _reader.event_choice_cost(k, 0) == WorldReader.EVENT_COST_DEFEND else GLOW
+		if _reader.event_name_key(k) == &"EVENT_UNSTABLE_CORE":
+			c = SCARLET
+		var settled := done
 		var energy := GLYPH_ENERGY
 		var turn := 0.9
 		match state:
 			WorldReader.EVENT_ACTIVE:
 				c = GUARD  # A defence (the Ambush Cache's fight is gone)
-				energy = GLYPH_ENERGY * (1.0 + 0.6 * absf(sin(_t * 5.0)))
-				turn = 2.4
+				clock = 0.0 if ViewPrefs.reduced_motion else _power * 20.0
+				var pulse := 0.5 + 0.5 * sin(clock * 4.0 + _power * _power * 25.0)
+				energy = GLYPH_ENERGY * (0.75 + 0.65 * _power + 0.44 * pulse)
+				turn = 0.0
+				_glyphs[k].rotation.y = clock * (1.2 + 0.6 * _power)
 			WorldReader.EVENT_DONE:
 				energy = 0.15
 				turn = 0.0
 		if _crystals.has(k):
 			var crystal := _crystals[k]
-			crystal.set_shader_parameter("clock", 0.0 if ViewPrefs.reduced_motion else _t)
+			if state == WorldReader.EVENT_DONE and _reader.beacon_received(k) >= 0:
+				var age := _reader.tick() - _reader.event_done_tick()
+				if age >= 0 and age < 26:
+					settled = false  # Finish the receipt flash before retiring the pedestal.
+					var peak := 0.8 if ViewPrefs.reduced_motion else 2.25
+					energy += GLYPH_ENERGY * peak * (1.0 - smoothstep(0, 26, age))
+			crystal.set_shader_parameter("clock", clock)
 			crystal.set_shader_parameter("energy", energy / GLYPH_ENERGY)
 			crystal.set_shader_parameter("progress", _power if _reader.event_defend() == k else 0.0)
 		var m := _glyph_mats[k]
@@ -193,10 +216,10 @@ func _process(delta: float) -> void:
 			m.emission_energy_multiplier = energy * pulse
 			_lights[k].light_color = CURSE_LIGHT if state == WorldReader.EVENT_READY else c
 			_lights[k].light_energy = CURSE_LIGHT_ENERGY * pulse * energy / GLYPH_ENERGY
-		_glyphs[k].rotation.y += turn * delta
-		_glyphs[k].position.y = (
-			GLYPH_Y + (sin(_t * 2.0 + k) * 0.06 if state != WorldReader.EVENT_DONE else -0.2)
-		)
+		if not ViewPrefs.reduced_motion:
+			_glyphs[k].rotation.y += turn * delta
+		_glyphs[k].position.y = (GLYPH_Y + (sin(clock * 2.0 + k) * 0.06 if not done else -0.2))
+		_done_applied[k] = settled
 
 
 ## The pedestal model: stepped hexagonal base, a slanted lectern, the glyph crystal and its light.
@@ -227,6 +250,11 @@ func make_pedestal(k: int) -> Node3D:
 			gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			orbit.add_child(gem)
 		_add_light(n, 4.5)
+		return n
+	if _reader.event_name_key(k) == &"EVENT_UNSTABLE_CORE":
+		var heart := _glyph_node(n)
+		Core.mount(n, heart, _glyph_mats[k])
+		_add_light(n, 3.2)
 		return n
 	var stone := _stone(STONE)
 	var top := _stone(STONE_TOP)

@@ -59,7 +59,6 @@ var quiet := false
 var _st := {}
 var _body_at := Vector2.ZERO
 var _body_r := 0.6
-var _pillars: Array = []
 var _clock := 0.0
 var _built := false
 ## Source id -> [the ghost nodes, their materials] of its emblem.
@@ -88,14 +87,11 @@ func sync(reader: WorldReader) -> void:
 		build(reader)
 	_st = reader.boss_fallen()
 	mark.sync(reader, _st)
-	_pillars = []
 	if _st.is_empty():
 		return
 	var i := int(_st["boss"])
 	_body_at = reader.actor_pos(i)
 	_body_r = reader.actor_radius(i)
-	if not (_st["pillar_dash"] as Dictionary).is_empty():
-		_pillars = reader.boss_quake_pillars()
 
 
 ## The run's eligible casts are fixed before the approach starts. Avoid
@@ -238,7 +234,7 @@ func _draw_line() -> void:
 	if dash.is_empty():
 		return
 	var from: Vector2 = dash["from"]
-	var to: Vector2 = dash["to"]
+	var to: Vector2 = dash["contact"]
 	var through := bool(dash["through"])
 	var width := _body_r * 2.0
 	WardenLooks.lay_strip(_line, from, to, width, 0.07)
@@ -247,16 +243,9 @@ func _draw_line() -> void:
 	WardenLooks.param(_line, &"clock", _clock)
 	if not through:
 		return
-	var best := -1.0
-	var centre := Vector2.ZERO
-	for q: Dictionary in _pillars:
-		var t := FallenLooks.line_enters(from, to, q["center"], float(q["half"]), _body_r)
-		if t >= 0.0 and (best < 0.0 or t < best):
-			best = t
-			centre = q["center"]
-	if best < 0.0:
-		return
-	var at := from.lerp(to, best)
+	# Use the actual swept contact. Do not draw the dash past a solid pillar.
+	var centre: Vector2 = dash["pillar"]
+	var at := to
 	var lead := (to - from).normalized() * HOT_LEAD_M
 	_hot.visible = true
 	WardenLooks.lay_strip(_hot, at - lead, centre, width * 0.8, 0.08)

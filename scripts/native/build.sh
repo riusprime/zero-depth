@@ -35,6 +35,7 @@ export SCONS_CACHE="$(winpath "$SCONS_CACHE")"
 # Keep wrapper-only options out of the godot-cpp command line.
 export GODOT_CPP=godot-cpp
 ARGS=("custom_api_file=api/extension_api.json")
+ARCH=x86_64
 case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*)
 	VSWHERE="$(printenv 'ProgramFiles(x86)' || echo 'C:\Program Files (x86)')/Microsoft Visual Studio/Installer/vswhere.exe"
@@ -53,6 +54,11 @@ Linux)
 	ARGS+=("platform=linux")
 	JOBS="$(nproc)"
 	;;
+Darwin)
+	ARGS+=("platform=macos")
+	ARCH="$(uname -m)"
+	JOBS="$(sysctl -n hw.ncpu)"
+	;;
 *)
 	echo "build: no native build for $(uname -s) yet" >&2
 	exit 1
@@ -61,6 +67,6 @@ esac
 
 for target in "${TARGETS[@]}"; do
 	echo "build: $target ($(uname -s), -j$JOBS, cache $SCONS_CACHE)"
-	scons -C native -j"$JOBS" "${ARGS[@]}" "target=$target" arch=x86_64
+	scons -C native -j"$JOBS" "${ARGS[@]}" "target=$target" "arch=$ARCH"
 done
 ls native/bin/

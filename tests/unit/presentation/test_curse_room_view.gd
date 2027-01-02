@@ -185,6 +185,8 @@ func test_reduced_motion_holds_the_glow_and_a_taken_altar_fades() -> void:
 	var k := w.ev.curse_k
 	view._process(0.1)
 	var lit := view.glyph_energy(k)
+	var yaw := view._glyphs[k].rotation.y
+	var before := DamageFlashKeys.of(view)
 	EventLab.open(w, k)
 	var t := Events.table(w, k)
 	EventLab.pick(w, t.choice_count())  # the last choice
@@ -192,7 +194,17 @@ func test_reduced_motion_holds_the_glow_and_a_taken_altar_fades() -> void:
 		EventLab.open(w, k)
 		EventLab.pick(w, 1)
 	assert_eq(w.ev.state[k], Events.State.DONE, "its choice taken")
-	view._process(0.1)
+	var light := view.curse_light()
+	for delta in [0.1, 0.23]:
+		view._process(delta)
+		assert_eq(view._glyph_mats[k].albedo_color, EventPedestalViews.GLOW)
+		assert_eq(view._glyph_mats[k].emission, EventPedestalViews.GLOW)
+		assert_almost_eq(view.glyph_energy(k), 0.15, 0.0001)
+		assert_eq(light.light_color, EventPedestalViews.GLOW, "the cold ready light is gone")
+		assert_almost_eq(light.light_energy, 0.15 * 0.8 / 2.6, 0.0001)
+		assert_almost_eq(view._glyphs[k].position.y, EventPedestalViews.GLYPH_Y - 0.2, 0.0001)
+		assert_almost_eq(view._glyphs[k].rotation.y, yaw, 0.0001)
+	assert_eq(DamageFlashKeys.of(view), before)
 	assert_lt(view.glyph_energy(k), lit * 0.2, "the altar's crystal goes dark")
 	assert_eq(room.glow_of(0), CurseRoomView.SPENT_GLOW, "the sigils fade to embers")
 
@@ -263,6 +275,11 @@ func test_the_owners_delivered_altar_is_drawn_with_a_soft_pulsing_light() -> voi
 	var b := light.light_energy
 	view._process(0.5)
 	assert_eq(light.light_energy, b, "steady under reduced motion")
+	ViewPrefs.reduced_motion = false
+	view._process(0.17)
+	var elapsed := 0.3 + 1.0 + 0.5 + 0.5 + 0.17
+	var pulse := 1.0 + EventPedestalViews.CURSE_PULSE * sin(elapsed * CurseRoomView.GLOW_SPEED)
+	assert_almost_eq(light.light_energy, EventPedestalViews.CURSE_LIGHT_ENERGY * pulse, 0.0001)
 
 
 func test_the_owners_model_replaces_the_stone_when_listed() -> void:

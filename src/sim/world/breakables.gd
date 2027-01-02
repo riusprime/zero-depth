@@ -101,18 +101,26 @@ static func _place_props(w: World, b: Breakables, rules: SecretRules) -> void:
 		avoid.append(f.shop_pos)
 	var never := [f.start_room, f.boss_room, f.portal_room, f.shop_room, f.curse_room]
 	never.append_array([f.timed_room, f.rune_room, f.crack_room])
+	never.append_array(f.pillar_rooms)
+	never.append(f.forgotten_room)
+	var void_floor := not f.pillar_rooms.is_empty()
 	for r in mini(f.room_count(), f.spawn_points.size()):
 		if r in never:
 			continue
 		var n := rng.range_int(0, rules.containers_max)
 		var barrels := 0
-		if rules.barrels_max > 0 and rng.chance_permille(rules.barrel_room_permille):
+		if (
+			not void_floor
+			and rules.barrels_max > 0
+			and rng.chance_permille(rules.barrel_room_permille)
+		):
 			barrels = rng.range_int(1, rules.barrels_max)
 		if n + barrels == 0:
 			continue
 		var spots := _spots(f, r, avoid, b.pos, rng)
 		for k in mini(n + barrels, spots.size()):
-			var kd := Kind.EXPLOSIVE if k < barrels else rng.range_int(Kind.CRATE, Kind.BARREL)
+			var top := Kind.URN if void_floor else Kind.BARREL
+			var kd := Kind.EXPLOSIVE if k < barrels else rng.range_int(Kind.CRATE, top)
 			var dr := Drop.NONE
 			var amount := 0
 			if kd != Kind.EXPLOSIVE and loot.chance_permille(rules.container_drop_permille):

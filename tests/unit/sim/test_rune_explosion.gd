@@ -229,6 +229,8 @@ func test_the_row_allows_twin_the_rune_cards_and_the_five_elements_only() -> voi
 	assert_not_null(row)
 	assert_eq(row.card, RUNE)
 	var want: Array[StringName] = [
+		&"gun_shotgun",
+		&"gun_rewind",
 		&"gun_twin",
 		&"gun_ricochet",
 		&"gun_homing",

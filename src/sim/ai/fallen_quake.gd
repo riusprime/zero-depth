@@ -23,7 +23,7 @@ static func begin(w: World, i: int, t: BossTable, m: FallenRememberedTable) -> b
 	return BossQuake.raise(w, i, t.quake, 0, BossRemembered.inner_of(w), m.pillar_hero_m) > 0
 
 
-static func step(w: World, i: int, _t: BossTable, m: FallenRememberedTable) -> bool:
+static func step(w: World, i: int, t: BossTable, m: FallenRememberedTable) -> bool:
 	var fs := w.boss_fight
 	var f := w.final_fight
 	var id := w.actors.ids[i]
@@ -34,7 +34,9 @@ static func step(w: World, i: int, _t: BossTable, m: FallenRememberedTable) -> b
 			f.dash_t = 0  # It crashes into the pillar
 			BossQuake.shatter(w, i, PackedInt32Array([k]))
 	if w.tick >= fs.fl_dash_at and w.actors.state[i] == EnemyAi.State.MOVE:
-		if f.dash_t == 0 and f.rd_t == 0:
+		var left := fs.fl_from + m.pillar_ticks - w.tick
+		var ip := t.reposition
+		if left > ip.dash_telegraph_ticks + ip.dash_ticks and f.dash_t == 0 and f.rd_t == 0:
 			f.rd_pending = 1
 			fs.fl_dash_at = w.tick + m.pillar_dash_ticks
 	return w.tick - fs.fl_from >= m.pillar_ticks or BossQuake.pillars_of(w, id).is_empty()
@@ -78,12 +80,17 @@ static func dash_spot(w: World, i: int, ip: FallenDashTable) -> Vector2:
 	var r: float = a.radius[i]
 	var to := w.player_pos() - at
 	var d := Kin.length(to)
+	# A Keeper hugging the far face still gets the break. The pillar stops
+	# the charge, so only an unobstructed dash needs the safety gap.
+	var ang := Kin.angle_of(to)
+	var full := at + Kin.dir(ang) * minf(ip.dash_max_m, d)
+	if _pillar_on(w, i, at, full) >= 0:
+		return full
 	var len := minf(ip.dash_max_m, d - r - w.player.radius_m - HERO_GAP_M)
 	if len < SHORT_M:
 		return BossNemesis.reposition_spot(w, i, ip)
-	var ang := Kin.angle_of(to)
 	var end := at + Kin.dir(ang) * len
-	if _pillar_on(w, i, at, end) < 0 and EnemyAi.clear_run(w, at, ang, len, r) < len - 0.01:
+	if EnemyAi.clear_run(w, at, ang, len, r) < len - 0.01:
 		return BossNemesis.reposition_spot(w, i, ip)
 	return end
 
@@ -120,7 +127,8 @@ static func on_dash(w: World, i: int, ip: FallenDashTable) -> void:
 	var c := BossQuake.center(w.bosses, k)
 	fs.fl_hit_x = c.x
 	fs.fl_hit_y = c.y
-	fs.fl_hit_at = w.tick + maxi(1, ceili(float(hit[1]) * ip.dash_ticks))
+	# The first step runs this tick in phase 5. The impact runs in phase 6.
+	fs.fl_hit_at = w.tick + maxi(0, ceili(float(hit[1]) * ip.dash_ticks) - 1)
 
 
 ## The dash shown while it aims at the hero: {} or {"from", "to", "through" (it runs into a pillar)}.
@@ -128,8 +136,13 @@ static func dash_state(w: World, i: int) -> Dictionary:
 	var f := w.final_fight
 	if not aims(w) or f == null or f.rd_t <= 0:
 		return {}
+	var from := w.actors.pos(i)
+	var hit := _first_pillar(w, i, from, f.rd_to)
+	var k := int(hit[0])
 	return {
-		"from": w.actors.pos(i),
+		"from": from,
+		"contact": from.lerp(f.rd_to, float(hit[1])) if k >= 0 else f.rd_to,
+		"pillar": BossQuake.center(w.bosses, k) if k >= 0 else f.rd_to,
 		"to": f.rd_to,
-		"through": _pillar_on(w, i, w.actors.pos(i), f.rd_to) >= 0,
+		"through": k >= 0,
 	}

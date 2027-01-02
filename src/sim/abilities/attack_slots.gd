@@ -139,6 +139,13 @@ static func form_id(w: World) -> StringName:
 ## Item `idx` works with the run's form: a Pattern, Secondary or Element card whose cell is on (or on with a
 ## rule) for the form fired now; a Form card that has a row; any other card. True without the table, on a Blade run.
 static func compatible(w: World, idx: int) -> bool:
+	if (
+		idx >= 0
+		and idx < w.item_tables.size()
+		and KeeperWandCards.IDS.has(w.item_tables[idx].id)
+		and not KeeperWandCards.supported(w)
+	):
+		return false
 	var r := form_row(w)
 	if r < 0:
 		return true

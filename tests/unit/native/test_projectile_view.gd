@@ -147,9 +147,10 @@ func test_violet_volley_reuses_card_materials_and_keeps_all_outlines() -> void:
 	fb._signature = key
 	fb._draw(0.5)
 	assert_eq(fb.edge_count(key), 138)
-	assert_eq(fb._volley.visible, 128)
-	assert_eq(fb.core_count(key), 10)
-	assert_eq(fb.trail_count(key), 10)
+	assert_eq(fb._volley.visible, 138)
+	assert_eq(fb._volley._body.visible_instance_count, 138)
+	assert_eq(fb.core_count(key), 0)
+	assert_eq(fb.trail_count(key), 0)
 	assert_eq(fb.light_requests(), 3)
 	assert_eq(pack.live_count(FireballViews.PACK_FAMILY), 0)
 	var raw := PackedFloat32Array(

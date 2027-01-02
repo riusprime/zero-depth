@@ -93,8 +93,25 @@ func draw(
 ) -> void:
 	if count == 0 and visible == 0:
 		return
-	var data: Array = writer.ember_rows(ids, edges, count, tip, _scale / edge_radius, dt)
-	_upload(_body, data[0], 12)
+	# The native particle budget limits only plumes. Every ball shares one mesh,
+	# including when bullets leave the volley in a different order than they entered.
+	var decorated := mini(count, MAX_BALLS)
+	var k := _scale / edge_radius
+	var data: Array = writer.ember_rows(ids, edges, decorated, tip, k, dt)
+	var bodies: PackedFloat32Array = data[0]
+	if count > decorated:
+		bodies.resize(count * 12)
+		for j in range(decorated * 12, count * 12, 12):
+			# Recover the same axes as ember_rows from the stretched outline.
+			bodies[j] = edges[j] * k / tip
+			bodies[j + 2] = edges[j + 2] * k
+			bodies[j + 3] = edges[j + 3]
+			bodies[j + 5] = edges[j + 5] * k
+			bodies[j + 7] = edges[j + 7]
+			bodies[j + 8] = edges[j + 8] * k / tip
+			bodies[j + 10] = edges[j + 10] * k
+			bodies[j + 11] = edges[j + 11]
+	_upload(_body, bodies, 12)
 	_upload(_flame, data[1], 16)
 	_upload(_spark, data[2], 12)
 	visible = count

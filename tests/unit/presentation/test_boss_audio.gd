@@ -251,3 +251,45 @@ func test_mimicked_card_blast_and_repeated_arc_have_one_release_per_strike() -> 
 			assert_does_not_have(ids, &"enemy_fire")
 			heard += 1
 		assert_gt(heard, 1 if id == &"double_slash" else 0)
+
+
+func test_broken_crown_voices_both_flights_and_the_turn_once_at_full_boss_range() -> void:
+	var w := NemesisLab.world(725, &"gun", [], true, false)
+	var i := FinalLab.body(w)
+	w.actors.set_pos(i, Vector2.ZERO)
+	w.actors.set_pos(0, Vector2(6, 0))
+	var r := WorldReader.new(w)
+	var ev := AudioEvents.new()
+	ev.prime(r)
+	var atk := NemesisLab.start(w, &"fallen_recall")
+	var beats := [&"fallen_scatter", &"fallen_turn", &"fallen_recall"]
+	var heard := []
+	var ticks := []
+	var warns := 0
+	for k in atk.windup_ticks + atk.active_ticks + 2:
+		w.step(InputFrame.new())
+		for scan in 2:
+			var notes := ev.collect(r)
+			for j in notes.size():
+				var cue: StringName = notes[j][0]
+				if cue == &"boss_telegraph_nemesis":
+					fail_test("the ordinary mimic warning is ambiguous here")
+				if cue == &"boss_telegraph_crown":
+					warns += 1
+					assert_eq(ev.sources.get(j), SfxMixer.BOSS)
+				if cue not in beats:
+					continue
+				assert_eq(scan, 0, "no repeat when the view revisits a held frame")
+				assert_eq(ev.sources.get(j), SfxMixer.BOSS)
+				assert_eq(notes[j][1], r.actor_pos(i))
+				var mark := r.telegraph(i)
+				assert_eq(mark.pause, cue == &"fallen_turn")
+				assert_eq(r.crown_turns_now(i), mark.pause)
+				assert_eq(r.boss_strike_index(i), [0, -1, 1][beats.find(cue)])
+				assert_eq(mark.striking, cue != &"fallen_turn")
+				assert_eq(mark.returning, cue != &"fallen_scatter")
+				heard.append(cue)
+				ticks.append(r.actor_state_ticks(i))
+	assert_eq(warns, 1)
+	assert_eq(heard, beats)
+	assert_eq(ticks, [0, 60, 108])

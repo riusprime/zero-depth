@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce wall construction memory during floor loads and investigate smaller CPU batches if the peak precedes upload.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "S02 · Retire wall buffers after upload",
+  "objective": "Let each floor release its own wall arrays as soon as the mesh has consumed them.",
+  "current": "Completed wall jobs share a dictionary that still points to every uploaded surface until the queue drains.",
+  "evidence": "The source establishes retention. At 48 bytes per unindexed vertex, 100,000 triangles would occupy 13.7 MiB before overhead. This example excludes indexed Void rocks. No savings have been measured.",
+  "expected": "Only pending owners hold private source arrays. The same complete walls appear on the first playable frame.",
+  "cause": "The queue keeps completed callables for the whole build. Removing a local reference leaves the bound maps alive.",
+  "path": "Portal → FloorAssembly._plan_pools → original dress job joined before attach → WorldViewRoot.queue_stage → StageView._build_kit_nodes → StageKit.queue_build → wall and Fold uploads → hidden room masking → shader rehearsal → first camera fade.",
+  "strategy": "Measure the overlap, shorten private lifetimes first, then test bounded generation only if the earlier peak warrants it.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the S00 private profiles and matched build settings. For GUT set GODOT to the matching editor and prepare the native debug extension and imports with bash scripts/native/ensure.sh debug.",
+  "exclusions": "No changes to simulation, art fidelity, queue scheduling policy, public saves or speculative wall loading.",
+  "dependencies": "Use S00 timings and memory spread. Reconcile the stage handoff with S03, shader preparation with S13 and compulsory memory reserves with S23.",
+  "risks": "A map may be borrowed, a Void owner may appear twice and a missing wall may leave collision intact.",
+  "recovery": "Withdraw a failed batching trial first. Restore shared lifetime for any unsafe ownership change. Repeat the same route before accepting.",
+  "notes": "The recorded mesh counts in docs/boost/MEASUREMENTS.md apply only to that route. Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Consume only the floor’s private wall maps",
+      "objective": "Release completed inputs before subsequent jobs while preserving every later wall reader.",
+      "current": "DressPlan.bake fills surfaces and, for Void, fold. StageKit binds each map to ordered two-owner jobs. The final job release can occur long after the meshes exist.",
+      "evidence": "The seed 77 fade test reads surfaces after kit.build. Unconditional erase breaks that caller. Fold.rims can use the same wall index as masonry.",
+      "expected": "Pass on the ownership rule, per-map live byte curve, peak phase, job order and visible wall comparison.",
+      "cause": "Even disjoint key slices reference the full map. A queued dress callable may also retain its plan.",
+      "ownership": "Only StageView._build_kit_nodes may transfer completed private geometry. In the parallel path the queue adopts the original AssetJob. Otherwise isolated dress precedes kit_nodes. A late worker must finish once on the owner before any read.",
+      "patterns": "Use ShardCluster.build_room’s erase-after-upload pattern. Keep add_next_surface ordering, kit_hidden and kit_surfaces.",
+      "approach": "Review #6 of 34 · Peak memory. Wall jobs can keep old mesh data until the queue drains. Measure peak overlap during upload and release each owned buffer only after its last use. Test visible walls and collision. Using S00, compare live owner counts and bytes at bake completion, each upload and queue release. Audit all aliases first. Stop unchanged if already released, no measurable retention or no safe handoff.",
+      "changes": "In stage_kit.gd default queue_build to borrowed input. Opt in only at stage_view.gd’s joined handoff. Bind that choice to both _build_proc paths. Snapshot keys as today. For each transferred owner erase its key from that map after every nonempty array uploads and triangle counts update, before the zero-surface continue. Verify surface count against nonempty inputs. On upload mismatch retain the key and fail qualification. Extend test_procedural_wall.gd.",
+      "constraints": "Keep wall_pieces indexing, node order, overrides, _fade_mesh, _faded, fold_materials, visibility, counts, cutaways and RNG. Leave arena and box fallbacks alone.",
+      "edges": "If the measured problem peaks before upload, smaller upload jobs alone cannot help. Core, pillars and faces revisit owners. Trial two ordered CPU batches for private masonry only. In ProceduralWall._tri retain compact post-winding triangle data and exact UV state, expand through _vert in owner order. Split by bytes at an owner boundary in DressPlan.bake. After the first half uploads, insert one isolated expansion ahead of the second half’s surface jobs. Release consumed records including bound references. Keep direct build unchanged. Defer only explicitly opted-in private dress buffers. Keep ledge() synchronous. It translates all vertices before upload. ProceduralWall is at 998 of 1,000 lines. Put the conditional batching logic in a small helper with its UID added to watch if needed.",
+      "fallback": "Reject batching if packed inputs differ, scratch defeats the peak reduction or the added join stalls the cover. Keep only independently proven retirement. On alias uncertainty retain borrowed behavior. Drain on exit without publishing partial walls.",
+      "shared": "Required input from S00. S03 uses local originals in _build_kit_nodes and releases shard inputs after placement. Keep those lifetimes separate from surfaces and fold. Keep placement cleanup independent of geometry transfer. If S13 changes warm_view ordering, restore mesh reads after registration. Give S23 measured overlap including scratch, never estimated free capacity. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S02, record wallPeak, wallRetained and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "ShaderWarmup must still sample both faded materials. Preserve hidden walls until reveal and allow the next floor a fresh map.",
+      "regression": "A newer pool task waiting on the old job once allowed attach with empty geometry. Preserve owner polling in step and collection in run_all. Never mix queue modes.",
+      "observations": "Measure masonry bytes, indexed Fold channels and allocator peaks separately. MacFloorWarm reads imported enemy meshes before play. Exclude that cache from private wall bytes and keep its preparation state matched across Metal trials.",
+      "prohibited": "No erasing borrowed keys, clearing nested arrays, forced visibility, early cover release or changes to the common queue.",
+      "sources": [
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 101,
+          "anchor": "q.add_started_worker(\"floor_dress\", dress)",
+          "why": "Original handle before attach"
+        },
+        {
+          "file": "src/presentation/asset_job.gd",
+          "line": 37,
+          "anchor": "func finish() -> void:",
+          "why": "Owner collection"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 431,
+          "anchor": "stage.queue_build(q, reader, palette, arena_half)",
+          "why": "Stage registration"
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 122,
+          "anchor": "if reader.final_arena():  # The final arena draws itself",
+          "why": "Separate arena"
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 672,
+          "anchor": "_queue.add_next_isolated(\"dress\", _dress_plan.bake)",
+          "why": "Isolated fallback"
+        },
+        {
+          "file": "src/presentation/world_view/stage_dress_plan.gd",
+          "line": 146,
+          "anchor": "geometry = ProceduralWall.build(_proc_input)",
+          "why": "Worker output"
+        },
+        {
+          "file": "src/presentation/world_view/stage_dress_plan.gd",
+          "line": 153,
+          "anchor": "geometry.fold = Fold.cover(walls, placements, _dressing.seed)",
+          "why": "Void map"
+        },
+        {
+          "file": "src/presentation/world_view/fold_backdrop.gd",
+          "line": 98,
+          "anchor": "surfaces[owner] = [stones.pack()]",
+          "why": "Shared numeric wall index"
+        },
+        {
+          "file": "src/presentation/world_view/device_forge.gd",
+          "line": 41,
+          "anchor": "_tool.index()",
+          "why": "Indexed Fold packing"
+        },
+        {
+          "file": "src/presentation/world_view/procedural_wall.gd",
+          "line": 116,
+          "anchor": "_core(ctx)",
+          "why": "Repeated owner contributions"
+        },
+        {
+          "file": "src/presentation/world_view/procedural_wall.gd",
+          "line": 127,
+          "anchor": "out[\"surfaces\"][owner] = [b.arrays()]",
+          "why": "Packed surface publication"
+        },
+        {
+          "file": "src/presentation/world_view/procedural_wall.gd",
+          "line": 823,
+          "anchor": "var v := PackedVector3Array()",
+          "why": "Logical byte model"
+        },
+        {
+          "file": "src/presentation/world_view/procedural_wall.gd",
+          "line": 912,
+          "anchor": "_vert(b, p0, n, up, along_z, col)",
+          "why": "Conditional expansion point"
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 705,
+          "anchor": "kit.queue_build(_queue, displayed, wall_specs.size(), palette[\"cover\"], mood, geometry, tex)",
+          "why": "Private handoff"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 118,
+          "anchor": "q.add(\"kit\", queue_build.bind(q, placements, wall_count, cover_hue, mood, proc, wall_tex))",
+          "why": "Caller-owned input"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 143,
+          "anchor": "var surfaces: Dictionary = proc.get(\"surfaces\", {})",
+          "why": "Masonry map"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 159,
+          "anchor": "_build_proc.bind(folded, ids.slice(from, from + PROC_WALLS_PER_JOB), glass)",
+          "why": "Independent Fold upload"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 300,
+          "anchor": "mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)",
+          "why": "Final read per array"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 302,
+          "anchor": "if mesh.get_surface_count() == 0:",
+          "why": "Empty branch"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 315,
+          "anchor": "wall_pieces[owner].append(node)",
+          "why": "Visibility binding"
+        },
+        {
+          "file": "src/presentation/world_view/shard_cluster.gd",
+          "line": 182,
+          "anchor": "surfaces.erase(r)",
+          "why": "Existing release pattern"
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 709,
+          "anchor": "_queue.add_next(\"kit_hidden\", _hide_kit_walls)  # v0.9.0 TD",
+          "why": "Hide after upload"
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 717,
+          "anchor": "_build_shards(reader, walls, rooms, doors, keep, placements)",
+          "why": "S03 placement consumer"
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 752,
+          "anchor": "func structural_wall_stats() -> Dictionary:",
+          "why": "Structural probe"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 454,
+          "anchor": "func warm_looks() -> Array:",
+          "why": "Warm fade pairs"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 463,
+          "anchor": "func set_faded(indices: PackedInt32Array) -> void:",
+          "why": "Camera cutaway"
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 230,
+          "anchor": "var looks: Array = n.call(&\"warm_looks\")",
+          "why": "S13 consumer"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 221,
+          "anchor": "_task.finish()",
+          "why": "Paced collection"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 352,
+          "anchor": "_task.finish()",
+          "why": "Synchronous collection"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 343,
+          "anchor": "_jobs.clear()",
+          "why": "Queue lifetime"
+        },
+        {
+          "file": "tests/unit/presentation/test_procedural_wall.gd",
+          "line": 386,
+          "anchor": "var wi: int = (both[1][\"surfaces\"] as Dictionary).keys()[0]",
+          "why": "Borrowed map counterexample"
+        },
+        {
+          "file": "tests/unit/presentation/test_view_build_queue.gd",
+          "line": 114,
+          "anchor": "func test_parallel_floor_dress_finishes_before_attach_without_blocking_frames() -> void:",
+          "why": "Late worker fixture"
+        },
+        {
+          "file": "tests/unit/presentation/test_view_build_queue.gd",
+          "line": 149,
+          "anchor": "func test_parallel_floor_dress_already_ready_and_synchronous_build() -> void:",
+          "why": "Ready and synchronous cases"
+        },
+        {
+          "file": "tests/unit/presentation/test_void_landscape.gd",
+          "line": 162,
+          "anchor": "var a := Fold.rims(walls, lamps, [room], [door], [keep], 42)",
+          "why": "Seeded rim fixture"
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused test invocation"
+        },
+        {
+          "file": "docs/boost/MEASUREMENTS.md",
+          "line": 36,
+          "anchor": "3. Exercise consecutive portals in one process. Let a run end, press Restart on the end panel, walk to a boundary, and restart again. In the recorded Summoner run the death occurred at tick 16,232 after 525 kills. Belfry and Red Canyon loaded 96 and 92 wall meshes. Inspect the camera after leaving spawn. Empty space over a spawn pad is inconclusive.",
+          "why": "Rendered regression route"
+        },
+        {
+          "file": "src/presentation/world_view/biome_backdrop.gd",
+          "line": 28,
+          "anchor": "const VISTAS := [&\"wispwood\", &\"belfry\", &\"hanging_market\"]",
+          "why": "District route skips shards"
+        },
+        {
+          "file": "src/presentation/world_view/procedural_wall.gd",
+          "line": 858,
+          "anchor": "b.v[i].y -= height",
+          "why": "The ledge is shifted immediately"
+        },
+        {
+          "file": "src/presentation/world_view/region_scenery.gd",
+          "line": 212,
+          "anchor": "assembly.mesh = ProceduralWall.ledge(_tiles, at.y)",
+          "why": "Landmarks reuse the wall builder"
+        },
+        {
+          "file": "tests/unit/presentation/test_prism.gd",
+          "line": 51,
+          "anchor": "func test_ledge_uses_wall_texture_channels() -> void:",
+          "why": "Control for ledge texture channels"
+        },
+        {
+          "file": "gdlintrc",
+          "line": 37,
+          "anchor": "max-file-lines: 1000",
+          "why": "File length limit"
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 74,
+          "anchor": "EnemyModels.surface_arrays(mesh, _surface)",
+          "why": "Imported enemy surface cache has a separate lifetime"
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 301,
+          "anchor": "proc_tris += verts.size() / 3",
+          "why": "The existing counter divides vertex count by three even for indexed Fold meshes"
+        }
+      ],
+      "watch": [
+        "src/app/floor_assembly.gd",
+        "src/presentation/asset_job.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/world_view/stage_dress_plan.gd",
+        "src/presentation/world_view/fold_backdrop.gd",
+        "src/presentation/world_view/device_forge.gd",
+        "src/presentation/world_view/procedural_wall.gd",
+        "src/presentation/world_view/stage_kit.gd",
+        "src/presentation/world_view/shard_cluster.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "tests/unit/presentation/test_procedural_wall.gd",
+        "tests/unit/presentation/test_view_build_queue.gd",
+        "tests/unit/presentation/test_void_landscape.gd",
+        "scripts/ci/gut_shard.sh",
+        "docs/boost/MEASUREMENTS.md",
+        "src/presentation/world_view/wall_pillars.gd",
+        "src/app/cover_loads.gd",
+        ".gutconfig.json",
+        "tests/support/native_required_hook.gd",
+        "src/presentation/world_view/biome_backdrop.gd",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "src/presentation/world_view/region_scenery.gd",
+        "tests/unit/presentation/test_prism.gd",
+        "gdlintrc",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/app/mac_floor_warm.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ],
+          "why": "The fade test reuses caller data."
+        },
+        {
+          "text": "S03 and S13 changes preserve the last reader of each transferred input and both fade pairs.",
+          "refs": [
+            "R1",
+            "C2"
+          ],
+          "why": "One owner can supply two distinct meshes."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_procedural_wall.gd,res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_void_landscape.gd,res://tests/unit/presentation/test_prism.gd -gexit",
+          "expect": "Exit 0. Verify all four files including the six Prism tests, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
+          "false_pass": "Only the final empty queue is inspected.",
+          "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail. For batching compare all four packed channels byte for byte with unbatched output before upload. Compare ledge vertex heights, material channels and visible landmark seating against the original before and after the batch pilot. In untimed mesh readbacks compare the Fold index stream and derive indexed triangles from index count. Keep proc_tris unchanged.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Trace Ruins through shard placement and Void through rim upload with S03 and S13 if present. Inspect maps, placements and warm_looks. Otherwise record current boundaries and repeat on integration.",
+          "expect": "Ruins consumes placements before cleanup. Both Void meshes survive for one rim owner. Fade samples retain live meshes.",
+          "false_pass": "A solid wall survives while its second material disappears.",
+          "control": "Match both material identities before and after the hidden draw and exercise fade then restore. Revise any premature cleanup and rerun.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for wallPeak, wallRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Private wall memory falls measurably without slower loads, worse frame delivery or increased pressure.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "Rendered geometry and gameplay match at reveal, across portals and on both restarts.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Metal, Boost and Safe separately repeat the S00 gun route with -- --seed=12151695 at 60 FPS. Alternate baseline and candidate for at least three matched pairs. Include Void and a dense recorded room. Split retirement and batching trials.",
+      "expect": "Lower source residency (sum of live MiB × seconds per interval) or peak MiB beyond baseline spread in both orders. No repeatable regression in process or GPU peaks, pressure, gate-to-control ms, cover stalls, first fade, p99 or worst presented frame.",
+      "false_pass": "Missing geometry looks faster or a later sample misses the bake peak.",
+      "control": "Align bake, upload, first draw, reveal and teardown. Compare actual counts and allocator traces. Confirm timing without probes. Keep ambiguous gains unproven.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual In each ordinary visible player cross two consecutive portals in one process. Die, press Restart on the end panel, walk to a boundary, then repeat death and Restart. Check the first controllable frame and walk beyond spawn on every arrival. Include a Void rim and a hidden room reveal.",
+      "expect": "Camera walls agree with collision and minimap. Textures, shadows, fades, reveal timing and movement match. No late walls, gaps or exposed secrets.",
+      "false_pass": "State hashes match despite invisible blockers.",
+      "control": "Compare matched camera frames, per-owner meshes, triangles and intentionally hidden sets against baseline. Verify identical tick inputs, actor order, RNG and damage. Reject spawn-only captures.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S02 trial use python3 docs/optimization/measure.py template S02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T19:55:08.302725+00:00",
+      "reason": "Void skips shard placement. Exercise the S03 reader on Ruins too and verify conditional batching before upload.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Private wall memory falls measurably without slower loads, worse frame delivery or increased pressure.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Rendered geometry and gameplay match at reveal, across portals and on both restarts.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately repeat the S00 gun route with -- --seed=12151695 at 60 FPS. Alternate baseline and candidate for at least three matched pairs. Include Void and a dense recorded room. Split retirement and batching trials.",
+              "expect": "Lower live source MiB over time or peak beyond baseline spread in both orders. No repeatable regression in process or GPU peaks, pressure, gate-to-control ms, cover stalls, first fade, p99 or worst presented frame.",
+              "false_pass": "Missing geometry looks faster or a later sample misses the bake peak.",
+              "control": "Align bake, upload, first draw, reveal and teardown. Compare actual counts and allocator traces. Confirm timing without probes. Keep ambiguous gains unproven.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In each ordinary visible player cross two consecutive portals in one process. Die, press Restart on the end panel, walk to a boundary, then repeat death and Restart. Check the first controllable frame and walk beyond spawn on every arrival. Include a Void rim and a hidden room reveal.",
+              "expect": "Camera walls agree with collision and minimap. Textures, shadows, fades, reveal timing and movement match. No late walls, gaps or exposed secrets.",
+              "false_pass": "State hashes match despite invisible blockers.",
+              "control": "Compare matched camera frames, per-owner meshes, triangles and intentionally hidden sets against baseline. Verify identical tick inputs, actor order, RNG and damage. Reject spawn-only captures.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ],
+              "why": "The fade test reuses caller data."
+            },
+            {
+              "text": "S03 and S13 changes preserve the last reader of each transferred input and both fade pairs.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One owner can supply two distinct meshes."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_procedural_wall.gd,res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_void_landscape.gd -gexit",
+              "expect": "Exit 0. Verify all three files, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
+              "false_pass": "Only the final empty queue is inspected.",
+              "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a Void load through the combined S03 and S13 paths if present. Inspect maps, placements and warm_looks at each handoff. If absent record current boundaries and repeat on integration.",
+              "expect": "Both meshes survive for one rim owner. Placement readers finish before cleanup. Faded samples still reference live meshes.",
+              "false_pass": "A solid wall survives while its second material disappears.",
+              "control": "Match both material identities before and after the hidden draw and exercise fade then restore. Revise any premature cleanup and rerun.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:35:18.102745+00:00",
+      "reason": "Protect immediate ledge geometry when testing deferred wall expansion. Verify the distinct landmark consumer.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ],
+              "why": "The fade test reuses caller data."
+            },
+            {
+              "text": "S03 and S13 changes preserve the last reader of each transferred input and both fade pairs.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One owner can supply two distinct meshes."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_procedural_wall.gd,res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_void_landscape.gd -gexit",
+              "expect": "Exit 0. Verify all three files, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
+              "false_pass": "Only the final empty queue is inspected.",
+              "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail. For batching compare all four packed channels byte for byte with unbatched output before upload.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Ruins through shard placement and Void through rim upload with S03 and S13 if present. Inspect maps, placements and warm_looks. Otherwise record current boundaries and repeat on integration.",
+              "expect": "Ruins consumes placements before cleanup. Both Void meshes survive for one rim owner. Fade samples retain live meshes.",
+              "false_pass": "A solid wall survives while its second material disappears.",
+              "control": "Match both material identities before and after the hidden draw and exercise fade then restore. Revise any premature cleanup and rerun.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:21.742584+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce wall construction memory during floor loads and investigate smaller CPU batches if the peak precedes upload.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Private wall memory falls measurably without slower loads, worse frame delivery or increased pressure.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Rendered geometry and gameplay match at reveal, across portals and on both restarts.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately repeat the S00 gun route with -- --seed=12151695 at 60 FPS. Alternate baseline and candidate for at least three matched pairs. Include Void and a dense recorded room. Split retirement and batching trials.",
+              "expect": "Lower source residency (sum of live MiB × seconds per interval) or peak MiB beyond baseline spread in both orders. No repeatable regression in process or GPU peaks, pressure, gate-to-control ms, cover stalls, first fade, p99 or worst presented frame.",
+              "false_pass": "Missing geometry looks faster or a later sample misses the bake peak.",
+              "control": "Align bake, upload, first draw, reveal and teardown. Compare actual counts and allocator traces. Confirm timing without probes. Keep ambiguous gains unproven.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In each ordinary visible player cross two consecutive portals in one process. Die, press Restart on the end panel, walk to a boundary, then repeat death and Restart. Check the first controllable frame and walk beyond spawn on every arrival. Include a Void rim and a hidden room reveal.",
+              "expect": "Camera walls agree with collision and minimap. Textures, shadows, fades, reveal timing and movement match. No late walls, gaps or exposed secrets.",
+              "false_pass": "State hashes match despite invisible blockers.",
+              "control": "Compare matched camera frames, per-owner meshes, triangles and intentionally hidden sets against baseline. Verify identical tick inputs, actor order, RNG and damage. Reject spawn-only captures.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ],
+              "why": "The fade test reuses caller data."
+            },
+            {
+              "text": "S03 and S13 changes preserve the last reader of each transferred input and both fade pairs.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One owner can supply two distinct meshes."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_procedural_wall.gd,res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_void_landscape.gd,res://tests/unit/presentation/test_prism.gd -gexit",
+              "expect": "Exit 0. Verify all four files including the six Prism tests, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
+              "false_pass": "Only the final empty queue is inspected.",
+              "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail. For batching compare all four packed channels byte for byte with unbatched output before upload. Compare ledge vertex heights, material channels and visible landmark seating against the original before and after the batch pilot.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Ruins through shard placement and Void through rim upload with S03 and S13 if present. Inspect maps, placements and warm_looks. Otherwise record current boundaries and repeat on integration.",
+              "expect": "Ruins consumes placements before cleanup. Both Void meshes survive for one rim owner. Fade samples retain live meshes.",
+              "false_pass": "A solid wall survives while its second material disappears.",
+              "control": "Match both material identities before and after the hidden draw and exercise fade then restore. Revise any premature cleanup and rerun.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:48.028931+00:00",
+      "reason": "At 4ab06365b, S02 retains performance, quality and baseline checks. Enemy surfaces have separate owners. Count indexed wall surfaces independently of the vertex counter.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ],
+              "why": "The fade test reuses caller data."
+            },
+            {
+              "text": "S03 and S13 changes preserve the last reader of each transferred input and both fade pairs.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One owner can supply two distinct meshes."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_procedural_wall.gd,res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_void_landscape.gd,res://tests/unit/presentation/test_prism.gd -gexit",
+              "expect": "Exit 0. Verify all four files including the six Prism tests, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
+              "false_pass": "Only the final empty queue is inspected.",
+              "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail. For batching compare all four packed channels byte for byte with unbatched output before upload. Compare ledge vertex heights, material channels and visible landmark seating against the original before and after the batch pilot.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Ruins through shard placement and Void through rim upload with S03 and S13 if present. Inspect maps, placements and warm_looks. Otherwise record current boundaries and repeat on integration.",
+              "expect": "Ruins consumes placements before cleanup. Both Void meshes survive for one rim owner. Fade samples retain live meshes.",
+              "false_pass": "A solid wall survives while its second material disappears.",
+              "control": "Match both material identities before and after the hidden draw and exercise fade then restore. Revise any premature cleanup and rerun.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for wallPeak, wallRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:25.008278+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce wall construction memory during floor loads and investigate smaller CPU batches if the peak precedes upload.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Private wall memory falls measurably without slower loads, worse frame delivery or increased pressure.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Rendered geometry and gameplay match at reveal, across portals and on both restarts.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately repeat the S00 gun route with -- --seed=12151695 at 60 FPS. Alternate baseline and candidate for at least three matched pairs. Include Void and a dense recorded room. Split retirement and batching trials.",
+              "expect": "Lower source residency (sum of live MiB × seconds per interval) or peak MiB beyond baseline spread in both orders. No repeatable regression in process or GPU peaks, pressure, gate-to-control ms, cover stalls, first fade, p99 or worst presented frame.",
+              "false_pass": "Missing geometry looks faster or a later sample misses the bake peak.",
+              "control": "Align bake, upload, first draw, reveal and teardown. Compare actual counts and allocator traces. Confirm timing without probes. Keep ambiguous gains unproven.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In each ordinary visible player cross two consecutive portals in one process. Die, press Restart on the end panel, walk to a boundary, then repeat death and Restart. Check the first controllable frame and walk beyond spawn on every arrival. Include a Void rim and a hidden room reveal.",
+              "expect": "Camera walls agree with collision and minimap. Textures, shadows, fades, reveal timing and movement match. No late walls, gaps or exposed secrets.",
+              "false_pass": "State hashes match despite invisible blockers.",
+              "control": "Compare matched camera frames, per-owner meshes, triangles and intentionally hidden sets against baseline. Verify identical tick inputs, actor order, RNG and damage. Reject spawn-only captures.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S02 trial use python3 docs/optimization/measure.py template S02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ],
+              "why": "The fade test reuses caller data."
+            },
+            {
+              "text": "S03 and S13 changes preserve the last reader of each transferred input and both fade pairs.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One owner can supply two distinct meshes."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_procedural_wall.gd,res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_void_landscape.gd,res://tests/unit/presentation/test_prism.gd -gexit",
+              "expect": "Exit 0. Verify all four files including the six Prism tests, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
+              "false_pass": "Only the final empty queue is inspected.",
+              "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail. For batching compare all four packed channels byte for byte with unbatched output before upload. Compare ledge vertex heights, material channels and visible landmark seating against the original before and after the batch pilot. In untimed mesh readbacks compare the Fold index stream and derive indexed triangles from index count. Keep proc_tris unchanged.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Ruins through shard placement and Void through rim upload with S03 and S13 if present. Inspect maps, placements and warm_looks. Otherwise record current boundaries and repeat on integration.",
+              "expect": "Ruins consumes placements before cleanup. Both Void meshes survive for one rim owner. Fade samples retain live meshes.",
+              "false_pass": "A solid wall survives while its second material disappears.",
+              "control": "Match both material identities before and after the hidden draw and exercise fade then restore. Revise any premature cleanup and rerun.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for wallPeak, wallRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

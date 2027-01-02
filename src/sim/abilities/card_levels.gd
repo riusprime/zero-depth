@@ -66,7 +66,10 @@ static func cap(w: World, idx: int) -> int:
 		return max_level(w, idx)
 	if ONE_SHOT.has(w.item_tables[idx].id):
 		return 1
-	return max_level(w, idx) + overlevel_room(w)
+	var room := overlevel_room(w)
+	if room > 0 and KeeperWandCards.IDS.has(w.item_tables[idx].id):
+		room = mini(room, KeeperWandCards.extra_cap(w, idx))
+	return max_level(w, idx) + room
 
 
 ## The level of item `idx` (1 for an item that never levelled, and for one not held). W3-P3: overlevels included (the
@@ -132,6 +135,7 @@ static func weapon_overlevel_permille(w: World) -> int:
 			continue
 		if (
 			LootPacing.category(w, code) == LootPacing.Category.ELEMENT
+			or KeeperWandCards.IDS.has(w.item_tables[code].id)
 			or not AttackSlots.compiles(w, code)
 			or WandLock.off(w, code)
 		):
@@ -182,12 +186,37 @@ static func offer_cap(w: World, idx: int, ceiling: int = -1, element_ceiling: in
 		if at >= 0:
 			return Fusions.offer_cap(w, at, ceiling)
 	var top := mini(ceiling if ceiling > 0 else LootPacing.ceiling(w), max_level(w, idx))
+	if top >= 3 and _early_void_multiplier(w, idx):
+		return 2
 	if LootPacing.category(w, idx) == LootPacing.Category.ELEMENT:
 		var el := element_ceiling
 		if el <= 0:
 			el = ceiling if ceiling > 0 else LootPacing.element_ceiling(w)
 		top = mini(top, el)
 	return cap(w, idx) if top >= max_level(w, idx) else top
+
+
+## Twin III and Split III together turn a volley into four parents with
+## four children apiece. Delay only the offer that completes that pair on
+## Void. Both remain discoverable. Existing builds keep every earned level.
+static func _early_void_multiplier(w: World, idx: int) -> bool:
+	if w.loot_pacing == null or w.loop > 2 or (w.loop == 2 and w.floor_index >= 4):
+		return false
+	if not w.items_owned.has(idx):
+		return false
+	var id := w.item_tables[idx].id
+	if id != &"gun_twin" and id != &"split_shot":
+		return false
+	var other := &"split_shot" if id == &"gun_twin" else &"gun_twin"
+	var pair := false
+	var abyss := false
+	for held: int in w.items_owned:
+		var key := w.item_tables[held].id
+		if key == &"gun_void":
+			abyss = true
+		elif key == other:
+			pair = level(w, held) >= 3
+	return pair and abyss
 
 
 ## A held wand card taken again: one level up (at most MAX_LEVEL); the build compiles again. False if `idx` isn't a

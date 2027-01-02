@@ -280,3 +280,31 @@ func test_the_altar_draws_lean_to_wand_cards_early_and_match_stats_later() -> vo
 	assert_gt(shares[1][0], shares[1][1], "floor 1: more mods than stats %s" % [shares[1]])
 	var pct: int = shares[3][0] * 100 / (shares[3][0] + shares[3][1])
 	assert_between(pct, 30, 60, "floor 3: mod share %d%% %s" % [pct, shares[3]])
+
+
+func test_only_the_pair_completing_void_upgrade_waits_for_late_loop_two() -> void:
+	for order in [[&"gun_twin", &"split_shot"], [&"split_shot", &"gun_twin"]]:
+		var w := _world(&"gun", 9, 3)
+		_hold(w, &"gun_void", 1)
+		var first := _hold(w, order[0], 2)
+		var second := _hold(w, order[1], 1)
+		assert_true(CardLevels.can_take(w, first))
+		CardLevels.set_level(w, first, 3)
+		assert_true(CardLevels.can_take(w, second))
+		CardLevels.set_level(w, second, 2)
+		assert_false(CardLevels.can_take(w, second))
+		w.loop = 2
+		for floor_index in [1, 2, 3, 4, 5]:
+			w.floor_index = floor_index
+			assert_eq(CardLevels.can_take(w, second), floor_index >= 4)
+			assert_eq(ItemPool.available(w).has(second), floor_index >= 4)
+		w.loop = 3
+		w.floor_index = 1
+		assert_true(CardLevels.can_take(w, second))
+		CardLevels.set_level(w, second, 3)
+		w.loop = 2
+		assert_eq(CardLevels.level(w, second), 3, "an older save keeps the card")
+		var ordinary := _world(&"gun", 9, 3)
+		_hold(ordinary, order[0], 3)
+		var free := _hold(ordinary, order[1], 2)
+		assert_true(CardLevels.can_take(ordinary, free), "ordinary shots unchanged")

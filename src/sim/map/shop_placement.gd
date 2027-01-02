@@ -27,6 +27,8 @@ const _DOOR_APPROACH := 1.0
 static func pick(f: FloorLayout, params: FloorParams = null) -> int:
 	var p := params if params != null else FloorParams.defaults()
 	f.shop_room = -1
+	if f.forgotten_floor:
+		return -1
 	var dead := PackedInt32Array()
 	var other := PackedInt32Array()
 	for room in f.room_count():
@@ -44,7 +46,7 @@ static func pick(f: FloorLayout, params: FloorParams = null) -> int:
 		dead[j] = swap
 	dead.append_array(other)
 	for room in dead:
-		if _place_in(f, p, room):
+		if not f.pillar_rooms.has(room) and _place_in(f, p, room):
 			return room
 	return -1
 

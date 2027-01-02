@@ -46,7 +46,7 @@ func build(host: Node3D) -> void:
 
 func sample(reader: WorldReader, scene: Dictionary) -> void:
 	_v.clear()
-	if scene.is_empty() or not scene.sealed or scene.state in [&"consume", &"rupture"]:
+	if scene.is_empty() or not scene.sealed or scene.state == &"rupture":
 		return
 	var hero := reader.player_pos()
 	_lanes.set_shader_parameter(&"floor_hero", SimPlane.to_3d(hero))
@@ -85,7 +85,7 @@ func draw(scene: Dictionary, time: float, sub: float) -> void:
 	for key: StringName in rocks:
 		_counts[key] = 0
 	var rays := 0
-	if scene.sealed and scene.state not in [&"consume", &"rupture"]:
+	if scene.sealed and scene.state != &"rupture":
 		for body: Array in _v:
 			var p := (body[2] as Vector2).lerp(body[3], sub)
 			_orb(p, body[4], body[5], body[1], time, body[0])
@@ -177,6 +177,11 @@ func _forecast(s: Dictionary, time: float) -> int:
 		var base := Basis(Vector3.UP, yaw)
 		var size := Vector3(span * 0.5, 1.0, float(shot.radius) / 0.64)
 		var xf := Transform3D(base * Basis.from_scale(size), pos)
-		Art.put(tell, count, xf, Vector4(progress, float(stone), float(s.state == &"fire"), span))
+		Art.put(
+			tell,
+			count,
+			xf,
+			Vector4(progress, float(stone), float(s.get("cast_state", s.state) == &"fire"), span)
+		)
 		count += 1
 	return count

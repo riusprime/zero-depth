@@ -189,18 +189,19 @@ def render(mix, cue, rng, take):
         m.bloom("stage_chime", .26, .8, .14, 1.7)
         wet = .46
     elif cue == "void_ray_skim":
-        m.play(("stage_wings", "stage_blade", "stage_cloth"), .74, .84)
+        m.play(("stage_wings", "swish_3", "stage_cloth"), .74, .84)
         m.rush(.62, 0, .57, 2830, 247, .18)
         bend(m, 0, .46, 256, 83, .23)
     elif cue == "void_bloom_chord":
-        m.play(CHIPS, .54, .9)
+        # Keep the chord, let its petals open without a glass tail.
+        m.play(("stage_cloth", "leaves01", "stage_wings"), .52, .78, hi=2210)
         m.rush(.54, 0, .69, 1507, 180, .21)
         for k, pitch in enumerate((329.63, 415.30, 493.88)):
-            glass(m, k*.022, .64, pitch, .26)
+            bend(m, k*.022, .55, pitch * .47, pitch * .5, .25, attack=.018)
     elif cue == "void_weaver_volley":
-        m.play(("stage_hook", "stage_clicks", "stage_string"), .51, .98)
+        m.play(("stage_wings", "stage_clicks", "cloth1"), .51, .98)
         for t in (0., .023):
-            m.play("stage_string", .85, 1.39, t)
+            m.play("stage_cloth", .85, 1.39, t, 122, 2710)
             bend(m, t, .15, 553, 181, .2)
             m.rush(.42, t, .26, 2120, 621, .13)
     else:

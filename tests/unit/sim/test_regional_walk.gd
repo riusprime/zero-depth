@@ -144,6 +144,13 @@ func test_walk_from_the_entry_to_an_earned_route_in_each_region() -> void:
 		if id == &"void":
 			assert_null(w.purple)
 			assert_false(WorldReader.new(w).has_deep_portal())
+			assert_eq(f.pillar_rooms.size(), 3)
+			for room in f.pillar_rooms:
+				var at := f.rooms[room].get_center()
+				assert_true(_move(w, at, 1.65), "reach chamber %d" % room)
+				CombatLab.idle(w, VoidPillars.CHARGE_TICKS)
+			CombatLab.idle(w, VoidPillars.PAN_TICKS + 1)
+			assert_eq(b.door, BossFlow.Door.OPEN)
 		else:
 			assert_not_null(w.purple, id)
 			if w.purple == null:

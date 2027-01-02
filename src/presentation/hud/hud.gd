@@ -99,6 +99,8 @@ var still := HudStill.new()
 var buffer_queue: ViewBuildQueue
 var swap := SwapPanel.new()
 var fusion := preload("res://src/presentation/hud/fusion_panel.gd").new()
+var soul_hud := preload("soul_hud.gd").new()
+var _pillars := HudStyle.label(16)
 var _corner := Vitals.new()
 var _hp_bar := _corner._hp_bar
 var _wave := HudStyle.label(22, true)
@@ -200,6 +202,13 @@ func _init() -> void:
 	add_child(overrun_hud)  # v0.4.0 AB
 	add_child(lockdown_hud)  # v0.9.0 LK
 	add_child(shrine_hud)  # v0.9.0 SH, HF
+	_pillars.name = "VoidObjective"
+	_pillars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pillars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudStyle.serif_label(_pillars, 16, 5, Color("#dfceff"))
+	_pillars.hide()
+	add_child(_pillars)
+	add_child(soul_hud)
 	add_child(phase_hud)  # v0.4.0 TU
 	for c in find_children("*", "Control", true, false):
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -353,8 +362,29 @@ func sync(reader: WorldReader) -> void:
 		overrun_hud.hide()
 		lockdown_hud.hide()
 		shrine_hud.hide()
-	if boss_bar.heart_active:
+	# Keep the reward title and controls clear through the deal and the outgoing card.
+	_gate.visible = not _pick.visible
+	notices.visible = not _pick.visible
+	soul_hud.sync(reader)
+	if soul_hud.occupies_title():
+		notices.hide()
+	if boss_bar.heart_active or _pick.visible or soul_hud.occupies_title():
 		phase_hud.hide()
+	_pillars.visible = (
+		not _pick.visible
+		and not soul_hud.occupies_title()
+		and not reader.pillar_rooms().is_empty()
+		and reader.boss_door_progress() >= 0.0
+	)
+	if _pillars.visible:
+		var lit := reader.pillars_lit()
+		var opened := reader.boss_door_progress() >= 1.0
+		if _changed(&"void_pillars", [lit, opened]):
+			_pillars.text = (
+				tr("HUD_VOID_PILLARS") % lit
+				if lit < 3
+				else tr("HUD_VOID_OPEN" if opened else "HUD_VOID_OPENING")
+			)
 	_stack_top_centre()  # v0.10.5 W3-O20
 	PerfMarks.add(&"hud.rooms", t)
 	t = PerfMarks.start()
@@ -406,7 +436,8 @@ func _sync_floor_lines(reader: WorldReader) -> void:
 
 func _process(delta: float) -> void:
 	_corner.advance(delta)
-	notices.advance(delta)  # v0.11.0 F12
+	if notices.visible:
+		notices.advance(delta)  # v0.11.0 F12
 	if _floor_card_left > 0.0 and not _landing:  # The card shows once the hero landed
 		_floor_card_left -= delta
 		_floor_card.modulate.a = clampf(_floor_card_left / FLOOR_CARD_FADE, 0.0, 1.0)
@@ -414,6 +445,7 @@ func _process(delta: float) -> void:
 		# Keep its timer running so it cannot reappear after a long choice.
 		_floor_card.visible = (
 			_floor_card_left > 0.0
+			and not _pick.visible
 			and not events.panel.visible
 			and not constellation.visible
 			and not minimap.full_map_showing()
@@ -435,7 +467,9 @@ func show_floor(
 	loop: int = 1,
 	hp_gained: int = 0,
 	rule: StringName = &"",
-	announce := true
+	announce := true,
+	gathered := 0,
+	retained := 0
 ) -> void:
 	_biome_key = biome_key
 	if not announce:
@@ -444,10 +478,10 @@ func show_floor(
 		if _reader != null:
 			_sync_floor_lines(_reader)
 		return
-	_floor_card_args = [floor_index, deep, shards_lost, loop, hp_gained, rule]
+	_floor_card_args = [floor_index, deep, shards_lost, loop, hp_gained, rule, gathered, retained]
 	_word_floor_card()
-	_floor_card_shards.visible = shards_lost > 0
-	_floor_card_hp.visible = hp_gained > 0  # v0.9.0 SV
+	_floor_card_shards.visible = shards_lost > 0 or gathered > 0
+	_floor_card_hp.visible = not _floor_card_hp.text.is_empty()
 	_floor_card_rule.visible = rule != &""  # v0.10.5 O5b
 	_floor_card_left = FLOOR_CARD_SECONDS
 	_floor_card.modulate.a = 1.0
@@ -466,9 +500,18 @@ func _word_floor_card() -> void:
 	var card_key := "HUD_FLOOR_CARD_DEEP" if legacy_deep else "HUD_FLOOR_CARD"
 	_floor_card_title.text = loop_prefix(self, _floor_card_args[3]) + tr(card_key) % floor_index
 	_floor_card_biome.text = tr(_biome_key)
-	_floor_card_shards.text = tr("HUD_SHARDS_HALVED") % shards_lost if shards_lost > 0 else ""
+	var soul := _reader.bound_soul() if _reader != null else {}
+	if _floor_card_args[6] > 0 or soul.get("id") == &"collector":
+		_floor_card_shards.text = (
+			tr("HUD_SHARD_RECEIPT") % [_floor_card_args[6], shards_lost, _floor_card_args[7]]
+		)
+	else:
+		_floor_card_shards.text = tr("HUD_SHARDS_HALVED") % shards_lost if shards_lost > 0 else ""
 	var hp_gained: int = _floor_card_args[4]
 	_floor_card_hp.text = tr("HUD_MAX_HP_GROWN") % hp_gained if hp_gained > 0 else ""
+	var healed := int(soul.get("healed", 0))
+	if healed > 0:
+		_floor_card_hp.text += ("   ·   " if hp_gained > 0 else "") + tr("SOUL_HEALED") % healed
 	var rule: StringName = _floor_card_args[5]  # The loop's new rule, and what it does
 	_floor_card_rule.text = (
 		(
@@ -771,6 +814,8 @@ func _sync_items(reader: WorldReader) -> void:
 	for e in reader.events_since(_last_seq):
 		_last_seq = e.seq
 		if e.kind == SimEvent.Kind.PICKUP:
+			if reader.is_beacon_pickup(e):
+				continue
 			var face := PickPanel.card_face(self, reader, e.amount)  # A ticker line, no card
 			notices.add_item(face["id"], face["color"], face["title"])
 		elif e.kind == SimEvent.Kind.COMBO_UNLOCKED:
@@ -936,7 +981,12 @@ func _stack_top_centre() -> void:
 		notices.position = Vector2(_top_frame.position.x, top)
 	notices.size = Vector2(TOP_W, notices.get_combined_minimum_size().y)
 	if not notices.is_empty():
-		y = maxf(y, top + notices.stack_height() + STACK_GAP)
+		top += notices.stack_height() + STACK_GAP
+	y = maxf(y, events.stack_feedback(top, STACK_GAP, _pick.visible))
+	if _pillars.visible:
+		_pillars.size = Vector2(TOP_W, _pillars.get_combined_minimum_size().y)
+		_pillars.position = Vector2(_top_frame.position.x, y)
+		y += _pillars.size.y + STACK_GAP
 	if phase_hud.offset_top != y:
 		phase_hud.offset_top = y
 

@@ -9,6 +9,8 @@ const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
 ## v0.9.5 FC7: the five elements, and the eleven cards the row takes now (SeekerMods).
 const SEEKERS_ON: Array[StringName] = [
+	&"gun_shotgun",
+	&"gun_rewind",
 	&"ember_core",
 	&"storm_core",
 	&"frost_core",

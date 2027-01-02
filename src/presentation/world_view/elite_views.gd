@@ -30,9 +30,13 @@ const PACK_BEAMS := true
 const SIGIL_R := 1.6
 
 ## One shared mesh per effect, with separate pooled instances for opacity and placement.
-const PREFILL := {&"arrive": 1, &"dust": 2, &"rift": 2, &"cut": 2, &"shaft": 2}
+const PREFILL := {
+	&"arrive": 1, &"dust": 2, &"rift": 2, &"cut": 2, &"shaft": 2, &"sword": 1, &"staff": 1
+}
 ## Idle pack beams (the Conduit's, pack_ids) made at the floor's load (WorldViewRoot).
 const PACK_PREFILL := 2
+
+var actors: ActorViews
 
 
 ## The arrival sigil, kept and played again (prepare): a MagicArea that hides when its fade ends instead of
@@ -80,6 +84,11 @@ var _slams := {}
 var _warned := {}
 var _thud := false
 var _waves: Array[BreakerWaves] = []
+var _links := preload("elite_links.gd").new()
+
+
+func _init() -> void:
+	add_child(_links)
 
 
 func _wave(k: int) -> BreakerWaves:
@@ -153,6 +162,7 @@ func sync(reader: WorldReader) -> void:
 			_arrival(d["arrive_pos"])
 		_arrive_tick = int(d["arrive_tick"])
 	var seen := {}
+	_links.begin()
 	var waves := 0
 	for i in reader.elite_indices():
 		var kind := reader.actor_kind(i)
@@ -162,7 +172,11 @@ func sync(reader: WorldReader) -> void:
 			_slams.erase(id)
 			continue
 		var tg := reader.telegraph(i)
-		if kind == WorldReader.KIND_BREAKER:
+		if kind == WorldReader.KIND_HARPOONER:
+			_links.tether(reader, i, EliteAvatar.active(actors, id))
+		elif kind == WorldReader.KIND_STANDARD_BEARER:
+			_links.standard(reader, i)
+		elif kind == WorldReader.KIND_BREAKER:
 			var mark := reader.breaker_waves(i)
 			if not mark.is_empty():
 				_wave(waves).sync(mark)
@@ -188,9 +202,19 @@ func sync(reader: WorldReader) -> void:
 					_thud = true
 			elif kind == WorldReader.KIND_RIFT_HUNTER:
 				_cut(at, float(last.get("radius", 2.2)), reader.actor_facing(i))
+		var sweeping := false
+		if (
+			not ability
+			and (kind == WorldReader.KIND_IRON_DUELIST or kind == WorldReader.KIND_STANDARD_BEARER)
+		):
+			var shape := reader.elite_sweep(i)
+			sweeping = not shape.is_empty()
+			if sweeping and not _slams.has(id):
+				_slams[id] = true
+				_sweep(shape, reader.actor_facing(i))
 		if tg.is_empty():
 			_warned.erase(id)
-		if beam == null and not (striking and ability):
+		if beam == null and not (striking and ability) and not sweeping:
 			_slams.erase(id)
 	for k in range(waves, _waves.size()):
 		_waves[k].visible = false
@@ -224,6 +248,9 @@ func _process(delta: float) -> void:
 				var spread := .92 if calm else 1.0 - .68 * (1.0 - u) * (1.0 - u)
 				n.scale = Vector3.ONE * spread * r
 				m.albedo_color.a = .84 * (1.0 - u)
+			&"sweep":
+				# Keep the radius true from the first frame, even at low detail.
+				m.albedo_color.a = .96 * (1.0 - smoothstep(.08, 1.0, u))
 			&"cut":
 				var r: float = e[4]
 				var span := .96 if calm else .77 + .23 * smoothstep(.0, .45, u)
@@ -312,6 +339,16 @@ func _cut(at: Vector2, radius: float, facing: int) -> void:
 	n.rotation.y = SimPlane.yaw_of(facing)
 	n.scale = Vector3(radius * .77, 1, radius * .77)
 	_fx.append([n, CUT_S, CUT_S, &"cut", radius])
+
+
+func _sweep(shape: Dictionary, facing: int) -> void:
+	var arc: bool = shape.shape == &"arc"
+	var n := _ring_for(&"sword" if arc else &"staff")
+	var radius: float = shape.reach if arc else shape.radius
+	n.position = SimPlane.to_3d(shape.center)
+	n.rotation.y = SimPlane.yaw_of(shape.angle if arc else facing)
+	n.scale = Vector3(radius, 1.0, radius)
+	_fx.append([n, .16, .16, &"sweep"])
 
 
 func _dust(at: Vector2, radius := 3.0) -> void:

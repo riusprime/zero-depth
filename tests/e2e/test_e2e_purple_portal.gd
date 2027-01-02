@@ -1,7 +1,7 @@
 extends GutTest
 ## v0.9.0 DP (owner Q26b: "the purple portal should be linked to one of the new puzzles or events, not be there as
 ## default"; "one of the event rooms, in a big room, has activation purple runes, that make the screen shake so you
-## know something happened, but then when you kill the boss the purple portal appears"; "never in floor 1") through
+## know something happened, but then when you kill the boss the purple portal appears") through
 ## main.tscn with real input only. The dev panel (backtick, mouse clicks: God mode for the walks, Kill boss) stands in
 ## for the fights, as in test_e2e_routes (opened again on floor 2: a new floor drops it). Run seed SEED: floor 1 has
 ## no purple runes and its boss opens the gate alone; the stick walks into it. Floor 2 holds the purple-rune room
@@ -86,8 +86,8 @@ func test_awaken_the_purple_runes_and_the_boss_opens_the_purple_portal() -> void
 	await e.start_from_menu()
 	var w := e.world()
 	var reader := main.driver.reader
-	assert_null(w.purple, "never on floor 1")
-	assert_false(reader.has_deep_portal(), "floor 1 has no Purple Portal")
+	assert_null(w.purple, "this seed has no site on floor 1")
+	assert_false(reader.has_deep_portal(), "this seed has no Purple Portal on floor 1")
 	await e.tap(KEY_QUOTELEFT)  # the dev panel stays open (closing it drops its tools)
 	await e.click_dev("God")
 	assert_true(await _beat_boss(e), "floor 1's boss is dead")

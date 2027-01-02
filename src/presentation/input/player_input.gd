@@ -23,6 +23,8 @@ const ASSISTED: Array[Device] = [Device.MOUSE_KEYBOARD, Device.GAMEPAD]
 var device := Device.MOUSE_KEYBOARD
 ## null: no assist (the hub).
 var assist: AimAssist
+## Raised banners use the same moving joints as the shape on screen.
+var actors: ActorViews
 ## Set only for a Summoner. Read each tick because a form card changes reach.
 var order_reach: Callable
 var _rig: IsoRig
@@ -111,8 +113,46 @@ func sample() -> Array:
 				_last_dist = d.length()
 	var aim := _last_aim
 	if assist != null and device in ASSISTED:
-		aim = assist.assisted(aim, _reader)
+		var flag := _flag_direction()
+		aim = flag * aim.length() if flag != Vector2.ZERO else assist.assisted(aim, _reader)
 	return [move, aim, _last_dist]
+
+
+## A pointer on the raised cloth is on the standard, even when its ground
+## projection would be metres behind the pole. Only redirect this direct
+## mouse hit. Raw aim, ordered positions and ground distances are unchanged.
+func _flag_direction() -> Vector2:
+	if device != Device.MOUSE_KEYBOARD or order_reach.is_valid():
+		return Vector2.ZERO
+	if actors == null or not _reader.any_kind(WorldReader.KIND_STANDARD_BEARER):
+		return Vector2.ZERO
+	var reach := assist.active_range()
+	if reach <= 0:
+		return Vector2.ZERO
+	var cam := _rig.camera
+	var eye := cam.project_ray_origin(_mouse)
+	var ray := cam.project_ray_normal(_mouse)
+	var nearest := INF
+	var target := Vector2.ZERO
+	for i in _reader.elite_indices():
+		if (
+			_reader.actor_kind(i) != WorldReader.KIND_STANDARD_BEARER
+			or not AimAssist.is_target(_reader, i)
+		):
+			continue
+		var delta := _reader.actor_pos(i) - _reader.player_pos()
+		if delta.length_squared() > reach * reach:
+			continue
+		if _reader.elite_special(i) <= 0.0:
+			continue
+		var bearer := EliteAvatar.active(actors, _reader.actor_id(i))
+		if bearer == null or bearer.posing == null or not bearer.is_visible_in_tree():
+			continue
+		var depth := bearer.posing.flag_distance(bearer.body.global_transform, eye, ray)
+		if depth < nearest:
+			nearest = depth
+			target = delta.normalized()
+	return target
 
 
 ## Where a screen position's camera ray meets the plane at core height (sim coordinates), or null.

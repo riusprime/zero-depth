@@ -18,6 +18,9 @@ static func revolve(w: World, m: Dictionary, pi: int, at: Vector2) -> void:
 	var catch_m := w.player.radius_m + p.radius[pi] + p.speed[pi]
 	if not Glaive.coming_back(w, pi) or Kin.length(home - at) > catch_m or not w.sees(at, home):
 		return
+	var meta := KeeperVolley.lane(w, pi)
+	if not WandAllowance.lead(meta) or not WandAllowance.once(w, meta, "sunwheel"):
+		return
 	var angle := Kin.angle_of(m.a - home)
 	var radius := 0.53 + 0.08 * int(m.hits[1])
 	var dmg := maxi(1, int(m.dmg) * (610 + 35 * int(m.hits[0])) / 1000)
@@ -49,6 +52,8 @@ static func sow(w: World, m: Dictionary, pi: int, here: Vector2) -> void:
 	if dir == Vector2.ZERO:
 		return
 	m.n += 1
+	if not WandAllowance.trail(KeeperVolley.lane(w, pi), int(m.n) - 1):
+		return
 	var wing := Vector2(-dir.y, dir.x) * (WaveShots.half_of(w, pi) + 0.15 * int(m.hits[1]))
 	var a := FusionStrike.clip(w, here, here - wing)
 	var b := FusionStrike.clip(w, here, here + wing)

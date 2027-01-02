@@ -458,12 +458,15 @@ static func double_chance_at(w: World, chance: int) -> int:
 ## [amount, extra tags]. The roll draws the `crit` stream only when the chance is above 0. v0.10.5 W3-P10a (owner
 ## W7, G1 A1): the same one roll picks none / crit / double: a chance over 1000 always crits, and a roll under
 ## chance - 1000 is a double crit (double_crit_mult, TAG_CRIT | TAG_DOUBLE_CRIT).
-static func outgoing(w: World, amount: int, tags: int) -> Array[int]:
+static func outgoing(w: World, amount: int, tags: int, wand := {}) -> Array[int]:
 	var m := damage_permille(w)
 	var ab := Curses.ability_damage_permille(w, tags)  # Blood Price
 	if ab != 1000:
 		m = (m * ab + 500) / 1000
 	var milli := amount * m  # Thousandths of a point, carried (w.dmg_carry)
+	if not wand.is_empty():
+		var rate := 0 if tags & SimEvent.TAG_DOT else crit_chance(w)
+		return WandAllowance.rolls(w, wand, milli / 1000, rate)
 	if tags & SimEvent.TAG_DOT:
 		return [carry_hit(w, milli), 0]
 	var chance := crit_chance(w)

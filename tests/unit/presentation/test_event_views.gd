@@ -41,6 +41,120 @@ func test_pedestals_glow_and_go_dark_without_changing_a_shader() -> void:
 	assert_eq(DamageFlashKeys.of(view), before, "no shader changed")
 
 
+func _assert_spent(view: EventPedestalViews, yaw: float) -> void:
+	var mat := view._glyph_mats[0]
+	assert_eq(mat.albedo_color, EventPedestalViews.GLOW)
+	assert_eq(mat.emission, EventPedestalViews.GLOW)
+	assert_almost_eq(view.glyph_energy(0), 0.15, 0.0001)
+	assert_eq(view._lights[0].light_color, EventPedestalViews.GLOW)
+	assert_almost_eq(view._lights[0].light_energy, 0.15 * 1.3 / 2.6, 0.0001)
+	assert_almost_eq(view._glyphs[0].position.y, EventPedestalViews.GLYPH_Y - 0.2, 0.0001)
+	assert_almost_eq(view._glyphs[0].rotation.y, yaw, 0.0001)
+
+
+func test_a_pedestal_settles_once_per_choice_and_again_in_a_fresh_view() -> void:
+	var w := EventLab.world(3)
+	var reader := WorldReader.new(w)
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	w.shards = 999
+	var elapsed := 0.0
+	for attempt in 2:
+		EventLab.set_event(w, &"scrap_heap")
+		view._process(0.13)
+		elapsed += 0.13
+		assert_almost_eq(view.glyph_energy(0), EventPedestalViews.GLYPH_ENERGY, 0.0001)
+		var y := EventPedestalViews.GLYPH_Y + sin(elapsed * 2.0) * 0.06
+		assert_almost_eq(view._glyphs[0].position.y, y, 0.0001, "the clock runs while spent")
+		var yaw := view._glyphs[0].rotation.y
+		EventLab.open(w)
+		EventLab.pick(w, 1)
+		assert_eq(reader.event_state(0), WorldReader.EVENT_DONE)
+		view._process(0.07)  # No intervening sync.
+		_assert_spent(view, yaw)
+		# A test-only marker exposes a redundant setter even when the real value stays constant.
+		view._glyph_mats[0].emission_energy_multiplier = 0.5
+		view._process(0.29)
+		assert_eq(view.glyph_energy(0), 0.5, "no rewrite after choice %d" % (attempt + 1))
+		elapsed += 0.07 + 0.29
+	var fresh := EventPedestalViews.new()
+	add_child_autofree(fresh)
+	fresh.setup(reader)
+	fresh.sync(reader)
+	fresh.sync(reader)
+	fresh._process(0.19)
+	_assert_spent(fresh, 0.0)
+
+
+func test_a_spent_first_pedestal_keeps_the_next_drone_pulsing_and_turning() -> void:
+	var w := EventLab.world(301)  # Two ordinary pedestals.
+	var reader := WorldReader.new(w)
+	EventLab.set_event(w, &"scrap_heap")
+	w.shards = 999
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	EventLab.set_event(w, &"wandering_drone", 1)
+	EventLab.open(w, 1)
+	EventLab.pick(w, 1)
+	assert_eq(reader.event_state(0), WorldReader.EVENT_DONE)
+	assert_eq(reader.event_state(1), WorldReader.EVENT_ACTIVE)
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	view.sync(reader)
+	view._process(0.11)
+	var energy := view.glyph_energy(1)
+	var yaw := view._glyphs[1].rotation.y
+	# The Beacon's turn and pulse follow charge progress, including on a paused frame.
+	w.ev.defend_ticks += 15
+	view.sync(reader)
+	view._process(0.17)
+	_assert_spent(view, 0.0)
+	assert_eq(view._lights[1].light_color, EventPedestalViews.GUARD)
+	assert_ne(view.glyph_energy(1), energy, "the drone still pulses")
+	assert_ne(view._glyphs[1].rotation.y, yaw, "the Beacon still turns")
+
+
+func test_a_spent_power_beacon_keeps_its_shimmer_and_follows_motion_settings() -> void:
+	var w := EventLab.world(4242)
+	EventLab.set_event(w, &"wandering_drone")
+	var reader := WorldReader.new(w)
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	var crystal := view._crystals[0]
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	view.sync(reader)
+	view._process(0.1)
+	assert_gt(crystal.get_shader_parameter("progress"), 0.9)
+	Events.advance(w)
+	view.sync(reader)
+	view._process(0.1)
+	assert_eq(reader.event_state(0), WorldReader.EVENT_DONE)
+	assert_false(view.ring_visible())
+	assert_eq(crystal.get_shader_parameter("progress"), 0.0)
+	var dim := 0.15 / EventPedestalViews.GLYPH_ENERGY
+	# A successful grant has a brief flash before the spent shimmer.
+	assert_gt(crystal.get_shader_parameter("energy"), dim)
+	w.tick += 26
+	view._process(0.1)
+	assert_almost_eq(crystal.get_shader_parameter("energy"), dim, 0.0001)
+	assert_eq(view._lights[0].light_color, EventPedestalViews.GUARD)
+	var motion := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = true
+	view._process(0.1)
+	assert_eq(crystal.get_shader_parameter("clock"), 0.0)
+	ViewPrefs.reduced_motion = false
+	view._process(0.2)
+	var clock: float = crystal.get_shader_parameter("clock")
+	view._process(0.3)
+	assert_almost_eq(crystal.get_shader_parameter("clock"), clock + 0.3, 0.0001)
+	ViewPrefs.reduced_motion = motion
+
+
 func test_the_drone_ring_and_elite_crowns_follow_the_sim() -> void:
 	var w := EventLab.world(3)
 	var reader := WorldReader.new(w)
@@ -262,3 +376,243 @@ func test_every_event_and_curse_string_is_in_both_languages() -> void:
 			var es := String(rows[k][1])
 			assert_false(en.is_empty() or es.is_empty(), "%s en and es" % k)
 			assert_eq(en.count("%s"), es.count("%s"), "%s: same placeholders" % k)
+
+
+func test_resume_mid_charge_pays_once_and_shows_the_actual_fallback_once() -> void:
+	var repo := SharedContent.repo()
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	var plan := FloorPlan.next_floor(SaveLab.run_state(3, 1), def.biomes, {}, true)
+	plan.repo = repo
+	plan.build()
+	var w := plan.world
+	w.boss_flow.arrive_left = 0
+	var k := w.ev.size()
+	w.ev.add(
+		w.take_id(),
+		w.player_pos(),
+		w.floor_layout.start_room,
+		EventLab.event_index(w, &"wandering_drone")
+	)
+	EventLab.open(w, k)
+	EventLab.pick(w, 1)
+	assert_eq(w.ev.defend, k)
+	w.ev.roll_card[k * Events.MAX_CHOICES] = -1  # A legacy acceptance without a preview.
+	w.ev.defend_ticks = w.ev.defend_total - 2
+	var saver := RunSaver.new(RunSaveStore.new())
+	saver.begin_floor(w, plan.run, plan.stage_seed)
+	EventLab.idle(w, 1)
+	saver.close()
+	var back := FloorPlan.continued(plan.run_id, saver.usable(), true)
+	back.repo = repo
+	back.build()
+	assert_eq(back.err, "")
+	w = back.world
+	assert_eq(w.ev.defend_ticks, w.ev.defend_total - 1)
+	var reader := WorldReader.new(w)
+	var hud := EventHud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
+	saver.begin_floor(w, back.run, back.stage_seed)
+	EventLab.idle(w, 1)
+	assert_true(saver.after_tick(w, back.run, back.stage_seed))
+	saver.close()
+	hud.sync(reader)
+	var paid := reader.beacon_received()
+	assert_gte(paid, 0)
+	assert_eq(RunPowers.copies(w, Offers.power_of(paid)), 1)
+	assert_true(hud.payout.visible)
+	assert_eq(hud.payout._title.text, tr(reader.card_info(paid).name_key))
+	assert_not_null(hud.payout._icon.texture)
+	var fresh := EventHud.new()
+	add_child_autofree(fresh)
+	var spent := FloorPlan.continued(plan.run_id, saver.usable(), true)
+	spent.repo = repo
+	spent.build()
+	assert_eq(spent.err, "")
+	assert_eq(spent.world.ev.defend, -1)
+	assert_eq(RunPowers.copies(spent.world, Offers.power_of(paid)), 1)
+	fresh.sync(WorldReader.new(spent.world))
+	assert_false(fresh.payout.visible, "a spent floor must not replay its receipt")
+	EventLab.idle(w, 110)
+	hud.sync(reader)
+	assert_true(hud.payout.visible)
+	EventLab.idle(w, 13)
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
+	assert_eq(RunPowers.copies(w, Offers.power_of(paid)), 1)
+
+
+func test_core_and_beacon_have_distinct_models_and_charge_freezes_outside() -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"unstable_core")
+	var reader := WorldReader.new(w)
+	var saved := ViewPrefs.effects_density
+	for level: String in ["low", "high"]:
+		ViewPrefs.effects_density = level
+		var core := EventPedestalViews.new()
+		add_child_autofree(core)
+		core.setup(reader)
+		assert_true(core.pedestal_root(0).has_node("UnstableCore"))
+		assert_false(core.pedestal_root(0).has_node("PowerBeacon"))
+	ViewPrefs.effects_density = saved
+	EventLab.set_event(w, &"wandering_drone")
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	assert_true(view.pedestal_root(0).has_node("PowerBeacon"))
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	w.ev.defend_ticks = 600
+	w.actors.set_pos(0, w.ev.pos(0) + Vector2.RIGHT * (reader.event_defend_radius_m() + 2))
+	view.sync(reader)
+	view._process(0.01)
+	var angle := view._glyphs[0].rotation.y
+	var energy := view.glyph_energy(0)
+	EventLab.idle(w, 8)
+	view.sync(reader)
+	view._process(0.2)
+	assert_eq(view._glyphs[0].rotation.y, angle)
+	assert_eq(view.glyph_energy(0), energy)
+	assert_eq(reader.event_defend_progress(), 0.5)
+
+
+func test_beacon_gets_one_clear_row_between_notices_and_the_phase_change() -> void:
+	var w := EventLab.world(3)
+	w.spawner.curve = ContentCompiler.compile_floor_spawning(EventLab.repo(), 1).curve
+	w.actors.invuln[0] = 1000
+	EventLab.set_event(w, &"wandering_drone")
+	var reader := WorldReader.new(w)
+	var hud := Hud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	EventLab.open(w)
+	w.ev.roll_card[0] = Offers.power_code(RunPowers.Kind.BELL)
+	EventLab.pick(w, 1)
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	hud.sync(reader)
+	assert_false(hud.events.status_text().is_empty())
+	var status := hud.events.get_node("EventStatus") as Label
+	assert_gte(hud.phase_hud.offset_top, status.position.y + status.get_combined_minimum_size().y)
+	assert_true(reader.has_curve())
+	w.run_ticks += w.spawner.curve.ticks_to_next(w.run_ticks)
+	EventLab.idle(w, 1)
+	hud.sync(reader)
+	var payout := hud.events.payout
+	assert_true(payout.visible)
+	assert_true(hud.notices.is_empty(), "the Beacon card replaces the small pickup line")
+	assert_true(hud.phase_hud.banner.visible)
+	assert_false(hud.phase_hud.phase_label.visible, "announce a phase only once")
+	assert_gte(hud.phase_hud.offset_top, payout.position.y + payout.size.y + Hud.STACK_GAP)
+	# A simultaneous normal pickup stays visible, even with the same card and tick.
+	var paid := reader.beacon_received()
+	var pickup := w.emit_event(SimEvent.Kind.PICKUP, w.take_id(), 0, 0, w.player_pos())
+	pickup.tick = reader.event_done_tick()
+	pickup.amount = paid
+	hud.sync(reader)
+	assert_eq(hud.notices.line_count(), 1)
+	hud.notices.add_item(&"ember_core", Color.WHITE, "Fire")
+	hud.notices.add_item(&"frost_core", Color.WHITE, "Frost")
+	for ticks in [0, 12, 85, 16]:
+		EventLab.idle(w, ticks)
+		hud.sync(reader)
+		var lower := hud.notices.position.y + hud.notices.stack_height() + Hud.STACK_GAP
+		assert_gte(payout.position.y, lower, "the card clears unrelated pickups")
+		assert_gte(hud.phase_hud.offset_top, payout.position.y + payout.size.y + Hud.STACK_GAP)
+	hud.phase_hud._process(5.0)
+	hud.notices.clear()
+	await wait_process_frames(2)
+	EventLab.idle(w, 8)
+	hud.sync(reader)
+	assert_false(payout.visible)
+	assert_true(hud.phase_hud.phase_label.visible)
+	assert_eq(hud.phase_hud.offset_top, PhaseHud.TOP, "the freed row closes")
+
+
+func test_beacon_waits_for_a_three_of_a_kind_exchange_and_honours_a_skip() -> void:
+	for delay in [0, 156]:
+		_check_beacon_swap(delay, false)
+		_check_beacon_swap(delay, true)
+
+
+func _check_beacon_swap(delay: int, accept: bool) -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"wandering_drone")
+	w.challenge_id = &"three_of_a_kind"
+	for k in [RunPowers.Kind.BELL, RunPowers.Kind.VALVE, RunPowers.Kind.HOSPITAL]:
+		assert_true(RunPowers.take(w, k))
+	var reader := WorldReader.new(w)
+	var hud := EventHud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	EventLab.open(w)
+	w.ev.roll_card[0] = Offers.power_code(RunPowers.Kind.SENTENCE)
+	EventLab.pick(w, 1)
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	EventLab.idle(w, 1)
+	assert_true(reader.challenge_swap())
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
+	var resumed := EventHud.new()
+	add_child_autofree(resumed)
+	resumed.sync(reader)
+	assert_false(resumed.payout.visible)
+	for i in delay:
+		EventLab.idle(w, 1)
+		hud.sync(reader)
+	assert_false(hud.payout.visible, "no grant while the player reads the choice")
+	EventLab.pick(w, InputFrame.PICK_SWAP_BASE if accept else InputFrame.PICK_CANCEL)
+	hud.sync(reader)
+	resumed.sync(reader)
+	assert_eq(resumed.payout.visible, accept, "a HUD opened at the choice sees the grant")
+	assert_eq(hud.payout.visible, accept)
+	assert_eq(RunPowers.copies(w, RunPowers.Kind.SENTENCE), int(accept))
+	EventLab.idle(w, 116)
+	hud.sync(reader)
+	assert_eq(hud.payout.visible, accept, "the two seconds start at acceptance")
+	EventLab.idle(w, 5)
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
+
+
+func test_beacon_all_powers_capped_shows_the_epic_stat_granted_instead() -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"wandering_drone")
+	var reader := WorldReader.new(w)
+	var hud := EventHud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	w.power_counts = PackedInt32Array(RunPowers.CAP)
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	EventLab.idle(w, 1)
+	hud.sync(reader)
+	var paid := reader.beacon_received()
+	assert_eq(Offers.type_of(paid), Offers.STAT)
+	assert_eq(Offers.rarity_of(paid), Stats.Rarity.EPIC)
+	assert_true(hud.payout.visible)
+	assert_eq(hud.payout._title.text, tr(reader.card_info(paid).name_key))
+	assert_not_null(hud.payout._icon.texture)
+
+
+func test_spent_core_keeps_the_same_model_after_return_and_continue() -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"unstable_core")
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	w.actors.set_pos(0, w.floor_layout.start_pos)
+	EventLab.idle(w, 5)
+	var back := EventLab.world(3)
+	assert_eq(WorldSnapshot.apply(back, w.to_snapshot()), "")
+	var reader := WorldReader.new(back)
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	EventLab.open(back)
+	view.sync(reader)
+	view._process(0.1)
+	assert_eq(back.ev.open, -1)
+	assert_eq(reader.event_state(0), WorldReader.EVENT_DONE)
+	assert_true(view.pedestal_root(0).has_node("UnstableCore"))
+	assert_lt(view.glyph_energy(0), 0.3)

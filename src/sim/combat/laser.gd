@@ -178,6 +178,8 @@ static func contact_share(spec: AttackSpec, count: int) -> int:
 ## share of the shot, each kind hitting an enemy at most once; Big Shot's and Rapid Fire's damage, Echo's store.
 ## Returns true if a hit landed.
 static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
+	if not ctx.wand.is_empty():
+		return WandLaser.fire(w, spec, ctx)
 	var m := LaserMods.mask(spec)
 	var milli := milli_of(spec, ctx.damage) * LaserMods.damage_permille(w, m) / 1000
 	var dmg := shot_damage(w, milli)

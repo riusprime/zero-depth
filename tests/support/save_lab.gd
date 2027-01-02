@@ -39,6 +39,15 @@ static func run_state(
 	return run
 
 
+## For a sequential, normal-route room census. Depart as the game does so an
+## offered pact or portal counts even when skipped. No combat or pickups.
+static func sample_floor(run: RunState, repo: ContentRepository) -> World:
+	var w := build_floor(run, &"", repo)
+	if run.floor_index < run.table.floors:
+		run.finish_floor(w)
+	return w
+
+
 ## Floor `floor_index` of the run `run_seed` with build `build`, fresh (tick 0), as Main starts it.
 static func floor_world(run_seed: int, floor_index: int, build: StringName = &"blade") -> World:
 	return build_floor(run_state(run_seed, floor_index, build))
@@ -116,8 +125,9 @@ static func build_floor(
 	if w.boss_flow != null:  # v0.8.0 N11: floor 1's arrival left out here (Main lands on it; test_arrival covers it)
 		w.boss_flow.set_transit(false, run.floor_index > 1)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))
-	EventCompiler.setup(w, repo)  # As Main: event rooms and curses after the heat
-	FloorPlan.add_secrets(w, repo, run, table.move_speed, has_forge)
+	EventCompiler.setup(w, repo, run)  # As Main: event rooms and curses after the heat
+	if not FloorPlan.add_secrets(w, repo, run, table.move_speed, has_forge, not legacy_rooms):
+		return build_floor(run, biome_id, repo, eager_nav, legacy_rooms, has_forge)
 	CollectibleBook.arm(w, run, CollectibleBook.defs(repo), biome.id)  # v0.9.0 CL, as Main
 	w.catch_up_table = ContentCompiler.compile_catch_up(repo.get_def(&"scaling", &"catch_up"))  # v0.5.5 DS
 	CatchUp.start_floor(w)

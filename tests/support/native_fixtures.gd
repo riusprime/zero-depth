@@ -47,6 +47,9 @@ static func horde_world() -> World:
 	# Preserve the original gate collider and all following wall indices for the
 	# recorded kernel inputs, using the same path as an older Continue.
 	run.void_from_floor = run.run_floor() + 1
+	# Keep the recorded pact and room picks as well. This is a fixed input to
+	# the native kernels, so newer floor rolls must never rearrange its walls.
+	run.exploration_from = run.run_floor() + 1
 	# The recording also predates the forge next to the floor-three spawn.
 	var w := SaveLab.build_floor(run, &"", null, false, false, false)
 	w.spawner = null

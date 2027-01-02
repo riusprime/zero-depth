@@ -488,6 +488,7 @@ func _floor_live(nodes: Dictionary, reveal := true) -> void:
 	view.rig.shake_enabled = GameSettings.get_value(profile, "shake") == "on"
 	view.ink.set_style(InkPass.style_from_setting(GameSettings.get_value(profile, "outline")))
 	var player_input := PlayerInput.new(view.rig, driver.reader, AimAssist.make(plan.repo, profile))
+	player_input.actors = view.actors
 	FloorPlan.Roster.bind_controls(player_input, driver.world)
 	player_input.name = "PlayerInput"
 	view.add_child(player_input)
@@ -771,24 +772,23 @@ func close_pause() -> void:
 		hints.set_covered(false)  # v0.7.5 SM
 
 
-## The Build page (the wand's order) from the pause menu; the pause menu hides under it and comes back on
-## Back. The page starts from the sim's wand with the moves still waiting in the latch applied (the page may open
-## twice in one pause), and the sim gets its change as input when the page closes (_queue_build_moves).
+## A reopened Build page includes any moves still waiting in the latch.
 func _open_pause_build() -> void:
 	if _pause == null or _pause_build != null:
 		return
 	_pause.visible = false
-	var wand := driver.reader.wand()
-	for v in driver.latch.pending_picks():
-		var n := v - WorldReader.PICK_WAND_MOVE_BASE
-		if n >= 0 and n < WorldReader.WAND_MOVE_STRIDE * WorldReader.WAND_MOVE_STRIDE:
-			wand = WorldReader.wand_moved(
-				wand, n / WorldReader.WAND_MOVE_STRIDE, n % WorldReader.WAND_MOVE_STRIDE
-			)
+	var wand := BuildPage.preview(driver.reader, driver.latch.pending_picks())
 	_pause_build = BuildPage.new()
 	_pause_build.back_pressed.connect(_close_pause_build)
+	_pause_build.soul.confirmed.connect(_devour)
 	ui.add_child(_pause_build)
 	_pause_build.open(wand, int(wand["slots"]), driver.reader)
+
+
+func _devour(pick: int, from: Vector2) -> void:
+	close_pause()  # Apply any previewed rearrangement first.
+	_hud.soul_hud.from_card(from, view)
+	driver.latch.note_pick(pick)
 
 
 func _close_pause_build() -> void:

@@ -50,6 +50,7 @@ func observe() -> void:
 	if (
 		reader.arriving()
 		or reader.boss_alive()
+		or reader.room_sealed(reader.forgotten_room())
 		or reader.transit_holds()
 		or reader.choosing()
 		or reader.swapping()

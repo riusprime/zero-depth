@@ -48,6 +48,8 @@ static func mark(f: FloorLayout, share_permille: int, min_cells: int = 0) -> Pac
 		trial.append_array(out)
 		trial.append(r)
 		if all_reachable(f, trial):
+			if f.forgotten_room >= 0 and not ForgottenRoom.accessible(f, f.forgotten_room, trial):
+				continue
 			out.append(r)
 	out.sort()
 	f.arena_rooms = out
@@ -83,6 +85,8 @@ static func candidates(f: FloorLayout) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var shop := Routes.shop_room_of(f)
 	for r in f.room_count():
+		if f.pillar_rooms.has(r) or r == f.forgotten_room:
+			continue
 		if r in [f.start_room, f.boss_room, f.boss_host_room, f.portal_room, f.overrun_room, shop]:
 			continue
 		out.append(r)

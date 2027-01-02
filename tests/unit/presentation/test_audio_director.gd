@@ -83,7 +83,7 @@ func test_sentry_shot_is_short_and_repeated_turrets_share_a_quieter_voice() -> v
 	var repeat := d._pool._panned[1]
 	assert_same(repeat.stream, stream)
 	assert_lt(repeat.volume_db, opening_db - 4.0, "fast repeats step back in the mix")
-	assert_lt(d.mixer.combat_gain(d.cues[&"sentry_fire"], 1.0, 16.0), -13.0)
+	assert_almost_eq(SfxMixer.world_gain(16.0), 0.7, 0.001)
 
 	d.advance(1.0)
 	w.flash(at, 0.08, &"rivet", at + Vector2.RIGHT)
@@ -111,18 +111,18 @@ func _check_combat_dynamics() -> void:
 	var m := SfxMixer.new()
 	var shot := _cue(&"enemy_fire", 3, 0.1)
 	shot.takes = 3
-	var first := m.combat_gain(shot, 0.0, 1.0)
-	assert_lt(m.combat_gain(shot, 0.0, 16.0), first - 12.0)
+	var first := m.combat_gain(shot, 0.0)
+	assert_eq(SfxMixer.world_gain(30.0), 0.0)
 	m.note_play(shot, 0.0, 0.2)
-	assert_lt(m.combat_gain(shot, 0.11, 1.0), first - 2.0)
-	assert_eq(m.combat_gain(shot, 0.6, 1.0), first)
+	assert_lt(m.combat_gain(shot, 0.11), first - 2.0)
+	assert_eq(m.combat_gain(shot, 0.6), first)
 	var orb := _cue(&"bolt_fire", 3, 0.05)
 	orb.takes = 3
-	assert_eq(m.combat_gain(orb, 0.0, 1.0), first)
+	assert_eq(m.combat_gain(orb, 0.0), first)
 	m.note_play(orb, 0.0, 0.15)
-	assert_lt(m.combat_gain(orb, 0.09, 1.0), m.combat_gain(shot, 0.09, 1.0) - 2.0)
-	assert_eq(m.combat_gain(orb, 0.6, 1.0), first)
-	assert_eq(m.combat_gain(_cue(&"boss_telegraph", 1, 0.1), 0.0, 30.0), 0.0)
+	assert_lt(m.combat_gain(orb, 0.09), m.combat_gain(shot, 0.09) - 2.0)
+	assert_eq(m.combat_gain(orb, 0.6), first)
+	assert_eq(m.combat_gain(_cue(&"boss_telegraph", 1, 0.1), 0.0), 0.0)
 
 
 func test_blade_swings_share_two_voices_and_accent_the_finisher() -> void:
@@ -197,13 +197,17 @@ func test_each_additional_body_recedes_even_if_species_differ() -> void:
 	var d := _director()
 	var first: AudioCueDefinition = d.cues[&"enemy_death_needle"]
 	var second: AudioCueDefinition = d.cues[&"enemy_death_dim_needle"]
-	var level := m.combat_gain(first, 0.0, 0.0)
+	var level := m.combat_gain(first, 0.0)
 	m.note_play(first, 0.0, 0.5)
-	assert_lt(m.combat_gain(second, 0.0, 0.0), level - 3.0)
-	assert_eq(m.combat_gain(second, 0.5, 0.0), level)
+	assert_lt(m.combat_gain(second, 0.0), level - 3.0)
+	assert_eq(m.combat_gain(second, 0.5), level)
+	var reader := WorldReader.new(CombatLab.world())
+	d.attach(reader, &"")
 	for id: StringName in [&"enemy_rush", &"drone_blast", &"enemy_crush", &"ice_crush"]:
-		var cue: AudioCueDefinition = d.cues[id]
-		assert_lt(m.combat_gain(cue, 1.0, 18.0), m.combat_gain(cue, 1.0, 0.0) - 12.0)
+		d.advance(2.0)
+		assert_true(d.play(id, reader.player_pos() + Vector2(18, 0)))
+		var db := d._pool._panned[0].volume_db - d._pool._dry_db[0]
+		assert_almost_eq(db_to_linear(db), 0.6, 0.001)
 
 
 func test_ambience_loops_and_crossfades_on_a_floor_change() -> void:
@@ -336,7 +340,7 @@ func _check_orb_repeats(d: AudioDirector) -> void:
 			opening[d._bank.next_take(id, cue)] = true
 		assert_eq(opening.size(), 3)
 		m.note_play(cue, 0.0, 0.194)
-		var first_repeat := m.combat_gain(cue, 0.15, 0.0)
+		var first_repeat := m.combat_gain(cue, 0.15)
 		var prev: AudioStream
 		for cycle in 2:
 			var playing := {}
@@ -352,11 +356,11 @@ func _check_orb_repeats(d: AudioDirector) -> void:
 				m.note_play(cue, now, clip.get_length())
 			assert_eq(playing.size(), cue.repeat_takes)
 		var held := (2 * cue.repeat_takes + 1) * 0.15
-		assert_almost_eq(m.combat_gain(cue, held, 0.0), first_repeat - 3.0, 0.001)
+		assert_almost_eq(m.combat_gain(cue, held), first_repeat - 3.0, 0.001)
 		assert_false(m.is_repeat(cue, 2.0))
 		assert_has(opening, d._bank.next_take(id, cue, m.is_repeat(cue, 2.0)))
 		m.note_play(cue, 2.0, 0.194)
-		assert_almost_eq(m.combat_gain(cue, 2.15, 0.0), first_repeat, 0.001)
+		assert_almost_eq(m.combat_gain(cue, 2.15), first_repeat, 0.001)
 
 
 func test_200_sounds_play_on_the_pool_and_make_no_nodes() -> void:

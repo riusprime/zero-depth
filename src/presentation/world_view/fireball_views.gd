@@ -24,6 +24,7 @@ extends Node3D
 ## The darkest a hostile ball's core may be and still read as bright; the hero's heat colours stay 0.2 colour
 ## distance from every core (tests read it).
 const MIN_CORE_LUMINANCE := 0.4
+const CompactVolley := preload("compact_volley.gd")
 const VioletVolley := preload("violet_volley.gd")
 
 ## Each look is a real 3D body (FireballShaders, ProjectileMeshes): "mesh" its shape, "body"
@@ -441,8 +442,8 @@ const SIGNATURE_LIGHTS := 3
 const SIGNATURE_ENERGY := 0.9
 ## VFX_PACK R31-R35: each look's core and trail are a held pack effect (PackFx, family enemy_shot, id
 ## "shot_<look>", data/vfx/pack_fx_vx4.tres) that follows its shot, faces its way and goes back to its pool when the
-## shot ends; the dark edge MultiMesh stays under it (it marks a shot hostile). A shot the family has no room for draws
-## the old MultiMesh core and trail. false: the old look everywhere (before/after shots, tests). The nemesis_crescent
+## shot ends. The dark edge stays under it to mark a shot hostile. Overflow shots use a shared copy of the
+## same meshes from launch to impact. Only particles need a slot. The nemesis_crescent
 ## draws the MultiMesh with the pack's rim material (VX7, PACK_CRESCENT).
 const PACK_SHOTS := true
 const PACK_FAMILY := &"enemy_shot"
@@ -537,6 +538,7 @@ var _motion := -1.0
 var _trail_width := 1.0
 ## Shot (a projectile id, or "lob:<look>:n" / "rain:<look>:n") -> {"node": Node3D, "s": float}; and the shots seen in
 ## the draw in progress.
+var _compact := {}  # pack id -> mesh-only CompactVolley
 var _packed := {}
 var _packed_seen := {}
 var _volley: VioletVolley
@@ -812,10 +814,9 @@ func _draw(f: float) -> void:
 				CandidateLooks.bolt_id(key) == VioletVolley.PACK_ID
 				and pack_fx.has_id(VioletVolley.PACK_ID)
 			):
-				var room := maxi(0, pack_fx.cap_for(PACK_FAMILY) - pack_fx.live_count(PACK_FAMILY))
-				grouped = mini(mini(room, VioletVolley.MAX_BALLS), ids.size())
+				grouped = ids.size()
 				native = not ids.is_empty()
-				can_pack = false  # Beyond the cap use the standard outlined core and trail.
+				can_pack = false  # Native rows cap decorative plumes, never the body.
 		var lit := 0
 		for n in ids.size():
 			var needs_light := signature and lit < SIGNATURE_LIGHTS and n % 6 == 0
@@ -905,6 +906,8 @@ func _draw(f: float) -> void:
 		_fill(_sets[key]["core"], cores)
 		_fill(_sets[key]["edge"], edges)
 		_fill(_sets[key]["trail"], trails)
+	for volley: CompactVolley in _compact.values():
+		volley.finish(pack_fx != null and pack_fx.is_held())
 	for token in _packed.keys():  # The shots that ended give their effect back
 		if not _packed_seen.has(token):
 			_unpack(token)
@@ -912,26 +915,44 @@ func _draw(f: float) -> void:
 
 ## The pack effect that draws the shot `token` of look `key` at `at`, facing `dir`, `scale_f` times its
 ## table scale. It spawns when the shot first draws (held), follows it and is released when the shot stops drawing
-## (_draw). false (the caller draws the old core and trail): no pack, the look has no pack effect, or the family is
-## full.
+## (_draw). A packed shot never downgrades to a generic dart to make room for a different shot.
 func _pack_shot(
 	token: Variant, key: StringName, look: Dictionary, at: Vector3, dir: Vector2, scale_f: float
 ) -> bool:
 	if not PACK_SHOTS or pack_fx == null or PACK_SKIP.has(key):
 		return false
 	var slot: Dictionary = _packed.get(token, {})
+	if slot.has("volley"):
+		var batch: CompactVolley = slot["volley"]
+		batch.put(Transform3D(_scaled(_along(dir), Vector3.ONE * scale_f), at))
+		_packed_seen[token] = true
+		return true
 	if not slot.is_empty() and not (slot["node"] as Node3D).visible:
 		_packed.erase(token)  # (PackFx took it back: its pool may hand it to another shot)
 		slot = {}
 	var fresh_colors: Variant
 	if slot.is_empty():
 		var pid := CandidateLooks.bolt_id(key)  # "shot_<key>", or a G2 candidate's
-		if not pack_fx.has_id(pid) or not pack_fx.has_room(PACK_FAMILY):
+		if not pack_fx.has_id(pid):
 			return false
-		fresh_colors = _pack_colors(look)
-		var node := pack_fx.spawn(pid, at, scale_f, fresh_colors, 0.0)
+		var node: Node3D
+		if pack_fx.has_room(PACK_FAMILY):
+			fresh_colors = _pack_colors(look)
+			node = pack_fx.spawn(pid, at, scale_f, fresh_colors, 0.0)
 		if node == null:
-			return false
+			var batch: CompactVolley = _compact.get(pid)
+			if batch == null:
+				batch = CompactVolley.new()
+				var hide := CandidateLooks.bolt_hide(key, PACK_HIDE.get(key, []))
+				if not batch.prepare(pack_fx, pid, _pack_colors(look), hide):
+					batch.free()
+					return false  # A missing/damaged scene must still have a danger marker.
+				add_child(batch)
+				_compact[pid] = batch
+			_packed[token] = {"volley": batch}
+			batch.put(Transform3D(_scaled(_along(dir), Vector3.ONE * scale_f), at))
+			_packed_seen[token] = true
+			return true
 		FireballPack.keep_playing(node, node.scale.x, FireballPack.TRAIL_LIFE.get(key, 1.0))
 		for part: String in CandidateLooks.bolt_hide(key, PACK_HIDE.get(key, [])):
 			var child := node.get_node_or_null(part) as Node3D
@@ -971,7 +992,7 @@ static func _pack_colors(look: Dictionary) -> Dictionary:
 func _unpack(token: Variant) -> void:
 	var slot: Dictionary = _packed.get(token, {})
 	_packed.erase(token)
-	if not slot.is_empty() and is_instance_valid(slot["fx"]):
+	if slot.has("fx") and is_instance_valid(slot["fx"]):
 		(slot["fx"] as PackFx).release(slot["node"] as Node3D)
 
 

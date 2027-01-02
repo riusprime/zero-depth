@@ -115,6 +115,7 @@ static func room_view(main: Main, biome: BiomeDefinition) -> PlayerInput:
 	)
 	var assist := AimAssist.make(ContentRepository.load_all(), main.profile)  # The dummies pull the aim too
 	var player_input := PlayerInput.new(main.view.rig, main.driver.reader, assist)
+	player_input.actors = main.view.actors
 	player_input.name = "PlayerInput"
 	main.view.add_child(player_input)
 	main.driver.input_source = player_input.sample

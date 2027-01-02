@@ -1,0 +1,28 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-31T19:13:26.893404+00:00",
+      "input_tokens": null,
+      "output_tokens": null,
+      "files": 2403,
+      "usage": "Document agent token counts unavailable"
+    },
+    {
+      "date": "2026-12-31T19:32:48.036522+00:00",
+      "input_tokens": null,
+      "output_tokens": null,
+      "files": 18,
+      "usage": "Incremental Mac update with 16 added files and two existing files annotated. Token usage unavailable."
+    },
+    {
+      "date": "2026-12-31T21:52:48.676816+00:00",
+      "input_tokens": null,
+      "output_tokens": null,
+      "files": 11,
+      "usage": "Incremental file graph including shader recovery, library compilation and first-floor preparation. Token counts unavailable."
+    }
+  ],
+  "total_input_tokens": 0,
+  "total_output_tokens": 0,
+  "totals_include_only_metered_usage": true
+}

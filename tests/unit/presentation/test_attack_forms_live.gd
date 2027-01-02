@@ -59,7 +59,7 @@ func _sx(id: StringName, i: int = 0) -> float:
 	return _view.pool(id).instance_transform(i).basis.x.length()
 
 
-## Fire's on-kill patch follows the simulated radius. It uses one shared mesh with real height.
+## Fire's on-kill patch keeps only a half-sized floor mark.
 func test_fires_burning_patch_is_an_ember_zone() -> void:
 	var w := _world(&"gun", [], [&"ember_core"], [[Vector2(2.5, 0), 4]])
 	var r := WorldReader.new(w)
@@ -73,8 +73,8 @@ func test_fires_burning_patch_is_an_ember_zone() -> void:
 	_view.draw_at(float(r.tick()))
 	var coals := _view.pool(&"ember_bed")
 	assert_eq(coals.used, 1)
-	assert_gt(coals.multimesh.mesh.get_aabb().size.y, 0.2)
-	assert_almost_eq(_sx(&"ember_bed"), w.ab.fire_r[0], 0.0001, "drawn at the sim's radius")
+	assert_lt(coals.multimesh.mesh.get_aabb().size.y, 0.001)
+	assert_almost_eq(_sx(&"ember_bed"), w.ab.fire_r[0] * 0.5, 0.0001, "half-size")
 	assert_eq(_view.pool(&"zone_rim").used, 0)
 	var c := coals.instance_color(0)
 	assert_lt(c.a, 0.72, "the ground shows through the coals")

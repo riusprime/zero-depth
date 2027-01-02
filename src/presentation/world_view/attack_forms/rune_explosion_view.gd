@@ -268,6 +268,13 @@ func sync(reader: WorldReader) -> void:
 		list = reader.rune_bursts()
 	bursts = mini(list.size(), BURSTS_MAX)
 	var style := clampi(look, Look.ORIGINAL, Look.STORMCALL)
+	# The comparison dome can only draw a full disc. Use the normal floor
+	# shader for modified attacks, including sectors and contracting fronts.
+	if style == Look.ORIGINAL:
+		for row in list:
+			if row.get("modified", false):
+				style = Look.ECLIPSE
+				break
 	# Prepare on equip so unrelated builds never allocate the burst meshes.
 	if style != Look.ORIGINAL and _nova == null and (bursts > 0 or reader.rune_active()):
 		_nova = Nova.new()

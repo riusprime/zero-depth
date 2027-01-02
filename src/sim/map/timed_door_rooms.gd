@@ -90,7 +90,9 @@ static func clear(f: FloorLayout) -> void:
 static func candidates(f: FloorLayout, taken: PackedInt32Array) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var never := [f.start_room, f.boss_room, f.boss_host_room, f.portal_room, f.overrun_room]
-	never.append_array([f.shop_room, f.curse_room])
+	never.append_array([f.shop_room, f.curse_room, f.forgotten_room])
+	# A required chamber is off limits on both sides of any secret door.
+	never.append_array(f.pillar_rooms)
 	for room in f.room_count():
 		if room in never or f.arena_rooms.has(room) or taken.has(room):
 			continue
@@ -101,6 +103,8 @@ static func candidates(f: FloorLayout, taken: PackedInt32Array) -> PackedInt32Ar
 			continue
 		var host := f.door_rooms[door].x if f.door_rooms[door].y == room else f.door_rooms[door].y
 		if host in [f.start_room, f.boss_room, f.overrun_room, f.shop_room, f.curse_room]:
+			continue
+		if f.pillar_rooms.has(host) or host == f.forgotten_room:
 			continue
 		if f.arena_rooms.has(host) or f.lockdown_rooms.has(host) or host >= f.spawn_points.size():
 			continue
@@ -260,6 +264,8 @@ static func _sealed(f: FloorLayout, room: int) -> bool:
 		or room == f.curse_room
 		or f.arena_rooms.has(room)
 		or f.lockdown_rooms.has(room)
+		or f.pillar_rooms.has(room)
+		or room == f.forgotten_room
 	)
 
 

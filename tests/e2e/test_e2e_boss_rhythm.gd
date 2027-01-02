@@ -1,12 +1,12 @@
 extends GutTest
 ## The Gatekeeper's rhythm from the real game: main.tscn, the dev panel (God on) spawns it, and it is watched through
-## the frames the game runs. Phase two opens with seven seconds of shielded Stone Spikes.
+## the frames the game runs. Phase two opens with 2.4 seconds of shielded Stone Spikes.
 ## The shield drops on release and the next quake waits for the lanes to end.
 
 const S := EnemyAi.State
 const M := BossAttackTable.Move
 const BOSS := &"gatekeeper"
-const BRACE_TICKS := 7 * SimTick.TICKS_PER_SECOND
+const BRACE_TICKS := 144
 
 
 ## Boots, starts a run, God on, and spawns the boss through the dev panel. Returns [E2e, its id].
@@ -46,7 +46,7 @@ func _running(w: World, i: int) -> Array[String]:
 	return out
 
 
-func test_seven_second_brace_releases_the_spikes_before_the_first_quake() -> void:
+func test_shortened_brace_releases_the_spikes_before_the_first_quake() -> void:
 	var got: Array = await _reach()
 	var e: E2e = got[0]
 	var bid: int = got[1]
@@ -112,7 +112,7 @@ func test_seven_second_brace_releases_the_spikes_before_the_first_quake() -> voi
 	assert_eq(first, "shock_lanes", "the first beat is the Stone Spikes warning")
 	assert_gte(brace_start, 0, "observed the phase-two brace")
 	assert_between(brace_start - stood, -1, 1, "the boss braces on standing")
-	assert_eq(release - brace_start, BRACE_TICKS, "exactly seven seconds before spikes move")
+	assert_eq(release - brace_start, BRACE_TICKS, "exactly 2.4 seconds before spikes move")
 	assert_eq(wrong_shield, 0, "the boss is protected only during the warning")
 	assert_eq(second, "quake", "the quake still follows the Stone Spikes")
 	assert_eq(overlaps, 0, "no two big beats at once")

@@ -47,3 +47,32 @@ func test_guardians_animate_each_named_attack_on_the_simulation_clock() -> void:
 			assert_gt(early.distance_to(avatar.weak_core.position), 0.01, atk.id)
 			for joint in skel.get_bone_count():
 				assert_true(skel.get_bone_global_pose(joint).is_finite())
+
+
+func test_graftheart_drives_forward_then_recoils_only_on_the_pin() -> void:
+	var w := BossLab.world()
+	w.bosses.arena = Rect2(-11, -11, 22, 22)
+	w.actors.set_pos(0, Vector2(6, 0))
+	var i := BossLab.ready_boss(w, &"graftheart")
+	var avatar := BossAvatars.of_kind(w.actors.kinds[i])
+	avatar.setup()
+	add_child_autofree(avatar)
+	avatar.set_process(false)
+	var reader := WorldReader.new(w)
+	w.bosses.phase[0] = 1
+	BossLab.start(w, i, &"seed_snare")
+	var seed := reader.regional_boss()
+	var pod: Vector2 = seed.spots[0]
+	w.actors.set_pos(0, pod * 1.15)
+	CombatLab.idle(w, seed.duration - seed.window_ticks)
+	w.actors.set_pos(0, Vector2(0, 6))
+	var samples := PackedFloat32Array()
+	for t in seed.window_ticks + 33:
+		avatar.sync(reader, i)
+		avatar.advance(1.0 / 60.0)
+		if t - seed.window_ticks in [0, 8, 32]:
+			samples.append(avatar.weak_core.position.x)
+		CombatLab.idle(w, 1)
+	assert_true(reader.boss_stunned(i))
+	assert_gt(samples[0] - samples[1], 0.18, "the caught lunge recoils")
+	assert_gt(samples[2] - samples[1], 0.12, "the blossom sags forward over the pin")

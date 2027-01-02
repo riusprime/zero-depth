@@ -1,0 +1,20 @@
+diff --git a/servers/audio/audio_server.cpp b/servers/audio/audio_server.cpp
+index a712274..2aeb631 100644
+--- a/servers/audio/audio_server.cpp
++++ b/servers/audio/audio_server.cpp
+@@ -1484,6 +1484,15 @@ void AudioServer::finish() {
+ 		AudioDriverManager::get_driver(i)->finish();
+ 	}
+ 
++#ifdef MACOS_ENABLED
++	// No mixer tick can complete a pending fade after the drivers stop.
++	// Retire any remaining streams while the server and buses still exist.
++	for (AudioStreamPlaybackListNode *playback : playback_list) {
++		_delete_stream_playback_list_node(playback);
++	}
++	playback_list.maybe_cleanup();
++#endif
++
+ 	for (int i = 0; i < buses.size(); i++) {
+ 		memdelete(buses[i]);
+ 	}

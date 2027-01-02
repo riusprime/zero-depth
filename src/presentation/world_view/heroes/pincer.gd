@@ -20,6 +20,7 @@ func _tailor() -> void:
 	_fit(0.103)
 	hood.position = Vector3(0, 0.936 - HIP_Y, 0)
 	_cowl()
+	Cut.finish_cloth(self)
 	_shawl()
 	for i in 2:
 		_arm_chain(i, 1.0 if i == 0 else -1.0)
@@ -308,7 +309,7 @@ func _build_cloak_rest() -> void:
 func _trimmed(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	var l := d.lerp(a, 0.037)
 	var r := c.lerp(b, 0.037)
-	fabric.panel(a, b, r, l, GREEN.darkened(0.08))
+	fabric.pleat(a, b, r, l, GREEN)
 	fabric.panel(l, r, c, d, HEM)
 
 
@@ -395,6 +396,6 @@ func _weave() -> void:
 				b * Vector3(0.97, 0.965, 0.98),
 				e,
 				f,
-				BONE.darkened(0.084)
+				BONE.darkened(0.19)
 			)
 	fabric.end(self, neck[4], fabric.vertex(4, 0.22, mantle[4]))

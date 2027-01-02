@@ -77,14 +77,20 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 	add_child_autofree(views)
 	views.elites.prepare(views.enemy_tint, ActorViews.role_glow_energy)
 	var retired: Array[Node3D] = []
-	for kind: int in EliteAvatar.HEIGHTS:
+	for kind: int in EliteAvatar.HEIGHTS.keys() + EliteAvatar.Poses.HEIGHTS.keys():
 		var prepared: EliteAvatar = views.elites._spares[kind]
 		var root := views._make_actor(kind, false, 0.8)
 		views.add_child(root)
 		views.elites.add_bar(root, "Elite")
 		var avatar: EliteAvatar = root.get_meta(&"enemy_avatar")
 		assert_same(avatar, prepared)
-		if avatar.has_model():
+		if avatar.posing != null:
+			assert_true(avatar.has_model())
+			assert_null(avatar.merged_rig)
+			assert_eq(avatar._hit_pieces.size(), 1)
+			avatar.apply_state({"state": WorldReader.STATE_ACTIVE, "age": 5})
+			assert_ne(avatar.posing.rig.clip, &"idle")
+		elif avatar.has_model():
 			assert_not_null(avatar.merged_rig)
 			assert_eq(avatar.merged_rig.get_meta(&"stats")["surfaces"], 1)
 			assert_eq(avatar._hit_pieces.size(), 1)
@@ -102,6 +108,9 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 		assert_same(avatar, fresh.get_meta(&"enemy_avatar"))
 		assert_false(avatar.dying())
 		assert_true(avatar._fresh)
+		if avatar.posing != null:
+			assert_eq(avatar.posing.rig.clip, &"idle")
+			assert_eq(avatar.posing.rig.at, 0.0)
 		assert_eq(avatar._hit, EnemyLooks.HIT_OFF)
 		assert_true(avatar.body.scale.is_equal_approx(Vector3.ONE))
 	# Retirement queues the old actor and the skeleton's old physics helpers.
@@ -293,6 +302,18 @@ func test_detached_elite_sigil_is_complete_before_the_first_arrival() -> void:
 	remove_child(ev)
 
 
+func test_elite_warnings_have_their_own_captions() -> void:
+	for name in ["brace", "stamp", "banner", "draw", "hook", "shoulder"]:
+		var path := "res://data/audio/cues/elite_%s.tres" % name
+		assert_true(ResourceLoader.exists(path), name)
+		if ResourceLoader.exists(path):
+			var cue := load(path) as AudioCueDefinition
+			assert_eq(cue.caption_key, StringName("CAPTION_ELITE_" + name.to_upper()))
+	assert_eq(AudioEvents.elite_cue(K.RAMPART, WorldReader.STATE_WINDUP, false), &"elite_stamp")
+	for kind in [K.IRON_DUELIST, K.STANDARD_BEARER]:
+		assert_eq(AudioEvents.elite_cue(kind, WorldReader.STATE_ACTIVE, false), &"elite_sweep")
+
+
 func test_the_elites_sounds() -> void:
 	assert_eq(AudioEvents.elite_cue(K.BREAKER, WorldReader.STATE_ACTIVE, true), &"elite_slam")
 	assert_eq(AudioEvents.elite_cue(K.RIFT_HUNTER, WorldReader.STATE_WINDUP, true), &"elite_rift")
@@ -357,3 +378,20 @@ func test_role_rows_follow_replacements_and_deaths_without_waiting_for_a_tick() 
 	assert_eq(r.elite_indices(), PackedInt32Array([3, 4]))
 	assert_eq(r.boss_indices(), PackedInt32Array([2]))
 	assert_eq(r.boss_index(), -1)
+
+
+func test_sustained_hits_cannot_keep_the_elite_bar_white() -> void:
+	var bar := EliteBar.new()
+	bar.setup("Breaker")
+	add_child_autofree(bar)
+	for i in 12:
+		bar.set_fraction(1.0 - 0.05 * (i + 1))
+		bar.advance_bar(0.05, false, Basis.IDENTITY)
+		if i == 1:
+			assert_eq(bar.chunk_fraction(), 1.0)
+	assert_lt(bar.chunk_fraction(), 0.65)
+	bar.advance_bar(0.201, false, Basis.IDENTITY)
+	assert_almost_eq(bar.chunk_fraction(), 0.4, 0.001)
+	bar.set_fraction(0.3)
+	bar.set_fraction(0.7)
+	assert_eq(bar.chunk_fraction(), 0.7)

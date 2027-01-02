@@ -1,0 +1,1622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Establish a shared baseline that separates resource costs and actual player wait so improvements on each platform can be verified.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Verification only. No production changes, speculative loading, unbounded campaigns, player profiles, installed artifact changes or cache clearing. Leave unavailable checks pending and keep historical evidence separate."
+  },
+  "title": "S00 · Trace player wait and frame delivery",
+  "objective": "Find which work delays a player and which memory peaks survive teardown. Establish the comparison every optimization will reuse.",
+  "current": "At bfa9ed943, S00-visible60 separates cover removal and visible keyboard response on Metal. Keep the 60 FPS control separate from the unlocked default, the 120 FPS diagnostic and the scripted history. Current Windows and full presentation checks are open.",
+  "evidence": "At 1af5bc147 on one M5 Pro, three prepared cold runs with TAA priming, fixed simulation and Dummy audio had medians of 19.136 s to title, 4.780 s from pick to Wispwood cover removal and 24.756 s from launch to removal. The earlier 27.500 s pick interval was one run. Two separate menu runs passed 320/320 injected focus checks. Repeat Play to hall still had a 53.78 ms frame. See the local metal-library-cold-timings.html. See graphify-out/RESOURCE_INVESTIGATION.md under Verification results and the S00 entries in docs/optimization/index.html. The 60 Hz simulation and the optional display cap have different owners.",
+  "expected": "A repeatable baseline for each rendering mode, with exposed waits, frame delivery, residency, gameplay and first-use references. No performance gain is assumed.",
+  "cause": "Retirement overlaps generation. Job totals, elapsed loads and displayed frames answer different questions.",
+  "path": "Enter the first portal → FLOOR_EXIT → held transit → Main._on_tick → CoverLoads.portal → Main._next_floor → retirement and _load_plan → queued view → HUD and hidden draws → reveal → completed arrival → movement presented.",
+  "strategy": "Use existing logs and probes to explain intervals. Judge waits using ordinary interactive launches. Reuse matching captures across plans.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P0 · High impact · Low risk. Targeted verification authorized. Keep all existing exclusions. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Inspect existing evidence before requesting any new measurements. Limit authorized captures to targeted routes and existing recorded rooms. Verify paths resolve outside personal saves.",
+  "exclusions": "No runtime edits, cache clearing, shader recording, speculative work or full campaign sweep.",
+  "dependencies": "No prerequisite. M01 and W01 can verify independently, in that order. Neither inherits a platform pass. Their matching controls must identify device, renderer, profile, cache and clock.",
+  "risks": "A quicker cover can hide a later stall. Shorter CPU work may leave the renderer waiting on retirement.",
+  "recovery": "Keep the last comparable baseline. Repeat only mismatched windows or leave attribution open when clocks cannot be aligned.",
+  "notes": "High impact reflects the decisions this comparison informs. Sample sizes below are proposed screening choices. Execution starts at bfa9ed943. Report incomplete gates separately from measurements. Only the coordinator writes verification documents and the tracker.",
+  "metadata": {
+    "baseline": "bfa9ed943 · v0.15.1 · feature/macos-native · main fbeb1081b · game sources unchanged since 4ab06365b",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+  },
+  "tasks": [
+    {
+      "kind": "verify",
+      "title": "Separate observed control from the loading timers",
+      "objective": "Establish repeatable timing and quality references before selecting work to move earlier.",
+      "current": "CoverLoads times view before waiting for _retiring. FloorAssembly may start dressing before the pool jobs. The queue times only its remaining wait. Current ordinary Mac launches bound the first response in a sampled window. The unmodified diagnostic and logged variants use a different first-look configuration.",
+      "evidence": "Even after busy() clears, SimDriver can hold arrival. A restored fight instead relies on finish_view disabling physics during hidden draws. The route adds 40 frames after cover removal before closing its trace. Windows runs it offscreen with Dummy audio. The Mac report excludes those frames from floor waits. Local build/macos/first-floor-traces.zip at 1af5bc147 contains three prepared cold runs. Median scripted launch to first uncover was 24.7562 s, and selection to uncover was 4.7799 s. The median of per-run update rates was 133.26 FPS across 3 × 1,197 samples. Windows run6 at 60 FPS recorded 16.414 s to first control on a new profile and a 7.075 s gate median. Neither measures current audio-on input to visible response. In S00-boss60 the saved state survived hidden draws. The first physics tick then moved while cover.amount still sampled 1.0. UNVEILING precedes full visibility. The recorder itself can span a multi-second wait in a non-TAA script.",
+      "expected": "Report by build, device, cache, route and action. Give ordered boundaries in ms, display intervals, peak and settled MiB, matched variability, observed quality and unresolved gaps.",
+      "cause": "A phase can include a join or omit overlapping work. A script update can precede presentation.",
+      "ownership": "Main commits carry and starts retirement. CoverLoads waits for every owner before stepping the queue. The original dressing handle joins before attach. SimDriver samples controls and synchronizes the view.",
+      "patterns": "The diagnostic route uses a blank in-memory profile, bypasses first-run graphics and adds 40 frames. Windows runs it offscreen with Dummy audio. Keep ZERO_DEPTH_RECORD_SHADERS and --boost-graphics off to avoid recorder priming. Preserve game priming. Inspect ordinary --perf-log=light rows including hitches. Distinguish an untouched Boost-profile first launch (uncapped, VSync off, TAA) from an in-memory --cap=60 route (VSync on, AA off). For fixed 60 or 120 trials clone private settings snapshots saved with that frame_cap and matched VSync, resolution and AA. Separate profile state from cache state. Confirm actual cap before and after Main. A launch flag alone cannot hold it.",
+      "approach": "Align process, input and presentation clocks on the same run using process start and a common visible transition. Separate simulation, view sync, render submission, GPU and presentation by frame. Bound uncertain endpoints by adjacent samples. Match time on the menu before Play. Split immediate Play from navigation while preparation runs. Mark pick, portal crossing, cover removal, arrival release and the first displayed displacement caused by held input separately.",
+      "changes": "No source edits. Trace gate entry, closed cover, detach, worker start and finish, node setup, final retirement, first queue step, dress join, attach, first sync, HUD, hidden draws, reveal and first presented response. Distinguish frame polling from work. For retirement R and preparation W from the same origin, saving s within W can expose at most max(R,W) − max(R,W−s) ms at that join. Never add nested or concurrent times. The checked-in route has no UNCOVERED log marker. Use direct observations or a separate disposable observer for that boundary. Keep diagnostic timings separate from externally observed movement.",
+      "constraints": "Use docs/macos/README.md to set GODOT to the project-local editor. Match the build except for the tested change, native library, content, settings, seed, hero, route, input, display, cap, power and thermal state. Separate fresh profiles, immediate returns, OS and driver cache state. Record unknowns. For prepared cold Metal runs, clone the same complete metal/ bundle into each private profile. Verify user://shader_cache and user://boot_warm.cfg are absent before launch and the distinct app identifier has an empty driver cache. Leave the system file cache intact. Separate missing recovery, repeat launches and unverified cache states.",
+      "edges": "A restart advances a fixed seed. Record both actual restart seeds. Split interrupted loads and refused saves from complete samples. When dressing runs serially, record that path. A normal Continue often returns to a room entrance. Require a live hostile in the saved state to qualify a resumed fight. Distinguish menu dwell and the skippable portal walk.",
+      "fallback": "If existing evidence covers the case, stop there. For missing spans use Metal System Trace or Windows Performance Recorder with frame and input observations. Leave unobservable joins unresolved and withhold dependent claims.",
+      "shared": "S00 is independent. M01 must control library eligibility, recovery and preparation. W01 requires the exported templates. Keep the per-platform baselines separate. The coordinator owns tracker edits and acceptance.",
+      "downstream": "After each change compare the combined checkout against its immediate parent and original baseline for affected windows. Repeat integrated gates after overlaps. Never add individual savings. For S22–S25 compare off, hints, layout, staging and combined, tracking useful, late and discarded bytes, canceled jobs and frames held.",
+      "regression": "Include a quiet room, real late crowd, first surge, first boss, choice and menu return. Retain the 60 Hz simulation and visible cover motion.",
+      "observations": "Separate active, visibly transitioning and fully covered frames. Report count, median, p95, p99, worst ms, 1% low FPS, misses against the actual frame budget and longest streak. Flag small tails. Use the same statistic over equal windows. Compute 1% lows as 1,000 divided by mean ms of the slowest 1% of presented frames. Report raw worst frames where the tail is too short. Start with the tracker references. Recheck mac-cold against d1six, d2six, d3six in that archive. Use game.log wall stamps from process or BEGIN through UNCOVERED and trace.json active_* frame[0] in ms. Include partial segment openings to reproduce this specific script. For each run use count divided by summed seconds, the reciprocal of the mean slowest ceil(1%) interval in seconds and nearest-rank percentiles. Take per-metric medians across runs. Keep worst individual intervals. Never time a fresh run against the altered script without matching window markers. Note the extra Mac pose worker, restored shaders and owner prebuild. Compare cover phase and amount at the physics tick, game-window samples and scanout separately. Identify the recorder contribution before assigning a long interval to a wait label. Document the settings-only nature of instrumented replays.",
+      "prohibited": "Never infer a displayed frame from frame_post_draw, use a player's profile or mix fixed-step checks with live timing.",
+      "sources": [
+        {
+          "file": "src/sim/world/boss_flow.gd",
+          "line": 329,
+          "anchor": "w.emit_event(SimEvent.Kind.FLOOR_EXIT, 0, 0, 0, p).amount = route",
+          "why": "Gate selection precedes transit."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 538,
+          "anchor": "loads.portal(get_tree(), ui, driver, _next_floor, func() -> bool: return driver != null)",
+          "why": "Outcome starts covered handoff."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 552,
+          "anchor": "MetaHooks.finish_floor(self)",
+          "why": "Commit before teardown."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 401,
+          "anchor": "await loads.build_plan(get_tree(), plan)",
+          "why": "Worker precedes main setup and view."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 631,
+          "anchor": "_stage_seed = _seeds.next()",
+          "why": "Restart changes the run."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 168,
+          "anchor": "while _retiring > 0:",
+          "why": "Retirement tail falls inside view."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 200,
+          "anchor": "driver.set_physics_process(false)",
+          "why": "Protect a resumed fight."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 93,
+          "anchor": "dress = _view.stage.start_dress(_reader)",
+          "why": "Dressing overlaps pool work on eligible CPUs."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 244,
+          "anchor": "if j[\"work\"] == Work.STARTED:",
+          "why": "Adopt the original task at the join."
+        },
+        {
+          "file": "src/app/sim_driver.gd",
+          "line": 103,
+          "anchor": "if hold.is_valid() and reader.arriving() and hold.call():",
+          "why": "Arrival can hold ticks."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 564,
+          "anchor": "if loads != null and loads.call(&\"busy\"):",
+          "why": "Loading label follows busy state."
+        },
+        {
+          "file": "scripts/perf/summarize_perf.py",
+          "line": 400,
+          "anchor": "base = [f for f in (play or frames) if f.ms \u003c HITCH_MS]",
+          "why": "Headline excludes long intervals."
+        },
+        {
+          "file": "scripts/checks/transition_frames.gd",
+          "line": 42,
+          "anchor": "root.add_child(Route.new())",
+          "why": "Editor harness starts the route."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 311,
+          "anchor": "await _frames(40)",
+          "why": "Extra frames bias the endpoint."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 104,
+          "anchor": "'--audio-driver', 'Dummy', '--max-fps', '144', '--quit-after', '36000'",
+          "why": "Windows probe uses silent audio."
+        },
+        {
+          "file": "tests/e2e/test_e2e_portal.gd",
+          "line": 134,
+          "anchor": "assert_ne(w2.player_pos(), start, \"control returns: the stick moves the hero\")",
+          "why": "Held stick must move the player after arrival."
+        },
+        {
+          "file": "tests/unit/presentation/test_view_build_queue.gd",
+          "line": 146,
+          "anchor": "assert_eq(attached, [23], \"attach exactly once with the completed walls\")",
+          "why": "Delayed dressing must attach once."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused runner syntax."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 33,
+          "anchor": "# The normal timing route has a blank in-memory profile, skipping first-run graphics.",
+          "why": "Diagnostic profile bypasses first-run graphics."
+        },
+        {
+          "file": "scripts/checks/transition_frames.gd",
+          "line": 10,
+          "anchor": "OS.get_environment(\"ZERO_DEPTH_RECORD_SHADERS\") == \"1\"",
+          "why": "Shader recording can prime a separate TAA draw."
+        },
+        {
+          "file": "src/app/perf_scene_census.gd",
+          "line": 274,
+          "anchor": "c[\"taa\"] = int(root.use_taa)",
+          "why": "Read actual viewport AA alongside profile settings."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 520,
+          "anchor": "var c := PerfSceneCensus.config_string(get_tree().root, _passes.passes_on)",
+          "why": "Full logs emit cfg only on changes."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 110,
+          "anchor": "+\t\tmetal_library_dir = OS::get_singleton()->get_user_data_dir().path_join(\"metal/libraries-v1\");",
+          "why": "Local patch can load cached libraries separately from the archive."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 64,
+          "anchor": "\"frame_cap\": \"off\",",
+          "why": "Uncapped default"
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 100,
+          "anchor": "\"anti_aliasing\": \"taa\",",
+          "why": "Fresh first look sets TAA"
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 180,
+          "anchor": "Engine.max_fps = 0 if String(v) == \"off\" else int(v)",
+          "why": "Applying the profile sets the actual cap"
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 31,
+          "anchor": "ProfileStore.use_shared(ProfileStore.new(\"\"))",
+          "why": "In-memory route bypasses first-run settings"
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 117,
+          "anchor": "'--', \"--seed=$Seed\", \"--floors=$Stages\", \"--hero=$Hero\", \"--trace=$trace\", \"--cap=$Cap\", '--breakdown'",
+          "why": "Child arguments omit full logging"
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Trace the extra Metal asset producer alongside kit work."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 14,
+          "anchor": "and OS.get_environment(\"ZD_METAL_CACHE\") != \"0\"",
+          "why": "Verify the effective game switch alongside the Metal driver."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 274,
+          "anchor": "MacMetal.restore_shaders()",
+          "why": "Prepared shader recovery precedes Main."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/PACING.md",
+          "line": 54,
+          "anchor": "| 0.15.0 | 60 | New | 16.414 | 7.075 | 8.141 | 46.796 | 24.39 | 34.38 | 12 |",
+          "why": "The older paired Windows load record ends at control."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/STRESS.md",
+          "line": 198,
+          "anchor": "## Windows Boost export",
+          "why": "Separate fixed combat replays from ordinary gameplay."
+        },
+        {
+          "file": "docs/boost/MEASUREMENTS.md",
+          "line": 26,
+          "anchor": "| All four, 34,725 intervals | 140.5 | 68.4 | 13.25 | 48.01 |",
+          "why": "Historical FPS is for the earlier engine and four fixed sessions only."
+        },
+        {
+          "file": "docs/process/PERF_LOG.md",
+          "line": 106,
+          "anchor": "| `frame_ms` | the time between two rows: one whole frame on the main thread |",
+          "why": "The native log records main-thread frame intervals."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 55,
+          "anchor": "if not DirAccess.dir_exists_absolute(BootSplash.MacMetal.SOURCE):",
+          "why": "Without the recovery directory, preparation stops before queuing floor programs."
+        },
+        {
+          "file": "docs/macos/metal-cache.md",
+          "line": 64,
+          "anchor": "For a cold check, keep the entire prepared `metal/` directory in a private profile",
+          "why": "Prepared cold starts retain the whole bundle in an otherwise cold profile."
+        },
+        {
+          "file": "src/sim/world/boss_flow.gd",
+          "line": 51,
+          "anchor": "const ARRIVE_TICKS := 48",
+          "why": "Normal gate arrival hold."
+        },
+        {
+          "file": "src/sim/world/boss_flow.gd",
+          "line": 56,
+          "anchor": "const ARRIVE_FIRST_TICKS := 240",
+          "why": "First arrival and restart hold."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 471,
+          "anchor": "d.hold = loads.cover.showing  # The arrival starts once the loading cover opened",
+          "why": "The cover gates arrivals."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 205,
+          "anchor": "driver.set_physics_process(enabled)",
+          "why": "Physics is restored before unveiling."
+        },
+        {
+          "file": "src/presentation/hud/loading_cover.gd",
+          "line": 102,
+          "anchor": "alpha = cover;",
+          "why": "Black-cover alpha."
+        },
+        {
+          "file": "src/presentation/hud/loading_cover.gd",
+          "line": 184,
+          "anchor": "_hold = HOLD_FRAMES",
+          "why": "A hold can survive the phase change."
+        },
+        {
+          "file": "src/presentation/hud/loading_cover.gd",
+          "line": 272,
+          "anchor": "if _hold > 0:",
+          "why": "The first process update consumes the hold."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 300,
+          "anchor": "_rec_us = Time.get_ticks_usec() - now",
+          "why": "Recorder elapsed microseconds."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 439,
+          "anchor": "vals.append(str(_rec_us))",
+          "why": "The next row reports the preceding callback."
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 98,
+          "anchor": "func after_tick(w: World, run: RunState, stage_seed: int) -> bool:",
+          "why": "Room-entry save boundary."
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 286,
+          "anchor": "static func payload_of(",
+          "why": "Controlled boss snapshot."
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 315,
+          "anchor": "wall_pieces[owner].append(node)",
+          "why": "Structural mesh belongs to a wall owner."
+        },
+        {
+          "file": "scripts/checks/late_build_replay.gd",
+          "line": 398,
+          "anchor": "failures.append(name + \" diverged on \" + key)",
+          "why": "Check combat equivalence across frame rates."
+        }
+      ],
+      "watch": [
+        "src/sim/world/boss_flow.gd",
+        "src/app/main.gd",
+        "src/app/cover_loads.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "src/app/sim_driver.gd",
+        "src/app/perf_recorder.gd",
+        "scripts/perf/summarize_perf.py",
+        "scripts/checks/transition_frames.gd",
+        "scripts/checks/transition_route.gd",
+        "scripts/checks/measure_transitions.ps1",
+        "tests/e2e/test_e2e_portal.gd",
+        "tests/unit/presentation/test_view_build_queue.gd",
+        "scripts/ci/gut_shard.sh",
+        "project.godot",
+        "src/app/run_seeds.gd",
+        "src/app/boot_splash.gd",
+        "src/app/perf_scene_census.gd",
+        "docs/macos/godot-metal-cache.patch",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "src/application/game_settings.gd",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/mac_metal.gd",
+        "docs/roadmap/v0.15.0/PACING.md",
+        "docs/roadmap/v0.15.0/STRESS.md",
+        "docs/boost/MEASUREMENTS.md",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "docs/macos/metal-cache.md",
+        "src/presentation/hud/loading_cover.gd",
+        "src/application/run_saver.gd",
+        "src/presentation/world_view/stage_kit.gd",
+        "scripts/checks/late_build_replay.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "The focused controls demonstrate the difference between finished work, arrival and movement.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "Each diagnostic identifies its platform settings and distinguishes total load from the exposed join.",
+          "refs": [
+            "R1",
+            "C1",
+            "C2",
+            "C4"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3",
+            "C4"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_portal.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+          "expect": "Prepared debug editor exits zero. Both files and 20 current tests pass without skips or errors.",
+          "false_pass": "Only a ready worker runs.",
+          "control": "Confirm delayed and ready joins, exactly one attachment, held position then movement. Recompute one raw Mac run and a Windows release table row where available. Never infer displayed FPS from a fixed clock, intent, or update cadence.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual In disposable profiles run \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --cap=60 --breakdown --trace=\"$HOME/route.json\" on Mac. On Windows run pwsh -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Floors 3 -Cap 60 then repeat with -Safe. Stop after eight minutes per launch.",
+          "expect": "Exit zero, TRACE DONE, nonempty first, gate_2 and gate_3 traces, no errors. Check M01 settings and W01 release and thread identity against launch records.",
+          "false_pass": "Treating the whole view as avoidable.",
+          "control": "Cross-check free slices and first queue job. With R=90, W=70 and s=20 ms, exposed saving is zero. In separate full --perf-log passes compare nonempty cfg rows for actual viewport, scaler, TAA, VSync, refresh, cap and adapter against ordinary launches. Exclude mismatched or unverified graphics from paired timings. The measure_transitions.ps1 wrapper has no full-log option. For Windows cfg replay its disposable child invocation in the same mode with new private paths and --perf-log after --. Keep the exact autoload, trace and other arguments. Never time the instrumented copy as ordinary play. Audit rec_us against frame_ms and a recorder-off run. Treat a stall inside the recorder as diagnostic until reproduced without the recorder.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S00 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S00 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for processFirst, firstMove, gateMove, restartMove, fps, low and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "id": "T001",
+      "phase": 1,
+      "priority": "P0",
+      "status": "[blocked]",
+      "record": [
+        {
+          "changes": "Begin targeted verification on feature/macos-native at bfa9ed943. S00 has no prerequisite. M01 and W01 remain independent and will follow in order. The assigned agent audits recorded Mac and Windows references read-only. The coordinator owns all live runs and tracker changes.",
+          "results": [
+            "Export, eligibility, source anchors and preview reviewed. No accepted evidence to invalidate."
+          ],
+          "issues": "Independent quality and performance gates remain open.",
+          "next": "Reconcile independent evidence analysis with available local checks and record only measured trials.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2026-12-31T22:31:29.885785+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Read-only review of the Mac archive, Windows release reports and original tracker at bfa9ed943. No game changes.",
+          "results": [
+            "All 102 mac-cold readings reproduce from three raw traces. Median launch 24.7562 s, pick 4.7799 s, gates 14.1201 s. Windows 0.15.0 published 60 new first 16.414 s, gate 7.075 s, restart 8.141 s.",
+            "d1six active_1[200] reached 20.966 ms. The 16 load intervals above 33.333 ms were phase 2. First RESULT trailed UNCOVERED by 259.9–333.4 ms.",
+            "793 historical values reconciled across 30 references. Graph JSON and HTML match at 2,493 nodes and 11,003 edges. Community counts in the text report omit 295 nodes."
+          ],
+          "issues": "Menu/input p95 uses sorted[floor(.95*n)]. Preserve historical values. No Windows run6 tapes here or current Safe measurements. The scripted route cannot qualify displayed movement.",
+          "next": "Coordinator to verify current live observations, reconcile graph summaries and retain open checks.",
+          "metrics": {},
+          "actor": "executor",
+          "at": "2026-12-31T22:40:33.152204+00:00",
+          "to": "[verify]",
+          "from": "[wip]",
+          "snapshot": {
+            "contract": "801da82383722748b5a128ad880342fdfe79149f12ada51d26cd320a5bdea9f8",
+            "files": {
+              "src/sim/world/boss_flow.gd": "3e3f9a933b1ba5f5296c81bbce562e4f70acd72c11a77841be50aa7af53e4a65",
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/floor_assembly.gd": "609b07078c83168d8ce3ec70fa37394317a4e66b59414df98bc4ed6ad1d26c8b",
+              "src/presentation/world_view/view_build_queue.gd": "37ca829a95bcccba28066f658743926c8ed269570023def4c196a307e2d675fc",
+              "src/app/sim_driver.gd": "1c6aad01d646fb4584c9b0e5683926b37813b5e2075463b19ff54ebac09447e7",
+              "src/app/perf_recorder.gd": "b866f01c8017cf92bb54a2be5f4bc8eec2985f87ba312307d3187c63874f5f2d",
+              "scripts/perf/summarize_perf.py": "dffe0c3d74117964a1e5a55ce2c6ddd4d74e8574ddea31ef4fc8ba4a3c08fe20",
+              "scripts/checks/transition_frames.gd": "0bf6a0952576d94637bbc7962f89d9f5c655d199b9304a904d6fc7537a2102a8",
+              "scripts/checks/transition_route.gd": "72348dda278b6f4276bbe22fe3122e1e5676f76c8a2c0c4fd535386b43a3a238",
+              "scripts/checks/measure_transitions.ps1": "ce04e17811454658e688fb1586e1e6040dc97a307c2133f8679b4c044f0e76e3",
+              "tests/e2e/test_e2e_portal.gd": "4fe5f2d11be7e749069db6cc6997c6d40cda034443bc1504a9f9b12b315d9b90",
+              "tests/unit/presentation/test_view_build_queue.gd": "f565fe8f457d6ba6d2eab01064b2e7fa08245d1ffda9719b33783261ff76161b",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "src/app/run_seeds.gd": "5176e181d36c122165d629f3ab226d42397225228b3268114425a562136aa59b",
+              "src/app/boot_splash.gd": "469af02cc47edbdb3d3e8f8794bd626b2458886d7035f6444f1b20dc7c9e679e",
+              "src/app/perf_scene_census.gd": "e3623a5a7317126ece59efbcffa9c48519c87caa96929c3f1ced0e9ad2dcbb1d",
+              "docs/macos/godot-metal-cache.patch": "547a4864b7d71d9e40b55a6f1092fa6d7a61df0ccd4e6ece6df49f9440167964",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "src/application/game_settings.gd": "b7559ce11409b7f3c81bf84d61838a9035282b6177b17237438ff7f419541e80",
+              "src/app/boot_warm.gd": "bcd96288d6d5973a5e2cf161f6b343cad3919ec701654e215a6ab1fc3fb12734",
+              "src/app/mac_floor_warm.gd": "15116dcbc0e2ecabebf03b9f3151a416f6ac27da07084200b7fe503995beeddf",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/mac_metal.gd": "e223d1aa539ea4170ea84c74a587d971b6614c157e07d0eb445f03384462ac8b",
+              "docs/roadmap/v0.15.0/PACING.md": "c3ed6e2f193be873a70f08825c7f78b8df48b595900fe011cf99870726a1423c",
+              "docs/roadmap/v0.15.0/STRESS.md": "0f682792a5e94d1bb0880f6d2d53ec2f394ba7239b6003dd2138300847381e25",
+              "docs/boost/MEASUREMENTS.md": "ca6eacee4fb019dbc61afec1454e3ce7f15c0e5b04d06d5a35961b6bbb9b0962",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "docs/macos/metal-cache.md": "0d09b5459e93e905b38ab89c0e26bd35ee2d45238706af212e688b7c1ebe44b2"
+            }
+          }
+        },
+        {
+          "changes": "Prior evidence expired",
+          "results": [
+            "Assignment revised",
+            "Task or shared requirements changed",
+            "Inputs changed: src/presentation/hud/loading_cover.gd, src/application/run_saver.gd, src/presentation/world_view/stage_kit.gd, scripts/checks/late_build_replay.gd"
+          ],
+          "issues": "Acceptance pending",
+          "next": "Check candidate and repeat verification",
+          "metrics": {},
+          "actor": "system",
+          "at": "2026-12-31T23:01:39.991335+00:00",
+          "to": "[verify]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "29bd0bd3b9915147aa13a9a445de10752b0fd039cd511d7e6b6c1bcb0da5c51e",
+            "files": {
+              "src/sim/world/boss_flow.gd": "3e3f9a933b1ba5f5296c81bbce562e4f70acd72c11a77841be50aa7af53e4a65",
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/floor_assembly.gd": "609b07078c83168d8ce3ec70fa37394317a4e66b59414df98bc4ed6ad1d26c8b",
+              "src/presentation/world_view/view_build_queue.gd": "37ca829a95bcccba28066f658743926c8ed269570023def4c196a307e2d675fc",
+              "src/app/sim_driver.gd": "1c6aad01d646fb4584c9b0e5683926b37813b5e2075463b19ff54ebac09447e7",
+              "src/app/perf_recorder.gd": "b866f01c8017cf92bb54a2be5f4bc8eec2985f87ba312307d3187c63874f5f2d",
+              "scripts/perf/summarize_perf.py": "dffe0c3d74117964a1e5a55ce2c6ddd4d74e8574ddea31ef4fc8ba4a3c08fe20",
+              "scripts/checks/transition_frames.gd": "0bf6a0952576d94637bbc7962f89d9f5c655d199b9304a904d6fc7537a2102a8",
+              "scripts/checks/transition_route.gd": "72348dda278b6f4276bbe22fe3122e1e5676f76c8a2c0c4fd535386b43a3a238",
+              "scripts/checks/measure_transitions.ps1": "ce04e17811454658e688fb1586e1e6040dc97a307c2133f8679b4c044f0e76e3",
+              "tests/e2e/test_e2e_portal.gd": "4fe5f2d11be7e749069db6cc6997c6d40cda034443bc1504a9f9b12b315d9b90",
+              "tests/unit/presentation/test_view_build_queue.gd": "f565fe8f457d6ba6d2eab01064b2e7fa08245d1ffda9719b33783261ff76161b",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "src/app/run_seeds.gd": "5176e181d36c122165d629f3ab226d42397225228b3268114425a562136aa59b",
+              "src/app/boot_splash.gd": "469af02cc47edbdb3d3e8f8794bd626b2458886d7035f6444f1b20dc7c9e679e",
+              "src/app/perf_scene_census.gd": "e3623a5a7317126ece59efbcffa9c48519c87caa96929c3f1ced0e9ad2dcbb1d",
+              "docs/macos/godot-metal-cache.patch": "547a4864b7d71d9e40b55a6f1092fa6d7a61df0ccd4e6ece6df49f9440167964",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "src/application/game_settings.gd": "b7559ce11409b7f3c81bf84d61838a9035282b6177b17237438ff7f419541e80",
+              "src/app/boot_warm.gd": "bcd96288d6d5973a5e2cf161f6b343cad3919ec701654e215a6ab1fc3fb12734",
+              "src/app/mac_floor_warm.gd": "15116dcbc0e2ecabebf03b9f3151a416f6ac27da07084200b7fe503995beeddf",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/mac_metal.gd": "e223d1aa539ea4170ea84c74a587d971b6614c157e07d0eb445f03384462ac8b",
+              "docs/roadmap/v0.15.0/PACING.md": "c3ed6e2f193be873a70f08825c7f78b8df48b595900fe011cf99870726a1423c",
+              "docs/roadmap/v0.15.0/STRESS.md": "0f682792a5e94d1bb0880f6d2d53ec2f394ba7239b6003dd2138300847381e25",
+              "docs/boost/MEASUREMENTS.md": "ca6eacee4fb019dbc61afec1454e3ce7f15c0e5b04d06d5a35961b6bbb9b0962",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "docs/macos/metal-cache.md": "0d09b5459e93e905b38ab89c0e26bd35ee2d45238706af212e688b7c1ebe44b2",
+              "src/presentation/hud/loading_cover.gd": "4779737b75343d533fbf8835dc72c12549687f3300d0ba3d8b365c32510e115a",
+              "src/application/run_saver.gd": "cb198df89bd2cbd607dfd87197d531714f8b327dcc5c8c5680026e1e733da917",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "scripts/checks/late_build_replay.gd": "b543725d55b874234f3e91a11bbe824d06f5cc4ba2929d6954ff317eef2f2c3d"
+            }
+          }
+        },
+        {
+          "changes": "Prior evidence expired",
+          "results": [
+            "Assignment revised",
+            "Task or shared requirements changed"
+          ],
+          "issues": "Acceptance pending",
+          "next": "Check candidate and repeat verification",
+          "metrics": {},
+          "actor": "system",
+          "at": "2026-12-31T23:01:55.022918+00:00",
+          "to": "[verify]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "037169a1daf19b31bfb1c979dbbb3945348e6d34e19679bd7c81b0eefc5e2860",
+            "files": {
+              "src/sim/world/boss_flow.gd": "3e3f9a933b1ba5f5296c81bbce562e4f70acd72c11a77841be50aa7af53e4a65",
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/floor_assembly.gd": "609b07078c83168d8ce3ec70fa37394317a4e66b59414df98bc4ed6ad1d26c8b",
+              "src/presentation/world_view/view_build_queue.gd": "37ca829a95bcccba28066f658743926c8ed269570023def4c196a307e2d675fc",
+              "src/app/sim_driver.gd": "1c6aad01d646fb4584c9b0e5683926b37813b5e2075463b19ff54ebac09447e7",
+              "src/app/perf_recorder.gd": "b866f01c8017cf92bb54a2be5f4bc8eec2985f87ba312307d3187c63874f5f2d",
+              "scripts/perf/summarize_perf.py": "dffe0c3d74117964a1e5a55ce2c6ddd4d74e8574ddea31ef4fc8ba4a3c08fe20",
+              "scripts/checks/transition_frames.gd": "0bf6a0952576d94637bbc7962f89d9f5c655d199b9304a904d6fc7537a2102a8",
+              "scripts/checks/transition_route.gd": "72348dda278b6f4276bbe22fe3122e1e5676f76c8a2c0c4fd535386b43a3a238",
+              "scripts/checks/measure_transitions.ps1": "ce04e17811454658e688fb1586e1e6040dc97a307c2133f8679b4c044f0e76e3",
+              "tests/e2e/test_e2e_portal.gd": "4fe5f2d11be7e749069db6cc6997c6d40cda034443bc1504a9f9b12b315d9b90",
+              "tests/unit/presentation/test_view_build_queue.gd": "f565fe8f457d6ba6d2eab01064b2e7fa08245d1ffda9719b33783261ff76161b",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "src/app/run_seeds.gd": "5176e181d36c122165d629f3ab226d42397225228b3268114425a562136aa59b",
+              "src/app/boot_splash.gd": "469af02cc47edbdb3d3e8f8794bd626b2458886d7035f6444f1b20dc7c9e679e",
+              "src/app/perf_scene_census.gd": "e3623a5a7317126ece59efbcffa9c48519c87caa96929c3f1ced0e9ad2dcbb1d",
+              "docs/macos/godot-metal-cache.patch": "547a4864b7d71d9e40b55a6f1092fa6d7a61df0ccd4e6ece6df49f9440167964",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "src/application/game_settings.gd": "b7559ce11409b7f3c81bf84d61838a9035282b6177b17237438ff7f419541e80",
+              "src/app/boot_warm.gd": "bcd96288d6d5973a5e2cf161f6b343cad3919ec701654e215a6ab1fc3fb12734",
+              "src/app/mac_floor_warm.gd": "15116dcbc0e2ecabebf03b9f3151a416f6ac27da07084200b7fe503995beeddf",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/mac_metal.gd": "e223d1aa539ea4170ea84c74a587d971b6614c157e07d0eb445f03384462ac8b",
+              "docs/roadmap/v0.15.0/PACING.md": "c3ed6e2f193be873a70f08825c7f78b8df48b595900fe011cf99870726a1423c",
+              "docs/roadmap/v0.15.0/STRESS.md": "0f682792a5e94d1bb0880f6d2d53ec2f394ba7239b6003dd2138300847381e25",
+              "docs/boost/MEASUREMENTS.md": "ca6eacee4fb019dbc61afec1454e3ce7f15c0e5b04d06d5a35961b6bbb9b0962",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "docs/macos/metal-cache.md": "0d09b5459e93e905b38ab89c0e26bd35ee2d45238706af212e688b7c1ebe44b2",
+              "src/presentation/hud/loading_cover.gd": "4779737b75343d533fbf8835dc72c12549687f3300d0ba3d8b365c32510e115a",
+              "src/application/run_saver.gd": "cb198df89bd2cbd607dfd87197d531714f8b327dcc5c8c5680026e1e733da917",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "scripts/checks/late_build_replay.gd": "b543725d55b874234f3e91a11bbe824d06f5cc4ba2929d6954ff317eef2f2c3d"
+            }
+          }
+        },
+        {
+          "changes": "Established fourteen Metal controls and diagnostics at bfa9ed943, updated comparison links and reconciled graph totals. Verification only. No candidate optimization, recorded shader, changed save, runtime or global cache setting.",
+          "results": [
+            "S00-visible60, three prepared 1280×720 TAA runs with sound. Median reveal by 30.5890 s, clear rightward motion by 34.6512 s, 10.123708 s after selection. Default fullscreen starts uncapped. No matched change.",
+            "Normal movement held through the first and both restart arrivals for 240 ticks and through two gates for 48 ticks. S00-walls60 and S00-motion60 had ten visible contacts and both restart seeds. Motion menu RSS 6,554 MiB. Master bus active in 4,011 samples.",
+            "S00-boss60 at tick 370 matched on restore. Tick 371 moved on held input only. Opacity was 1 at physics and 0.963 before draw. Warning progressed during fade. See build/macos/verification/S00/fight, fight-neutral, fight-draw and fight-live.",
+            "55 GUT cases passed, 6,075 assertions. 18 fixed cases matched combat checkpoints. Full and light logging spent 7.479 and 5.632 s in callbacks in separate covered diagnostics. Unlogged first maximum 258.758 ms. No attribution of that recorder wait to player loading.",
+            "Reconciled 793 historical values in 30 references. Tracker check, all 14 controls, source validation, graph JSON and offline map checked. Graph totals corrected in text. See graphify-out/RESOURCE_INVESTIGATION.md under Verification results."
+          ],
+          "issues": "Current six-patch Windows Boost and Play Safe evidence and original recorded late rooms are unavailable locally. Window capture stopped with macOS error −3801 on the separate warm boss launch. Physical display, audible cues, long-term retention, exact worker joins and resumed threat readability remain unqualified.",
+          "next": "The platform verifier needs matching Windows hardware and exports, plus recorded rooms. The coordinator must verify physical movement and sound, especially the first warning on Continue, before acceptance. Proceed only to the independently authorized M01 and W01 checks.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2026-12-31T23:06:29.194236+00:00",
+          "to": "[blocked]",
+          "from": "[verify]"
+        }
+      ],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+      "refs": [
+        "R1",
+        "C1",
+        "C2",
+        "C4"
+      ]
+    },
+    {
+      "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C4"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Mac Metal, Windows Boost and Safe separately, time ordinary visible audio-on launches with -- --seed=12151695 and the gun hero. Use a held direction into open space and end at first presented movement. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Keep unmodified first-run defaults as their own block. Use matched private settings copies for at least three repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+      "expect": "Preselect one exposed wait or resource endpoint per trial. Within each device, mode, route and cache condition, use the larger of measurement resolution and the control range as a screening margin. Report raw paired deltas. Require a median gain above that margin with favorable direction in both orders. Reject repeatable losses beyond noise, any shifted stall or any quality loss. Unstable results stay pending.",
+      "false_pass": "The cover clears sooner while the first movement stalls. Scripted focus changes and arrival animation can both succeed before a held direction moves the hero.",
+      "control": "Use external timing without game recorders as control. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate. After each accepted change rerun affected combined paths against both its immediate predecessor and the original control. A single-platform gain does not qualify another target. For each entry, report the interval from cover removal to visible input response alongside total wait. Inspect the worst Play-to-hall and first combat frames separately from menu navigation.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+      "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+      "false_pass": "Matching state hashes conceal missing walls.",
+      "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload. On a staged boss Continue compare the saved tick and state at loads.finished. Observe the first simulation input, cover amount at physics and draw, and the warning in the rendered scene. A phase change alone cannot qualify visibility.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S00 trial use python3 docs/optimization/measure.py template S00 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T19:52:02.946725+00:00",
+      "reason": "Exclude mismatched graphics using actual cfg values. The in-memory route bypasses first-run settings, and the local Metal patch adds an independent library directory.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately, time visible audio-on launches with -- --seed=12151695 and the gun hero. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Start with three matched baseline repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+              "expect": "Record variability and compare target gains against the baseline range. Reject repeatable regressions or shifted first-use stalls. Leave ambiguous wins unproven.",
+              "false_pass": "Faster script frames hide paging or delayed presentation.",
+              "control": "Repeat without recorders. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+              "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+              "false_pass": "Matching state hashes conceal missing walls.",
+              "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The focused controls demonstrate the difference between finished work, arrival and movement.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Each diagnostic identifies its platform settings and distinguishes total load from the exposed join.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_portal.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Prepared debug editor exits zero. Both files and 20 current tests pass without skips or errors.",
+              "false_pass": "Only a ready worker runs.",
+              "control": "Confirm delayed and ready joins, exactly one attachment, held position then movement.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In disposable profiles run \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --cap=60 --breakdown --trace=\"$HOME/route.json\" on Mac. On Windows run pwsh -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Floors 3 -Cap 60 then repeat with -Safe. Stop after eight minutes per launch.",
+              "expect": "Exit zero, TRACE DONE, nonempty first, gate_2 and gate_3 traces, no errors. Check M01 settings and W01 release and thread identity against launch records.",
+              "false_pass": "Treating the whole view as avoidable.",
+              "control": "Cross-check free slices and first queue job. With R=90, W=70 and s=20 ms, exposed saving is zero.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:14:49.557907+00:00",
+      "reason": "Specify the common screening rule and integrated recheck so independent measurements are comparable.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately, time ordinary visible audio-on launches with -- --seed=12151695 and the gun hero. Use a held direction into open space and end at first presented movement. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Start with three matched baseline repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+              "expect": "Record each run, baseline spread and target gains. Confirm improvements beyond matched noise in both trial orders. Reject repeatable regressions or shifted first-use stalls. Leave ambiguous wins unproven.",
+              "false_pass": "Faster script frames hide paging or delayed presentation.",
+              "control": "Use external timing without game recorders as control. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+              "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+              "false_pass": "Matching state hashes conceal missing walls.",
+              "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:37:00.941214+00:00",
+      "reason": "Use effective display states instead of a launch-only cap. Match controlled snapshots separately from a true first launch.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately, time ordinary visible audio-on launches with -- --seed=12151695 and the gun hero. Use a held direction into open space and end at first presented movement. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Start with three matched baseline repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+              "expect": "Preselect one exposed wait or resource endpoint per trial. Within each device, mode, route and cache condition, use the larger of measurement resolution and the control range as a screening margin. Report raw paired deltas. Require a median gain above that margin with favorable direction in both orders. Reject repeatable losses beyond noise, any shifted stall or any quality loss. Unstable results stay pending.",
+              "false_pass": "Faster script frames hide paging or delayed presentation.",
+              "control": "Use external timing without game recorders as control. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate. After each accepted change rerun affected combined paths against both its immediate predecessor and the original control. A single-platform gain does not qualify another target.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+              "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+              "false_pass": "Matching state hashes conceal missing walls.",
+              "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The focused controls demonstrate the difference between finished work, arrival and movement.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Each diagnostic identifies its platform settings and distinguishes total load from the exposed join.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_portal.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Prepared debug editor exits zero. Both files and 20 current tests pass without skips or errors.",
+              "false_pass": "Only a ready worker runs.",
+              "control": "Confirm delayed and ready joins, exactly one attachment, held position then movement.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In disposable profiles run \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --cap=60 --breakdown --trace=\"$HOME/route.json\" on Mac. On Windows run pwsh -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Floors 3 -Cap 60 then repeat with -Safe. Stop after eight minutes per launch.",
+              "expect": "Exit zero, TRACE DONE, nonempty first, gate_2 and gate_3 traces, no errors. Check M01 settings and W01 release and thread identity against launch records.",
+              "false_pass": "Treating the whole view as avoidable.",
+              "control": "Cross-check free slices and first queue job. With R=90, W=70 and s=20 ms, exposed saving is zero. In separate full --perf-log passes compare nonempty cfg rows for actual viewport, scaler, TAA, VSync, refresh, cap and adapter against ordinary launches. Exclude mismatched or unverified graphics from paired timings.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:37:39.285897+00:00",
+      "reason": "Anchor the exact first-run TAA setting.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The focused controls demonstrate the difference between finished work, arrival and movement.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Each diagnostic identifies its platform settings and distinguishes total load from the exposed join.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_portal.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Prepared debug editor exits zero. Both files and 20 current tests pass without skips or errors.",
+              "false_pass": "Only a ready worker runs.",
+              "control": "Confirm delayed and ready joins, exactly one attachment, held position then movement.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In disposable profiles run \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --cap=60 --breakdown --trace=\"$HOME/route.json\" on Mac. On Windows run pwsh -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Floors 3 -Cap 60 then repeat with -Safe. Stop after eight minutes per launch.",
+              "expect": "Exit zero, TRACE DONE, nonempty first, gate_2 and gate_3 traces, no errors. Check M01 settings and W01 release and thread identity against launch records.",
+              "false_pass": "Treating the whole view as avoidable.",
+              "control": "Cross-check free slices and first queue job. With R=90, W=70 and s=20 ms, exposed saving is zero. In separate full --perf-log passes compare nonempty cfg rows for actual viewport, scaler, TAA, VSync, refresh, cap and adapter against ordinary launches. Exclude mismatched or unverified graphics from paired timings. measure_transitions.ps1 has no full-log option. For Windows cfg replay its disposable child invocation in the same mode with new private paths and --perf-log after --. Keep the exact autoload, trace and other arguments. Never time the instrumented copy as ordinary play.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:16.599481+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan a shared baseline that separates resource costs and actual player wait so improvements on each platform can be verified.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately, time ordinary visible audio-on launches with -- --seed=12151695 and the gun hero. Use a held direction into open space and end at first presented movement. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Keep unmodified first-run defaults as their own block. Use matched private settings copies for at least three repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+              "expect": "Preselect one exposed wait or resource endpoint per trial. Within each device, mode, route and cache condition, use the larger of measurement resolution and the control range as a screening margin. Report raw paired deltas. Require a median gain above that margin with favorable direction in both orders. Reject repeatable losses beyond noise, any shifted stall or any quality loss. Unstable results stay pending.",
+              "false_pass": "Faster script frames hide paging or delayed presentation.",
+              "control": "Use external timing without game recorders as control. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate. After each accepted change rerun affected combined paths against both its immediate predecessor and the original control. A single-platform gain does not qualify another target.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+              "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+              "false_pass": "Matching state hashes conceal missing walls.",
+              "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The focused controls demonstrate the difference between finished work, arrival and movement.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Each diagnostic identifies its platform settings and distinguishes total load from the exposed join.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_portal.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Prepared debug editor exits zero. Both files and 20 current tests pass without skips or errors.",
+              "false_pass": "Only a ready worker runs.",
+              "control": "Confirm delayed and ready joins, exactly one attachment, held position then movement.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In disposable profiles run \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --cap=60 --breakdown --trace=\"$HOME/route.json\" on Mac. On Windows run pwsh -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Floors 3 -Cap 60 then repeat with -Safe. Stop after eight minutes per launch.",
+              "expect": "Exit zero, TRACE DONE, nonempty first, gate_2 and gate_3 traces, no errors. Check M01 settings and W01 release and thread identity against launch records.",
+              "false_pass": "Treating the whole view as avoidable.",
+              "control": "Cross-check free slices and first queue job. With R=90, W=70 and s=20 ms, exposed saving is zero. In separate full --perf-log passes compare nonempty cfg rows for actual viewport, scaler, TAA, VSync, refresh, cap and adapter against ordinary launches. Exclude mismatched or unverified graphics from paired timings. The measure_transitions.ps1 wrapper has no full-log option. For Windows cfg replay its disposable child invocation in the same mode with new private paths and --perf-log after --. Keep the exact autoload, trace and other arguments. Never time the instrumented copy as ordinary play.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:47.434484+00:00",
+      "reason": "At 4ab06365b, S00 retains performance, quality and baseline checks. Entry timings stop at cover removal. Verify first visible response separately and match prepared files.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately, time ordinary visible audio-on launches with -- --seed=12151695 and the gun hero. Use a held direction into open space and end at first presented movement. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Keep unmodified first-run defaults as their own block. Use matched private settings copies for at least three repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+              "expect": "Preselect one exposed wait or resource endpoint per trial. Within each device, mode, route and cache condition, use the larger of measurement resolution and the control range as a screening margin. Report raw paired deltas. Require a median gain above that margin with favorable direction in both orders. Reject repeatable losses beyond noise, any shifted stall or any quality loss. Unstable results stay pending.",
+              "false_pass": "Faster script frames hide paging or delayed presentation.",
+              "control": "Use external timing without game recorders as control. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate. After each accepted change rerun affected combined paths against both its immediate predecessor and the original control. A single-platform gain does not qualify another target.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+              "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+              "false_pass": "Matching state hashes conceal missing walls.",
+              "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S00 trial use python3 docs/optimization/measure.py template S00 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:31:29.848618+00:00",
+      "reason": "User authorized sequential S00, M01 and W01 verification, private targeted measurements, documentation and local commits only. Preserve existing checks and separate unavailable hardware from historical evidence.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan a shared baseline that separates resource costs and actual player wait so improvements on each platform can be verified.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately, time ordinary visible audio-on launches with -- --seed=12151695 and the gun hero. Use a held direction into open space and end at first presented movement. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Keep unmodified first-run defaults as their own block. Use matched private settings copies for at least three repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+              "expect": "Preselect one exposed wait or resource endpoint per trial. Within each device, mode, route and cache condition, use the larger of measurement resolution and the control range as a screening margin. Report raw paired deltas. Require a median gain above that margin with favorable direction in both orders. Reject repeatable losses beyond noise, any shifted stall or any quality loss. Unstable results stay pending.",
+              "false_pass": "The cover clears sooner while the first movement stalls. Scripted focus changes and arrival animation can both succeed before a held direction moves the hero.",
+              "control": "Use external timing without game recorders as control. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate. After each accepted change rerun affected combined paths against both its immediate predecessor and the original control. A single-platform gain does not qualify another target. For each entry, report the interval from cover removal to visible input response alongside total wait. Inspect the worst Play-to-hall and first combat frames separately from menu navigation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+              "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+              "false_pass": "Matching state hashes conceal missing walls.",
+              "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S00 trial use python3 docs/optimization/measure.py template S00 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The focused controls demonstrate the difference between finished work, arrival and movement.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Each diagnostic identifies its platform settings and distinguishes total load from the exposed join.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_portal.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Prepared debug editor exits zero. Both files and 20 current tests pass without skips or errors.",
+              "false_pass": "Only a ready worker runs.",
+              "control": "Confirm delayed and ready joins, exactly one attachment, held position then movement. Recompute one raw Mac run and a Windows release table row where available. Never infer displayed FPS from a fixed clock, intent, or update cadence.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In disposable profiles run \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --cap=60 --breakdown --trace=\"$HOME/route.json\" on Mac. On Windows run pwsh -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Floors 3 -Cap 60 then repeat with -Safe. Stop after eight minutes per launch.",
+              "expect": "Exit zero, TRACE DONE, nonempty first, gate_2 and gate_3 traces, no errors. Check M01 settings and W01 release and thread identity against launch records.",
+              "false_pass": "Treating the whole view as avoidable.",
+              "control": "Cross-check free slices and first queue job. With R=90, W=70 and s=20 ms, exposed saving is zero. In separate full --perf-log passes compare nonempty cfg rows for actual viewport, scaler, TAA, VSync, refresh, cap and adapter against ordinary launches. Exclude mismatched or unverified graphics from paired timings. The measure_transitions.ps1 wrapper has no full-log option. For Windows cfg replay its disposable child invocation in the same mode with new private paths and --perf-log after --. Keep the exact autoload, trace and other arguments. Never time the instrumented copy as ordinary play.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S00 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S00 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for processFirst, firstMove, gateMove, restartMove, fps, low and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T23:01:55.021078+00:00",
+      "reason": "Observed a fully opaque cover value at the first resumed physics input and long recorder callbacks. Strengthen false-pass checks without changing the existing gates.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched comparisons isolate delays and costs without trading gameplay frame delivery for a shorter load.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "Live references and deterministic controls expose missing geometry, mistimed input and altered play.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately, time ordinary visible audio-on launches with -- --seed=12151695 and the gun hero. Use a held direction into open space and end at first presented movement. Measure process → title → hall → pick → control, two portals, death → restart twice and mid-fight Continue. Split decision time. Keep unmodified first-run defaults as their own block. Use matched private settings copies for at least three repeats at 60 FPS. Alternate order in later paired trials. Separate supported high refresh and uncapped runs.",
+              "expect": "Preselect one exposed wait or resource endpoint per trial. Within each device, mode, route and cache condition, use the larger of measurement resolution and the control range as a screening margin. Report raw paired deltas. Require a median gain above that margin with favorable direction in both orders. Reject repeatable losses beyond noise, any shifted stall or any quality loss. Unstable results stay pending.",
+              "false_pass": "The cover clears sooner while the first movement stalls. Scripted focus changes and arrival animation can both succeed before a held direction moves the hero.",
+              "control": "Use external timing without game recorders as control. Track CPU time, I/O, energy, unique handles, process and GPU memory and pressure at startup, overlap, settled play, repeat biome, arena and menu. Keep shared allocations and pack bytes separate. After each accepted change rerun affected combined paths against both its immediate predecessor and the original control. A single-platform gain does not qualify another target. For each entry, report the interval from cover removal to visible input response alongside total wait. Inspect the worst Play-to-hall and first combat frames separately from menu navigation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In separate untimed passes hold movement through reveal. Leave spawn after each gate and restart. Compare camera walls with collisions and minimap. Check immediate skip, restored combat, late purple choice, legacy Deep, Void, Loop, Ascension and all final bodies using private saves. Exercise canceled preparation when available.",
+              "expect": "Same first legal response, geometry, camera cuts, shadows, reveals, warnings, effects and audible cues. No hidden combat advance, ghosting or pop-in.",
+              "false_pass": "Matching state hashes conceal missing walls.",
+              "control": "Compare rendered first-use frames and sound alongside identical tick inputs, RNG, actor order, damage, loot, inventory, navigation, events and save reload.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S00 trial use python3 docs/optimization/measure.py template S00 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The focused controls demonstrate the difference between finished work, arrival and movement.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Each diagnostic identifies its platform settings and distinguishes total load from the exposed join.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_portal.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Prepared debug editor exits zero. Both files and 20 current tests pass without skips or errors.",
+              "false_pass": "Only a ready worker runs.",
+              "control": "Confirm delayed and ready joins, exactly one attachment, held position then movement. Recompute one raw Mac run and a Windows release table row where available. Never infer displayed FPS from a fixed clock, intent, or update cadence.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In disposable profiles run \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --cap=60 --breakdown --trace=\"$HOME/route.json\" on Mac. On Windows run pwsh -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Floors 3 -Cap 60 then repeat with -Safe. Stop after eight minutes per launch.",
+              "expect": "Exit zero, TRACE DONE, nonempty first, gate_2 and gate_3 traces, no errors. Check M01 settings and W01 release and thread identity against launch records.",
+              "false_pass": "Treating the whole view as avoidable.",
+              "control": "Cross-check free slices and first queue job. With R=90, W=70 and s=20 ms, exposed saving is zero. In separate full --perf-log passes compare nonempty cfg rows for actual viewport, scaler, TAA, VSync, refresh, cap and adapter against ordinary launches. Exclude mismatched or unverified graphics from paired timings. The measure_transitions.ps1 wrapper has no full-log option. For Windows cfg replay its disposable child invocation in the same mode with new private paths and --perf-log after --. Keep the exact autoload, trace and other arguments. Never time the instrumented copy as ordinary play.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S00 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S00 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for processFirst, firstMove, gateMove, restartMove, fps, low and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

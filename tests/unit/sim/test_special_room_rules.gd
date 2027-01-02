@@ -2,7 +2,7 @@ extends GutTest
 ## v0.9.0 RG (PLAN W17 "ensure completion is possible at normal movement speed", W18 "reset safely without trapping
 ## the player", W20-W26 the Lockdowns, W73 the special-room schema): the no-softlock property tests, over RUNS run
 ## seeds x floors 1-5 (1,000 floors), each run's floors built in order as Main builds them (SaveLab.build_floor:
-## FloorScenario, the shop, the events, FloorPlan.add_secrets; the run's purple-rune history carried, as
+## FloorScenario, the shop, the events, FloorPlan.add_secrets; the run's pact and purple-rune history carried, as
 ## RunState.finish_floor). The flow field is not built for them (NavField.skip_build: no placement reads it; the first
 ## test proves the rooms are the same with it built). Every rule a file of data/special_rooms states is checked on
 ## every floor (RoomCensus reads the rooms):
@@ -39,25 +39,15 @@ func after_each() -> void:
 	NavField.skip_build = false
 
 
-## Floor `floor_index` of run `s`, the run's purple history `purple` (updated).
-func _floor(s: int, floor_index: int, purple: PackedInt32Array) -> World:
-	var run := SaveLab.run_state(s, floor_index, &"blade", 0, _repo)
-	run.purple_floors = purple.duplicate()
-	var w := SaveLab.build_floor(run, &"", _repo)
-	if w.purple != null and not purple.has(run.run_floor()):
-		purple.append(run.run_floor())
-	return w
-
-
 func test_the_rooms_are_the_same_without_the_flow_field() -> void:
 	for s in range(1, 3):
-		var purple_on := PackedInt32Array()
-		var purple_off := PackedInt32Array()
+		var run_on := SaveLab.run_state(s, 1, &"blade", 0, _repo)
+		var run_off := SaveLab.run_state(s, 1, &"blade", 0, _repo)
 		for floor_index in range(1, FLOORS + 1):
 			NavField.skip_build = false
-			var on := _floor(s, floor_index, purple_on)
+			var on := SaveLab.sample_floor(run_on, _repo)
 			NavField.skip_build = true
-			var off := _floor(s, floor_index, purple_off)
+			var off := SaveLab.sample_floor(run_off, _repo)
 			NavField.skip_build = false
 			var where := "seed %d floor %d" % [s, floor_index]
 			assert_eq(RoomCensus.of(off), RoomCensus.of(on), "%s: the same rooms" % where)
@@ -78,9 +68,9 @@ func test_1000_floors_keep_every_rule() -> void:
 	var lockdowns := 0
 	var floors := 0
 	for s in range(1, RUNS + 1):
-		var purple := PackedInt32Array()
+		var run := SaveLab.run_state(s, 1, &"blade", 0, _repo)
 		for floor_index in range(1, FLOORS + 1):
-			var w := _floor(s, floor_index, purple)
+			var w := SaveLab.sample_floor(run, _repo)
 			var where := "seed %d floor %d" % [s, floor_index]
 			var census := RoomCensus.of(w)
 			floors += 1

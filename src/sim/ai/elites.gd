@@ -27,6 +27,10 @@ const KINDS: Array[int] = [
 	ActorStore.Kind.BREAKER,
 	ActorStore.Kind.RIFT_HUNTER,
 	ActorStore.Kind.CONDUIT,
+	ActorStore.Kind.IRON_DUELIST,
+	ActorStore.Kind.RAMPART,
+	ActorStore.Kind.STANDARD_BEARER,
+	ActorStore.Kind.HARPOONER,
 ]
 const STREAM := "map:elites"
 
@@ -64,6 +68,7 @@ static func mark(
 		return [rooms, kinds]
 	var never := taken.duplicate()
 	never.append_array(f.lockdown_rooms)
+	never.append_array(f.pillar_rooms)
 	var cands := LockdownRooms.candidates(f, never)
 	var rng := RngStream.derive(f.seed_value, STREAM)
 	for k in range(cands.size() - 1, 0, -1):
@@ -103,12 +108,83 @@ static func draw_kind(rng: RngStream, rules: EliteRules) -> int:
 ## One in three existing slots on a true Void floor. The regional choice is
 ## keyed to the room itself so no shared draw, room, escort or core is lost.
 static func regional_kind(w: World, shared: int, room: int) -> int:
-	if w.floor_layout == null or not w.roster_kinds.has(ActorStore.Kind.VOID_KNIGHT):
+	if w.floor_layout == null:
+		return shared
+	if ElitePatterns.owns(shared) and not fits(w.floor_layout, room, shared):
+		# Spend no extra shared RNG. Rift Step has a small, stationary
+		# footprint and still gives a sidestep in a cluttered room.
+		shared = ActorStore.Kind.RIFT_HUNTER
+	if not w.roster_kinds.has(ActorStore.Kind.VOID_KNIGHT):
 		return shared
 	var rng := RngStream.derive(w.floor_layout.seed_value, "map:regent:%d" % room)
 	if rng.range_int(0, 2) == 0 and w.enemy_table(ActorStore.Kind.FAULT_REGENT) != null:
 		return ActorStore.Kind.FAULT_REGENT
 	return shared
+
+
+## Require a clear run with at least one lateral escape route, not just
+## sufficient floor area. Probe the actual static slabs, including pillars.
+static func fits(f: FloorLayout, room: int, kind: int) -> bool:
+	if room < 0 or room >= f.room_count():
+		return false
+	var bounds := f.rooms[room]
+	var walls := f.room_walls(room)
+	if _fits_at(bounds, walls, bounds.get_center(), kind):
+		return true
+	if room < f.spawn_points.size():
+		for at in f.spawn_points[room]:
+			if _fits_at(bounds, walls, at, kind):
+				return true
+	return false
+
+
+static func _fits_at(bounds: Rect2, walls: Array[Obb], at: Vector2, kind: int) -> bool:
+	var half := 2.5
+	var dodge := 2.2
+	match kind:
+		ActorStore.Kind.RAMPART:
+			half = 4.5
+			dodge = 2.8
+		ActorStore.Kind.HARPOONER:
+			half = 3.75
+		ActorStore.Kind.STANDARD_BEARER:
+			half = 3.2
+			dodge = 3.5
+	var inside := bounds.grow(-.9)
+	if not inside.has_point(at):
+		return false
+	for axis: Vector2 in [Vector2.RIGHT, Vector2.UP]:
+		# A spawn near the edge may run inward. The entire lane must still
+		# contain this spawn, with a way out at the lane's midpoint.
+		for bias: float in [0.0, -1.0, 1.0]:
+			var mid := at + axis * half * bias
+			var start := mid - axis * half
+			var end := mid + axis * half
+			if not inside.has_point(start) or not inside.has_point(end):
+				continue
+			if not _free(start, end, .88, walls):
+				continue
+			for turn: float in [-1.0, 1.0]:
+				var side := mid + axis.orthogonal() * dodge * turn
+				if inside.has_point(side) and _free(mid, side, .48, walls):
+					return true
+	return false
+
+
+## Room selection uses the static layout. At arrival include new barriers
+## and props, and leave out any already broken since floor generation.
+static func _live_walls(w: World, room: int) -> Array[Obb]:
+	var walls: Array[Obb] = []
+	for k in w.walls_near(w.floor_layout.rooms[room].grow(1.0)):
+		walls.append(w.walls[k])
+	return walls
+
+
+static func _free(start: Vector2, end: Vector2, radius: float, walls: Array[Obb]) -> bool:
+	for wall in walls:
+		if Collide.sweep_vs_obb(start, end, radius, wall) >= 0:
+			return false
+	return true
 
 
 ## Doorway hops from `from` to every room (-1 = not reached).
@@ -158,6 +234,13 @@ static func max_alive(w: World) -> int:
 ## Elite `kind` arrives at `at` (from `source`): an enemy scaled like any spawn, freeze-immune, carrying a core, its
 ## ability and plain attack due half a cycle after it rises. Returns its actor id (-1 without the kind's table).
 static func spawn(w: World, kind: int, at: Vector2, source: int) -> int:
+	# Fixed formations keep their assigned footprint. If the specific
+	# placement is unsafe, use the same fallback as regional_kind.
+	if source != Source.DEV and ElitePatterns.owns(kind) and w.floor_layout != null:
+		var f := w.floor_layout
+		var room := f.room_of(at)
+		if room < 0 or not _fits_at(f.rooms[room], _live_walls(w, room), at, kind):
+			kind = ActorStore.Kind.RIFT_HUNTER
 	var t := w.enemy_table(kind)
 	if t == null or t.elite == null:
 		return -1
@@ -197,12 +280,13 @@ static func advance(w: World) -> void:
 	if k < 0 or s.room_spawned[k] == 1 or s.size() >= max_alive(w):
 		return
 	s.room_spawned[k] = 1
-	if spawn(w, s.room_kinds[k], arrival_spot(w, room), Source.ROOM) >= 0:
+	var kind := s.room_kinds[k]
+	if spawn(w, kind, arrival_spot(w, room, kind), Source.ROOM) >= 0:
 		s.escort_pending = 1
 
 
 ## Where a room's elite arrives: its spawn point farthest from the hero, else the room's middle.
-static func arrival_spot(w: World, room: int) -> Vector2:
+static func arrival_spot(w: World, room: int, kind := -1) -> Vector2:
 	var f := w.floor_layout
 	var p := w.player_pos()
 	var best := f.rooms[room].get_center()
@@ -210,11 +294,25 @@ static func arrival_spot(w: World, room: int) -> Vector2:
 	var pts: PackedVector2Array = (
 		f.spawn_points[room] if room < f.spawn_points.size() else PackedVector2Array()
 	)
+	var check := ElitePatterns.owns(kind)
+	var walls: Array[Obb] = []
+	if check:
+		walls = _live_walls(w, room)
 	for q in pts:
 		var d := Kin.length(q - p)
+		if check and (d < Lockdowns.MIN_HERO_M or not _fits_at(f.rooms[room], walls, q, kind)):
+			continue
 		if d > best_d:
 			best = q
 			best_d = d
+	if check and best_d < 0.0:
+		if (
+			Kin.length(best - p) < Lockdowns.MIN_HERO_M
+			or not _fits_at(f.rooms[room], walls, best, kind)
+		):
+			# Preserve the room slot. spawn() switches an unsuitable point
+			# to the stationary fallback without drawing another archetype.
+			return arrival_spot(w, room)
 	return best
 
 

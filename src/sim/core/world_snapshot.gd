@@ -216,6 +216,8 @@ const STATE_CLASSES: Array[StringName] = [
 	&"RuneAlignment",  # The rune puzzle (its pillars, solved, slab and reward)
 	&"Breakables",  # The cracked wall, the containers and the explosive barrels
 	&"PurpleRunes",  # The purple-rune dais (awakened, the Deep gate's footprint)
+	&"BoundSoul",
+	&"ForgottenState",
 	&"LockdownState",  # The Lockdown sealed, its formations, the safety, the strikes; those opened
 	&"PowerState",
 	&"ForgeState",
@@ -328,6 +330,8 @@ static func apply(base: World, snap: Dictionary) -> String:
 	barriers += base.boss_fight.sg_b_x.size()  # The Siege Engine's boulders
 	barriers += Secrets.slabs_up(base)  # v0.9.0 TD, RA: the secret rooms' slabs while they stand
 	barriers += base.ruins_rocks.rock_count() + base.ruins_rocks.hide_count()  # Rocks, boulders
+	if base.forgotten != null:
+		barriers += base.forgotten.barriers.size()
 	if base.lockdown != null:  # A sealed Lockdown's bars, as an arena's
 		barriers += base.lockdown.barriers.size()
 	if base.walls.size() == walls_before + barriers and barriers > 0:
@@ -543,6 +547,12 @@ static func _copy(v: Variant) -> Variant:
 static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bool:
 	if obj is World:
 		match f:
+			&"forgotten":
+				return obj.forgotten == null
+			&"soul":
+				return obj.soul == null
+			&"wand_cycles", &"wand_queue", &"wand_lanes", &"wand_fields", &"wand_hit", &"wand_credit":
+				pass  # Pre-modifier shots have no pending beats or flight metadata.
 			&"starbound_crit_ticks", &"starbound_kill_ticks":
 				var key := (
 					&"starbound_crits" if f == &"starbound_crit_ticks" else &"starbound_kills"
@@ -575,6 +585,8 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		return true
 	if obj is BossFlow:
 		match f:
+			&"pillar_ticks", &"pillar_lit_tick", &"pillar_pan":
+				return obj.pillar_ticks.is_empty()
 			&"gate_underfoot", &"reveal_tick":
 				obj.set(f, -1)
 			&"loop_unlocked":
@@ -584,6 +596,8 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		return true
 	if obj is PowerState and f in [&"spokes", &"mirror", &"light_ready", &"light_ticks"]:
 		return true
+	if obj is EliteState and f == &"left_sweeps":
+		return true  # Earlier Duelists always swept to the same side.
 	if obj is ItemMods and f == &"vampiric_index":
 		return true
 	if obj is AbilityState and f == &"ring_curve":
@@ -596,6 +610,16 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		if not due is PackedInt32Array:
 			return false
 		obj.lz_echo_lane.resize(due.size())
+	elif obj is AbyssState and f == &"hunter_since":
+		obj.hunter_since = -1  # Wait for the next complete group warning.
+	elif obj is AbyssState and f == &"hunter_bearing":
+		# Four-slot previews had no fixed direction. Start on the next full tell.
+		obj.hunter_bearing = -1
+	elif obj is AbyssState and f == &"hunter_mask":
+		obj.hunter_mask = 0  # Old waves wait until the next complete warning.
+	elif obj is AbyssState and f in [&"defense_ticks", &"lane"] and not data.has(&"defense_ticks"):
+		obj.defense_ticks = -1
+		obj.lane = 0
 	elif obj is AbyssState and not data.has(&"cycle") and f in AbyssState.NEW_FIELDS:
 		# Newly constructed court, older Continue. Preserve its threshold encounter.
 		if f == &"cycle":
@@ -702,6 +726,10 @@ static func _make(cls: StringName) -> Object:
 			return Breakables.new()
 		&"PurpleRunes":  # v0.9.0 DP
 			return PurpleRunes.new()
+		&"ForgottenState":
+			return ForgottenState.new()
+		&"BoundSoul":
+			return BoundSoul.new()
 		&"LockdownState":  # v0.9.0 LK
 			return LockdownState.new()
 		&"PowerState":

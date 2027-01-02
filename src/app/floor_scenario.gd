@@ -57,15 +57,21 @@ static func build(
 		params = FloorShape.size_floor(
 			run, map if map != null else FloorParams.defaults(), floor_index
 		)
-	var layout := FloorGenerator.generate(seed_value, params)
+	var layout := FloorGenerator.generate(
+		seed_value, params, run.layout_variant if run != null else 0
+	)
 	var spec := arena if arena != null else BossArenaSpec.new()
 	BossRoomBuilder.attach(layout, spec)
 	# The floor's optional Overrun room (no wall or draw changes); never a small room
 	OverrunRooms.mark(layout, overrun.min_cells if overrun != null else 0)
+	if run != null and run.is_void() and run.run_floor() >= run.exploration_from:
+		VoidPillars.reserve(layout)
+		if ForgottenRoom.eligible(run):
+			ForgottenRoom.reserve(layout)
 	if arenas != null:  # The sealed arenas, before the rewards that fill them first
 		ArenaRooms.mark(layout, arenas.share_permille, arenas.min_cells)
 	if lockdown_first != null:  # The Lockdowns next, before the shrine, events and secrets
-		LockdownRooms.mark(layout, lockdown_first, floor_index, PackedInt32Array())
+		LockdownRooms.mark(layout, lockdown_first, floor_index, layout.pillar_rooms)
 	# The Deep gate's spot; it stands and opens only once the floor's purple runes are awakened (PurpleRunes.earn)
 	if Routes.offers_choice(run):
 		Routes.place_deep_gate(layout)
@@ -81,6 +87,9 @@ static func build(
 	# wall on old snapshots so navigation and saved wall indices still describe their floor.
 	if run == null or (not run.is_last_floor() and run.run_floor() < run.void_from_floor):
 		walls.append(gate_collider(layout))
+	for room in layout.pillar_rooms:
+		var at := layout.rooms[room].get_center()
+		walls.append(Obb.make(at, Vector2.ONE * VoidPillars.HALF, 0))
 	var shrine := PackedVector2Array()
 	if gamble != null:  # The shrine is solid (its footprint is not drawn as a wall).
 		shrine = Gamble.site(layout, gamble, map)
@@ -97,6 +106,7 @@ static func build(
 	w.set_item_tables(items)
 	w.set_combo_tables(combos)  # Named combos, set before the run's carry restores the owned ones.
 	w.boss_flow = BossFlow.create(spec.boss_index)
+	w.boss_flow.pillar_ticks.resize(layout.pillar_rooms.size())
 	if rewards != null:
 		w.reward_table = rewards
 		if not sized:  # Counts by room band on sized floors only (the 3-floor shape keeps v0.8.0's)
@@ -104,6 +114,8 @@ static func build(
 	w.floor_index = floor_index
 	if run != null:
 		run.prepare(w)
+		if layout.forgotten_room >= 0:
+			w.forgotten = ForgottenState.create(run, w)
 	Rewards.place(w, layout)  # after the carry, so no card offers an item you hold
 	if gamble != null:  # The gamble shrine; on the floors site() gives one
 		w.gamble_table = gamble
@@ -129,7 +141,12 @@ static func add_shop(
 	w: World, shop: ShopTable, biome: StringName = &"", map: FloorParams = null
 ) -> void:
 	var layout := w.floor_layout
-	if shop == null or layout == null or not shop.on_floor(w.run_floor_index()):  # AP: across loops
+	if shop == null or layout == null:
+		return
+	# Devourer needs ordinary base prices even on floors without a vendor.
+	if layout.forgotten_floor or (w.soul != null and w.soul.id == BoundSoul.DEVOURER):
+		w.shop_table = shop
+	if layout.forgotten_floor or not shop.on_floor(w.run_floor_index()):
 		return
 	if ShopPlacement.pick(layout) < 0:
 		return
@@ -167,7 +184,9 @@ static func add_purposes(
 	if layout == null or purposes.is_empty() or biome == &"":
 		return
 	var p := map if map != null else FloorParams.defaults()
-	var taken := PackedInt32Array()
+	var taken := layout.pillar_rooms.duplicate()
+	if layout.forgotten_room >= 0:
+		taken.append(layout.forgotten_room)
 	if Gamble.present(w):
 		taken.append(layout.room_of(w.gamble_pos))
 	var before := layout.walls.size()

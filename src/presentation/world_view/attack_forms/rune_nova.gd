@@ -95,9 +95,24 @@ func burst(k: int, look: int, b: Dictionary, at: Vector3, low: bool) -> void:
 	var state := Vector4(age / grow, float(b.edge) / radius, tail, float(int(b.uid) % 97))
 	var reduced := ViewPrefs.reduced_motion
 	var strength := (1.0 if k == 0 else 0.67) * (0.64 if reduced else 1.0)
-	var transform_3d := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), at)
+	var arc := int(b.get("arc", 4096))
+	var sector := arc < 4096
+	var modified := bool(b.get("modified", false))
+	var back := bool(b.get("returning", false))
+	var basis := Basis(Vector3.UP, SimPlane.yaw_of(b.angle)) if sector else Basis.IDENTITY
+	var transform_3d := Transform3D(basis.scaled(Vector3.ONE * radius), at)
+	# The half-width is in metres. Convert once to the floor mesh's local units.
+	var band := 0.16 * float(b.size) / radius if modified else 0.0
+	var floor_mat := seals[k].material_override as ShaderMaterial
+	floor_mat.set_shader_parameter(
+		&"front_band", Vector3(band, cos(SimPlane.yaw_of(arc) * 0.5), -1.0 if back else 1.0)
+	)
+	if modified:
+		state.x = 2.0 - state.y if back else state.y
+		strength = (0.86 if not reduced else 0.72) if sector else strength
 	_pose(seals[k], transform_3d, look, state, strength, reduced)
-	flights[k].visible = not reduced and not low
+	# A circular shower would draw outside a shotgun sector or behind the return.
+	flights[k].visible = not reduced and not low and not sector and not back
 	if k == 0:
 		# One short, unshadowed bounce shared by the cast, even with Twin.
 		pulse.visible = flights[k].visible

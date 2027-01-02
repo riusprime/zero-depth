@@ -254,6 +254,8 @@ static func think_attack(w: World, i: int, b: int, atk: BossAttackTable, t: int)
 	if w.player_dead():
 		return
 	match atk.move:
+		M.CROWN_RECALL:
+			pass  # The ring locks as soon as the warning starts.
 		M.SHADOW_CROSS, M.SHADOW_RETURN:
 			if t < atk.windup_ticks - atk.lock_ticks:
 				FallenShadow.track(w, i, b, atk)
@@ -301,6 +303,8 @@ static func moves(w: World, i: int, slow: float) -> bool:
 		return true
 	if f.rd_t > 0:
 		return true  # It stands still while its dash line shows
+	if FallenQuake.aims(w) and w.boss_fight.fl_dash_at - w.tick <= SimTick.TICKS_PER_SECOND:
+		return true  # Plant for the final second so the hero can line up a pillar.
 	match s:
 		S.MOVE:
 			_walk(w, i, stance_point(w, i), slow)
@@ -494,6 +498,11 @@ static func resolve(w: World, i: int, b: int, atk: BossAttackTable, st: int) -> 
 	var p := w.player_pos()
 	var pr := w.player.radius_m
 	match atk.move:
+		M.CROWN_RECALL:
+			if st == CrownRecall.recall_tick(atk):
+				w.bosses.hit[b] = 0
+			if w.bosses.hit[b] == 0 and CrownRecall.touches(w, i, b, atk, st):
+				_hit(w, i, b, NemesisBuild.damage_of(w, atk), SimEvent.TAG_AREA, w.bosses.pt(b, 0))
 		M.SHADOW_CROSS, M.SHADOW_RETURN:
 			if st == 0 and FallenShadow.touches(w, i, b, atk):
 				_hit(w, i, b, NemesisBuild.damage_of(w, atk), SimEvent.TAG_AREA, w.bosses.pt(b, 0))
@@ -571,6 +580,8 @@ static func telegraph(w: World, i: int, b: int, atk: BossAttackTable) -> Diction
 	var windup := a.state[i] == S.WINDUP
 	var t := BossDodge.attack_ticks(w, i, atk)
 	match atk.move:
+		M.CROWN_RECALL:
+			return CrownRecall.telegraph(w, i, b, atk, t)
 		M.SHADOW_CROSS, M.SHADOW_RETURN:
 			return FallenShadow.telegraph(w, i, b, atk, t)
 		M.MIMIC_COMBO:

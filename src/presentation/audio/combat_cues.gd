@@ -52,6 +52,10 @@ const DEATHS := {
 	WorldReader.KIND_STAR_MOTE: &"enemy_death_star_mote",
 	WorldReader.KIND_RUBBLE_WARDEN: &"enemy_death_rubble_warden",
 	WorldReader.KIND_BREAKER: &"enemy_death_breaker",
+	WorldReader.KIND_IRON_DUELIST: &"enemy_death_iron_duelist",
+	WorldReader.KIND_RAMPART: &"enemy_death_rampart",
+	WorldReader.KIND_STANDARD_BEARER: &"enemy_death_standard_bearer",
+	WorldReader.KIND_HARPOONER: &"enemy_death_harpooner",
 	WorldReader.KIND_RIFT_HUNTER: &"enemy_death_rift_hunter",
 	WorldReader.KIND_CONDUIT: &"enemy_death_conduit",
 	WorldReader.KIND_DIM_NEEDLE: &"enemy_death_dim_needle",
@@ -90,6 +94,8 @@ const CONTACT := {
 	WorldReader.KIND_WARDEN: &"armor_hit",
 	WorldReader.KIND_SIEGE_ENGINE: &"armor_hit",
 	WorldReader.KIND_BREAKER: &"armor_hit",
+	WorldReader.KIND_RAMPART: &"armor_hit",
+	WorldReader.KIND_IRON_DUELIST: &"armor_hit",
 	WorldReader.KIND_LENS_DRONE: &"armor_hit",
 	WorldReader.KIND_BOMB_DRONE: &"armor_hit",
 }
@@ -166,15 +172,15 @@ const STRIKES := {
 	WorldReader.KIND_ROOTBINDER: [&"rune_erupt", 0.81],
 	WorldReader.KIND_THORNBACK: [&"thorns", 1.11],
 	WorldReader.KIND_BRIAR_CHARGER: [&"enemy_rush", 0.79],
-	WorldReader.KIND_BELL_KEEPER: [&"boss_judge_echo", 1.31],
-	WorldReader.KIND_CHAIN_WRAITH: [&"boss_twin_chain", 1.29],
+	WorldReader.KIND_BELL_KEEPER: [&"rune_erupt", 1.31],
+	WorldReader.KIND_CHAIN_WRAITH: [&"enemy_rush", 0.73],
 	WorldReader.KIND_ECHO_WARDEN: [&"shield_bash", 0.74],
-	WorldReader.KIND_CARPET_RIDER: [&"silk_sweep", 1.42],
+	WorldReader.KIND_CARPET_RIDER: [&"enemy_rush", 1.42],
 	WorldReader.KIND_GLASSBLOWER: [&"ice_crush", 1.19],
 	WorldReader.KIND_SLING_NEEDLE: [&"enemy_fire", 1.24],
 }
 const FIRST_BEAT := {
-	WorldReader.KIND_BELL_KEEPER: [&"boss_judge_echo", 0.96],
+	WorldReader.KIND_BELL_KEEPER: [&"rune_erupt", 0.96],
 	WorldReader.KIND_ECHO_WARDEN: [&"shield_bash", 1.02],
 }
 
@@ -210,6 +216,9 @@ const FORM_HITS := {
 
 ## Hazard releases can resolve long after the owner attacks.
 ## A new floor gets a fresh observer.
+var _projectiles := {}
+var _projectiles_spare := {}
+var _rune_seen := {}
 var _mines := {}
 var _pulling := {}
 var _landed := {}
@@ -249,6 +258,73 @@ static func windup(kind: int) -> StringName:
 
 
 ## Mines: a beep as one arms, the blast when an armed one goes off the floor.
+## A new projectile is a shot: the player's bolts and the enemies' shots, once per tick each.
+func scan_projectiles(
+	reader: WorldReader, out: Array, kinds: Dictionary, voiced: Dictionary, sources: Dictionary
+) -> void:
+	var seen := _projectiles_spare
+	seen.clear()
+	var fired := false
+	var nearest := INF
+	var boss_release := false
+	var origin := Vector2.ZERO
+	var hero := reader.player_pos()
+	var wisp := Vector2.INF
+	var blade_wave := false
+	var ids := reader.projectile_ids_column()
+	var teams := reader.projectile_team_column()
+	for i in ids.size():
+		var id := ids[i]
+		seen[id] = true
+		if _projectiles.has(id):
+			continue
+		if teams[i] == 0 and reader.projectile_is_wisp(i):
+			wisp = reader.projectile_pos(i)
+		elif teams[i] == 0:
+			fired = fired or not reader.projectile_is_shard(i)
+			blade_wave = blade_wave or reader.projectile_spec_key(i) == "finisher_wave"
+		else:
+			# A cannon salvo has its own sound. Other shooters in the room still get a voice.
+			var owner := reader.projectile_owner_id(i)
+			if voiced.has(owner):
+				continue
+			var kind: int = kinds.get(owner, -1)
+			var boss := WorldReader.is_boss_kind(kind)
+			if EXTRA_SHOTS.has(kind):
+				if boss:
+					sources[out.size()] = SfxMixer.BOSS
+				var shot: Array = EXTRA_SHOTS[kind]
+				out.append([shot[0], reader.projectile_pos(i), shot[1], -3.0])
+				voiced[owner] = true
+				continue
+			# Keep the boss audible even if a closer mob uses the same recording.
+			var at := reader.projectile_pos(i)
+			var d2 := at.distance_squared_to(hero)
+			if (boss and not boss_release) or (boss == boss_release and d2 < nearest):
+				boss_release = boss
+				nearest = d2
+				origin = at
+	_projectiles_spare = _projectiles
+	_projectiles = seen
+	if fired and not reader.lance_active():
+		out.append([projectile_release(reader, blade_wave), hero, 1.0])
+	if wisp != Vector2.INF:
+		out.append([&"wisp_fire", wisp, 1.0])
+	# Each new rune burst booms once (the burst's own uid, so Twin's later ones sound too).
+	var bursts := {}
+	var burst_new := false
+	for b in reader.rune_bursts():
+		bursts[b["uid"]] = true
+		burst_new = burst_new or not _rune_seen.has(b["uid"])
+	_rune_seen = bursts
+	if burst_new:
+		out.append([&"rune_eclipse", reader.player_pos(), 1.0])
+	if nearest < INF:
+		if boss_release:
+			sources[out.size()] = SfxMixer.BOSS
+		out.append([&"enemy_fire", origin, 1.0])
+
+
 func scan_mines(reader: WorldReader, out: Array) -> void:
 	var seen := {}
 	for k in reader.mine_count():

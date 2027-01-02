@@ -205,3 +205,61 @@ func _face(id: StringName, title: String, sentence: String, tier: int, type: int
 		"tier_text": ["Common", "Rare", "Epic", "New ability"][tier],
 		"type": type,
 	}
+
+
+func test_tradeoffs_separate_wrapped_benefits_and_costs_at_pick_and_shop_scales() -> void:
+	var jobs := [
+		[
+			"en",
+			(
+				"Killing a burning enemy spreads fire to the nearest enemy within 4 m. "
+				+ "Each new mark adds 10% critical damage for 3 seconds."
+			)
+		],
+		[
+			"es",
+			(
+				"Al eliminar a un enemigo en llamas, el fuego alcanza al enemigo más cercano en un radio de 4 m. "
+				+ "Cada marca añade un 10% de daño crítico durante 3 s."
+			)
+		]
+	]
+	for job in jobs:
+		TranslationServer.set_locale(job[0])
+		var cost := tr("CURSE_BLOOD_PRICE_DESC") % 12
+		for s in [0.8, 1.0, PickSlot.PICK_SCALE, 1.45]:
+			var slot: PickSlot = add_child_autofree(PickSlot.new(0, s))
+			var card := slot.card
+			var face := _face(&"wildfire", tr("CURSE_BLOOD_PRICE"), job[1], 1, Offers.MOD)
+			face["curse_line"] = cost
+			face["replaces_text"] = "Replaces Twin" if job[0] == "en" else "Sustituye a Doble"
+			face["form_line"] = "Void" if job[0] == "en" else "Vacío"
+			slot.show_card(face)
+			await wait_process_frames(2)
+			_assert_blocks(card, s)
+			slot.show_card(_face(&"wildfire", "Title", "Short text", 1, Offers.MOD))
+			assert_false(card._curse_rule.visible)
+			assert_false(card._curse.visible)
+			var stone: StoneCard = add_child_autofree(StoneCard.new(s))
+			stone.show_face(&"wildfire", "Title", job[1], &"curse", 1, PickSlot.RARE, "Rare")
+			stone.show_curse_line(cost)
+			await wait_process_frames(2)
+			_assert_blocks(stone, s)
+	TranslationServer.set_locale(_locale)
+
+
+func _assert_blocks(card: StoneCard, scale_value: float) -> void:
+	var where := "%s %s %.2f" % [TranslationServer.get_locale(), card.astral, scale_value]
+	assert_true(card.text_fits(), where)
+	assert_gte(card._desc.get_line_count(), 4, where)
+	assert_gte(card.desc_size, roundi(MIN_DESC * scale_value), where)
+	var last := card.desc_rect().end.y
+	if card._form.visible:
+		assert_lt(last, card._form.position.y, where)
+		last = card._form.get_rect().end.y
+	assert_lt(last, card._curse_rule.position.y, where)
+	assert_lt(card._curse_rule.get_rect().end.y, card._curse.position.y, where)
+	var foot := card.ribbon.position.y if card.ribbon.visible else card.gem_rect().position.y
+	assert_lt(card._curse.get_rect().end.y, foot, where)
+	for label: Label in [card._desc, card._curse]:
+		assert_eq(label.get_visible_line_count(), label.get_line_count(), where)

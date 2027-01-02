@@ -50,6 +50,7 @@ enum Move {
 	ABYSS_WELL,
 	ABYSS_RAY,
 	ABYSS_CONSUMPTION,
+	CROWN_RECALL,
 }
 
 ## The runs a Nemesis attack answers to (`weapon` below).

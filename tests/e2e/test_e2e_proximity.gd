@@ -34,7 +34,7 @@ func test_a_chest_hums_louder_as_the_hero_walks_up_to_it() -> void:
 	var i := _nearest_reward(w)
 	assert_gte(i, 0, "the floor has a chest or altar")
 	var target := w.rewards.pos(i)
-	var max_d := 12.0
+	var max_d := SfxMixer.RANGE_METRES
 	var far_d := target.distance_to(w.player_pos())
 	gut.p("chest %.1f m away at the landing" % far_d)
 	await e.frames(SETTLE_FRAMES)
@@ -44,7 +44,7 @@ func test_a_chest_hums_louder_as_the_hero_walks_up_to_it() -> void:
 	var g0 := prox.gain_of(ProximityLoops.CAT_CHEST, 0)
 	assert_almost_eq(
 		g0,
-		ProximityLoops.gain_at(d0, max_d) if d0 < max_d else 0.0,
+		SfxMixer.world_gain(d0, max_d) if d0 < max_d else 0.0,
 		0.2,
 		"the hum follows the curve at the start (%.1f m)" % d0
 	)
@@ -54,7 +54,10 @@ func test_a_chest_hums_louder_as_the_hero_walks_up_to_it() -> void:
 	assert_gte(prox.audible(ProximityLoops.CAT_CHEST), 1, "a hum is audible near it")
 	var d1 := w.player_pos().distance_to(target)
 	var g1 := prox.gain_of(ProximityLoops.CAT_CHEST, 0)
-	assert_gt(g1, ProximityLoops.gain_at(d1, max_d) * 0.5, "close to the curve's loudness")
+	assert_gt(g1, SfxMixer.world_gain(d1, max_d) * 0.5, "close to the curve's loudness")
 	assert_gt(g1, 0.2, "loud up close (%.1f m)" % d1)
-	assert_gt(g1, g0, "louder than from where she landed")
+	if d0 > SfxMixer.FULL_METRES:
+		assert_gt(g1, g0, "louder than from where she landed")
+	else:
+		assert_almost_eq(g1, g0, 0.001, "full volume within 10 metres")
 	assert_true(main.audio.proximity.audible(ProximityLoops.CAT_ITEM) <= 2)

@@ -44,6 +44,8 @@ func _to_pylon(w: World, k: int) -> int:
 	var t := 0
 	if w.player_pos().length() > FinalArena.radius_of(f) - 2.0:
 		t += _walk(w, f.causeway_top * 0.8)
+	elif w.approach.lit_count() > 0:
+		t += _walk(w, f.causeway_top * 0.47)  # Round the solid plinth.
 	return t + _walk(w, f.pylons[k])
 
 
@@ -197,3 +199,38 @@ func test_the_direct_path_is_unchanged() -> void:
 	assert_null(w.approach, "the tests' and tools' path: no approach")
 	assert_not_null(w.final_fight, "the fight from the start")
 	assert_eq(FinalArena.segments_of(w.floor_layout), 32, "the whole ring")
+
+
+func test_altar_has_a_stair_opening_and_solid_sides_on_continue() -> void:
+	var w := _world()
+	var axis := Kin.dir(FinalArena.START_ANGLE)
+	var side := Vector2(-axis.y, axis.x)
+	_walk(w, Vector2.ZERO)
+	assert_lt(w.player_pos().length(), FinalApproach.ALTAR_TOP)
+	assert_false(w.blink_may_land(Vector2.ZERO, side * 5.0))
+	assert_true(w.blink_may_land(Vector2.ZERO, axis * 5.0))
+	_walk(w, axis * 7.0)
+	assert_gt(w.player_pos().length(), FinalApproach.ALTAR_BASE)
+	for dir: Vector2 in [side, -side, -axis]:
+		w.actors.set_pos(0, dir * 4.5)
+		w.vel = Vector2.ZERO
+		w.dash_cooldown_left = 0
+		var frame := FinalLab.walk(w, Vector2.ZERO)
+		frame.pressed = InputFrame.DASH
+		w.step(frame)
+		CombatLab.idle(w, w.player.dash_ticks + 2)
+		_walk(w, Vector2.ZERO, 45)
+		assert_gte(w.player_pos().length(), FinalApproach.ALTAR_BASE)
+		assert_null(w.final_fight)
+	var copy := _world()
+	assert_eq(WorldSnapshot.apply(copy, w.to_snapshot()), "")
+	assert_eq(copy.state_hash(), w.state_hash())
+	_walk(copy, -axis * 8.0, 100)
+	assert_gt(copy.player_pos().length(), 5.0)
+	copy.approach.press(copy, 0)
+	copy.approach.press(copy, 1)
+	copy.actors.set_pos(0, Vector2.ZERO)
+	CombatLab.idle(copy, FinalApproach.BUILDUP_TICKS + 1)
+	assert_not_null(copy.final_fight)
+	assert_eq(copy.solids.find(Solids.Kind.CROWN_ALTAR, 2), -1)
+	assert_gte(copy.player_pos().length(), FinalApproach.ALTAR_BASE)

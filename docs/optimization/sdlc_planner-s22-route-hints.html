@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan the dependency hints needed to reduce next-floor loading and resource use while keeping the current floor fully playable.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "S22 · Predict one possible next floor safely",
+  "objective": "Give one-floor lookahead reliable inputs without changing a single player decision.",
+  "current": "The campaign knows a partial destination before carry or gate choice. Mac boot prepares shared first-floor assets and poses independently of that destination.",
+  "evidence": "Seed 1 has a latent second-floor exit. A late press can open it even after blue is ready. Both last-floor devices report NORMAL.",
+  "expected": "One disposable description of proven needs, possibly empty. Ordinary covered loads retain authority.",
+  "cause": "Using the default route or clamped biome as a prediction can target the wrong floor.",
+  "path": "Hero selection → hub walk or skip → covered FloorPlan → live second floor → late purple activation → entry → carry → Void in slot three → covered view.",
+  "strategy": "Check predictions against real requests before considering background work.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Run bash scripts/native/ensure.sh debug before local GUT. Use Git Bash on Windows.",
+  "exclusions": "No speculative reads, cache mutations, layout generation, worker, GPU calls, second world or simulation changes.",
+  "dependencies": "Use S00 timings and comparison routes. Publish the exact identity and invalidation rules to S23–S25.",
+  "risks": "Retaining an unconfirmed path, or losing an otherwise valid prediction during normal teardown.",
+  "recovery": "Detach the hint producer and retain the original cover path. No migration.",
+  "notes": "High potential applies to downstream lookahead. Hints alone have no demonstrated loading benefit. Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Resolve only dependencies safe for every remaining exit",
+      "objective": "Produce and revalidate one immutable destination hint on the owner thread.",
+      "current": "The hero pick advances RunSeeds once. FloorPlan later builds the run. Main commits carry only after portal transit.",
+      "evidence": "deep_portal_site() includes an unlit dais. The seed 1 end-to-end case lights it before the kill. The late cue case checks sound alone.",
+      "cause": "route_of() defaults to NORMAL for future floors. biome_of() clamps past the last slot. ViewWarmup itself loads resources and replaces shared references.",
+      "expected": "Expose one value snapshot or empty. Key by monotonic run instance and target generation, run ID and seed, mode, hero, affinity, loop, absolute floor, slot, floor seed, final flag, void_from_floor, save version plus room and attack revisions, current repository identity and tuning epoch, ArtLayers.active, effective graphics settings and renderer. Each item adds exact route and biome or the common branch set and identical dependency inputs.",
+      "ownership": "Main owns the slot. Add src/app/floor_hint.gd and its editor-generated .gd.uid. Pass copied values only. Keep run, reader, profile, resources and driver references out. Separate from tutorial hints. Main is at 998 lines. Use a single delegate and compose S23 on the same hooks, keeping Main within the 1,000-line limit. Do not accumulate independent calls per platform.",
+      "patterns": "At campaign.gd _enter after _seeds.next(), use the current hub repository, Roster.selected and Wardrobe affinity and private RunState.start with ContentCompiler.compile_run to obtain slot one. Preserve the one-shot walk callback, immediate interact or accept skip and direct bypass. Never advance RunSeeds again. During the walk, use only published values. Never poll, join or inspect in-flight boot caches for a hint. Keep potentially overlapping boot assets tentative until the normal handoff.",
+      "approach": "Review #29 of 34 · Prediction. Predicting the next floor costs work without freeing current resources. Revisit only for a measured wait with a reliable destination. At _floor_live after restore, rule out final_fight and test is_last_floor before lookup. For another slot use f = run_floor() + 1, floor_seed(f), checked biome_order[f−1] and floor_index + 1 for size. Pilot fresh floor one with no site. With deep_portal_site(), intersect NORMAL and DEEP needs even after boss death. An empty intersection is valid. DEEP selects Void only at f ≥ void_from_floor, without shifting the order. Recheck nonfinal Void for a new site.",
+      "changes": "Split path selection from loading in StageView.wall_textures and regional_stage.surface_textures. Enumerate the wall pair with Ruins fallback, ground, trim, backdrop, Starfall extras, Void clouds and file doors via BossDoorModels.SPECS and path_of. Record availability and resident paths from existing covered lookups after join. Keep unresolved logical paths tentative until confirmed. Deduplicate and subtract resident paths. Intersect only equal resolved items. Confirm against queue_pools and queue_stage, adding actual optional rooms, vendor, device IDs and encounter kinds only when known, including guardian overrides, prior draws, twins and final bodies. On the first Wispwood → Belfry visit, S22 can confirm unseen Belfry ground only from S25 evidence already in memory for the exact build, settings, active remap and mount generation. It must identify the winning import and range unambiguously. Never inspect a new file to decide during play. If absent or stale, keep the item tentative until ordinary covered demand and skip advice.",
+      "constraints": "In _on_tick latch the first route_taken() ≥ 0 when portal_loads() on the current driver. No polling allocations. Preserve 60 or 24 entry ticks. For last-slot choices honor LoopAccess, wait for ascension_choice and finish_floor. Loop uses the newly drawn order at slot one. Ascension with a final encounter retains the absolute floor and selects the arena. A win emits nothing further.",
+      "edges": "Recheck after MetaHooks.finish_floor, before covered build after tuning.apply, then against actual FloorPlan and view requests. Transfer a matching target across normal hub or floor teardown once. Advance generation on replacement or cancellation, even when values repeat. Common items survive narrowing only for a member route with identical inputs. Reject all other stale generations. Invalidate before restart including same-seed floor reset, reseed, death, win, menu, quit, driver replacement, settings, tuning or content changes.",
+      "fallback": "Bypass challenges, absent hub walk, unsupported modes, stale repositories and uncertain inputs. Continue stays covered through validation and restoration. Preserve legacy Deep geometry. Stop unchanged if S00 shows no exposed candidate or an existing producer already satisfies the checks.",
+      "shared": "Required input from S00. Use S00 matched windows. Honor S05 arena exclusions and S07/S08 actual warm sets. If S15 moves a save boundary, preserve commit order and retest reload. S23 must reject invalid generations. S24 needs full map equality across forks. S25 resolves confirmed paths to actual package ranges. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. On a justified stop, reconcile conditional file watches and unused commands. Keep untested results pending. For S22, record hintCost, wrong and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Pass tentative, common and confirmed states to S23. Tentative paths never authorize work. A miss never extends transit or suppresses required loads. On regression remove the producer and retain covered selection.",
+      "regression": "Assert fixed-seed restart progression, unchanged state hashes, RNG, loot, events, carry, save reload and single Codex visit.",
+      "observations": "Separate hub-to-first-floor from live-floor predictions. Count predicted, confirmed, resident, discarded, missing and unknown paths per transition. Credit no hint for work already started by BootWarm. On Metal identify the early asset worker and remaining BootWarm._mac owner slices including view prebuild. common_done alone cannot certify idle time.",
+      "prohibited": "Never call finish_floor early, inspect files during play, infer a gate from odds or reuse a seed as run identity.",
+      "sources": [
+        {
+          "file": "src/app/character_trial/campaign.gd",
+          "line": 43,
+          "anchor": "main._stage_seed = main._seeds.next()",
+          "why": "Real seed precedes the optional walk."
+        },
+        {
+          "file": "src/app/hub_session.gd",
+          "line": 372,
+          "anchor": "view.finish_walk()",
+          "why": "Input can end the walk immediately."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 132,
+          "anchor": "run = RunState.start(stage_seed, ContentCompiler.compile_run(run_def), build_id)",
+          "why": "Authoritative new run."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 137,
+          "anchor": "func floor_seed(f: int = run_floor()) -> int:",
+          "why": "Seed uses the absolute floor."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 145,
+          "anchor": "return biome_order[clampi(f - 1, 0, biome_order.size() - 1)]",
+          "why": "Out-of-range lookup repeats the previous biome."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 155,
+          "anchor": "return routes[f - 1] if f >= 1 and f \u003c= routes.size() else Routes.Route.NORMAL",
+          "why": "An absent route reads as normal."
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 4951,
+          "anchor": "func deep_portal_site() -> bool:",
+          "why": "Includes a dormant site."
+        },
+        {
+          "file": "src/sim/world/purple_runes.gd",
+          "line": 68,
+          "anchor": "if run.is_void():",
+          "why": "Void can repeat."
+        },
+        {
+          "file": "src/sim/world/boss_flow.gd",
+          "line": 329,
+          "anchor": "w.emit_event(SimEvent.Kind.FLOOR_EXIT, 0, 0, 0, p).amount = route",
+          "why": "Route committed before transit finishes."
+        },
+        {
+          "file": "src/sim/world/boss_flow.gd",
+          "line": 342,
+          "anchor": "w.emit_event(SimEvent.Kind.FLOOR_EXIT, 0, 0, 0, w.player_pos()).amount = Routes.Route.NORMAL",
+          "why": "Both devices emit the same route."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 525,
+          "anchor": "func _on_tick(from: SimDriver) -> void:",
+          "why": "Current driver guards the latch."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 552,
+          "anchor": "MetaHooks.finish_floor(self)",
+          "why": "Carry precedes teardown."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 329,
+          "anchor": "if Ascension.took_portal(w) and _has_final():  # FB1; the Ascension portal: the final arena",
+          "why": "Arena and Loop differ."
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 250,
+          "anchor": "int(r.get(\"void_from_floor\", run.run_floor() + 1)), 1, run.run_floor() + 1",
+          "why": "Legacy threshold is one beyond the saved floor."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 401,
+          "anchor": "await loads.build_plan(get_tree(), plan)",
+          "why": "Build after tuning."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 512,
+          "anchor": "hints.begin_floor(run.floor_index, driver.reader)  # v0.7.5 SM",
+          "why": "Live floor after actual restore."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 631,
+          "anchor": "_stage_seed = _seeds.next()",
+          "why": "Restart advances the seed."
+        },
+        {
+          "file": "src/application/content_repository.gd",
+          "line": 65,
+          "anchor": "func current() -> bool:",
+          "why": "Check revision without reloading."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 789,
+          "anchor": "if not ResourceLoader.exists(path):",
+          "why": "Wall fallback requires availability."
+        },
+        {
+          "file": "src/presentation/world_view/regional_stage.gd",
+          "line": 113,
+          "anchor": "static func surface_textures(style: StringName) -> Array:",
+          "why": "Separate path selection from reads."
+        },
+        {
+          "file": "src/presentation/world_view/boss_door_models.gd",
+          "line": 110,
+          "anchor": "if biome == &\"void\":",
+          "why": "Void uses a procedural gate."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 44,
+          "anchor": "_kept = StageView.wall_textures(biome).values()",
+          "why": "Existing warm mutates held references."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 393,
+          "anchor": "ViewWarmup.warm.bind(",
+          "why": "Validated device and vendor requests."
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 2395,
+          "anchor": "func floor_boss_kinds() -> PackedInt32Array:",
+          "why": "Includes twins and final bodies."
+        },
+        {
+          "file": "tests/unit/app/test_floor_plan.gd",
+          "line": 36,
+          "anchor": "func _hashes(w: World) -> Array[String]:",
+          "why": "Reuse tick hash comparison."
+        },
+        {
+          "file": "tests/unit/sim/test_void_floor.gd",
+          "line": 175,
+          "anchor": "func test_pre_void_deep_save_preserves_current_biome_and_upgrades_at_exit() -> void:",
+          "why": "Legacy Deep reload control."
+        },
+        {
+          "file": "tests/unit/presentation/test_routes_view.gd",
+          "line": 211,
+          "anchor": "func test_late_awakening_has_its_own_cue_without_replaying_the_blue_gate() -> void:",
+          "why": "Late awakening fixture."
+        },
+        {
+          "file": "tests/e2e/test_e2e_purple_portal.gd",
+          "line": 106,
+          "anchor": "assert_false(reader.has_deep_portal(), \"not earned yet\")",
+          "why": "Latent choice despite closed gate."
+        },
+        {
+          "file": "tests/e2e/test_e2e_portal.gd",
+          "line": 39,
+          "anchor": "func test_into_the_portal_and_out_on_floor_two() -> void:",
+          "why": "Full transit."
+        },
+        {
+          "file": "tests/e2e/test_e2e_ascension.gd",
+          "line": 128,
+          "anchor": "func test_the_loop_device_carries_the_build_into_loop_two() -> void:",
+          "why": "Loop preserves carry."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Fixed-step GUT invocation."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 687,
+          "anchor": "func _restart_floor() -> void:",
+          "why": "Reset can preserve both seed and floor."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 164,
+          "anchor": "return f >= void_from_floor and is_deep(f)",
+          "why": "Threshold distinguishes Deep from Void."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 460,
+          "anchor": "saves.begin_floor(world, run, _stage_seed, resume.get(\"rooms\", PackedByteArray()))",
+          "why": "Only the adopted world begins a save."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 463,
+          "anchor": "codex_recorder.enter_biome(biome.id)  # A visit (not when Continue resumes the floor)",
+          "why": "A fresh nonarena visit is recorded once."
+        },
+        {
+          "file": "src/application/loop_access.gd",
+          "line": 67,
+          "anchor": "flow.loop_unlocked = (",
+          "why": "Restored unlock and challenge rules."
+        },
+        {
+          "file": "src/app/run_seeds.gd",
+          "line": 45,
+          "anchor": "var s := mode + _count if mode >= 0 else 1 + int(_rng.randi() % 0x7FFFFFFE)",
+          "why": "Fixed seed advances on real starts."
+        },
+        {
+          "file": "src/sim/run/floor_shape.gd",
+          "line": 17,
+          "anchor": "static func size_floor(run: RunState, p: FloorParams, f: int) -> FloorParams:",
+          "why": "Within-loop size."
+        },
+        {
+          "file": "src/application/run_content_compiler.gd",
+          "line": 425,
+          "anchor": "if biome.guardian_id != &\"\":",
+          "why": "Guardian supersedes pool draw."
+        },
+        {
+          "file": "src/presentation/world_view/regional_stage.gd",
+          "line": 132,
+          "anchor": "if ResourceLoader.exists(path):",
+          "why": "The normal existence check happens at covered demand"
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Trace the extra Metal asset producer alongside kit work."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 41,
+          "anchor": "if main.loads.stopping or main.run != null or main.view != null:",
+          "why": "The owner stops preparing surfaces when a run or view exists."
+        }
+      ],
+      "watch": [
+        "src/app/character_trial/campaign.gd",
+        "src/app/hub_session.gd",
+        "src/app/floor_plan.gd",
+        "src/sim/run/run_state.gd",
+        "src/sim/world/world_reader.gd",
+        "src/sim/world/purple_runes.gd",
+        "src/sim/world/boss_flow.gd",
+        "src/app/main.gd",
+        "src/application/run_saver.gd",
+        "src/application/content_repository.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/world_view/regional_stage.gd",
+        "src/presentation/world_view/boss_door_models.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "tests/unit/app/test_floor_plan.gd",
+        "tests/unit/sim/test_void_floor.gd",
+        "tests/unit/presentation/test_routes_view.gd",
+        "tests/e2e/test_e2e_purple_portal.gd",
+        "tests/e2e/test_e2e_portal.gd",
+        "tests/e2e/test_e2e_ascension.gd",
+        "scripts/ci/gut_shard.sh",
+        "src/app/floor_hint.gd",
+        "src/app/run_seeds.gd",
+        "src/app/character_trial/roster.gd",
+        "src/app/meta_hooks.gd",
+        "src/app/cover_loads.gd",
+        "src/app/floor_assembly.gd",
+        "src/application/loop_access.gd",
+        "src/application/content_compiler.gd",
+        "src/application/run_content_compiler.gd",
+        "src/sim/run/floor_shape.gd",
+        "src/presentation/world_view/art_layers.gd",
+        "src/presentation/world_view/biome_backdrop.gd",
+        "src/presentation/theme/view_prefs.gd",
+        "data/run/five_floors.tres",
+        "data/secrets/secrets.tres",
+        "src/app/floor_hint.gd.uid",
+        "gdlintrc",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Hints are conservative across every branch and stale snapshots are rejected without side effects.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "S05 and S23 agree on eligible paths and expiration.",
+          "refs": [
+            "R1",
+            "C2"
+          ],
+          "why": "A removed arena surface or same-seed retry can invalidate a previously correct list."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/unit/presentation/test_routes_view.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd,res://tests/e2e/test_e2e_ascension.gd -gexit",
+          "expect": "Extend test_floor_plan.gd with late blue versus purple and same-seed cancellation cases. All six headers, 23 existing plus both new tests, exit zero and no errors or skips.",
+          "false_pass": "Only the early activation runs.",
+          "control": "At seed 1 floor two, open blue first, light later, compare intersection before entry and each chosen result with real builds. Reject an old token after floor reset. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Compare the S23 contract or delivered consumer against actual arena requests after Void five, applying S05 exclusions only if shipped. Replay an old slot-five hint, then change graphics and restore them.",
+          "expect": "Same absolute index, different destination. Reject stale generations even after reverting settings. Revise any incompatible peer and rerun.",
+          "false_pass": "Equality by floor number passes.",
+          "control": "Trace actual arena paths and a matching ordinary control. Compare path calls independently of retained textures.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S22 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S22 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for hintCost, wrong and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Hints give usable advance notice without measurable play or loading regression.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "Player control, routes and presentation remain intact.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Metal, Boost and Safe separately alternate hints off and hints only for three S00 pairs with matched build, cache, hero, seed and input. Hold the Metal launch flag and prepared shaders fixed within each pair. Include skip, ordinary portal and dense combat.",
+      "expect": "Report first entry and subsequent portals separately. Measure lead ms to first demand, correct and wrong paths, CPU cost, peak MiB, frame tails and interaction-to-control. Require useful advance notice for a known path, zero wrong admissions and no repeatable regression beyond baseline spread.",
+      "false_pass": "Metadata work moves a stall into selection.",
+      "control": "Check process through first use and verify zero added live I/O, uploads and held frames. Leave inconclusive paths off.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each build compare visible and audible launches, skipped walk, challenge bypass, two gates, late purple, Void, legacy Deep, unlocked versus locked Loop, Ascension, mid-fight Continue, canceled hint, death and two restarts.",
+      "expect": "Unchanged first legal movement, gate cues, enemy warnings, final approach and all bodies. No hidden combat ticks.",
+      "false_pass": "Identical hashes hide missing walls.",
+      "control": "Leave spawn after every transition and compare camera walls against collision and minimap. Compare seed progression, tick hashes, events, carry, visits and reload against control.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S22 trial use python3 docs/optimization/measure.py template S22 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:06:28.044909+00:00",
+      "reason": "Trace the true GUT invocation and same-seed reset. Distinguish unresolved logical paths from covered availability and verify cancellation and peer compatibility.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Hints give usable advance notice without measurable play or loading regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Player control, routes and presentation remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate off and hints-only for three S00 pairs with matched build, cache, hero, seed and input. Include skip, ordinary portal and dense combat.",
+              "expect": "Report lead ms, confirmed path counts, CPU cost, peak MiB, frame tails and interaction-to-control. Require useful advance notice with no repeatable regression beyond baseline spread.",
+              "false_pass": "Metadata work moves a stall into selection.",
+              "control": "Check process through first use and verify zero added live I/O, uploads and held frames. Leave inconclusive paths off.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare visible and audible launches, skipped walk, two gates, late purple, Void, legacy Deep, Loop, Ascension, mid-fight Continue, canceled hint, death and two restarts.",
+              "expect": "Unchanged first legal movement, gate cues, enemy warnings, final approach and all bodies. No hidden combat ticks.",
+              "false_pass": "Identical hashes hide missing walls.",
+              "control": "Leave spawn after every transition and compare camera walls against collision and minimap alongside save and tick parity.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Hints are conservative across every branch and stale snapshots are rejected without side effects.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S05 and S23 agree on eligible paths and expiration.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A removed arena surface or same-seed retry can invalidate a previously correct list."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/unit/presentation/test_routes_view.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd,res://tests/e2e/test_e2e_ascension.gd -gexit",
+              "expect": "Extend test_floor_plan.gd with late blue versus purple and same-seed cancellation cases. All six headers, 23 existing plus both new tests, exit zero and no errors or skips.",
+              "false_pass": "Only the early activation runs.",
+              "control": "At seed 1 floor two, open blue first, light later, compare intersection before entry and each chosen result with real builds. Reject an old token after floor reset.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the projected S23 consumer or its delivered implementation with actual S05 arena requests after Void five. Replay an old slot-five hint.",
+              "expect": "Same absolute index, different destination. Reject stale dungeon items. Revise any incompatible peer and rerun.",
+              "false_pass": "Equality by floor number passes.",
+              "control": "Trace actual arena paths and a matching ordinary control through the same comparison.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:37:39.955578+00:00",
+      "reason": "Connect the first unseen logical dependency to proven in-memory remap evidence while preserving the no-read fallback.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Hints are conservative across every branch and stale snapshots are rejected without side effects.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S05 and S23 agree on eligible paths and expiration.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A removed arena surface or same-seed retry can invalidate a previously correct list."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/unit/presentation/test_routes_view.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd,res://tests/e2e/test_e2e_ascension.gd -gexit",
+              "expect": "Extend test_floor_plan.gd with late blue versus purple and same-seed cancellation cases. All six headers, 23 existing plus both new tests, exit zero and no errors or skips.",
+              "false_pass": "Only the early activation runs.",
+              "control": "At seed 1 floor two, open blue first, light later, compare intersection before entry and each chosen result with real builds. Reject an old token after floor reset.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the S23 contract or delivered consumer against actual arena requests after Void five, applying S05 exclusions only if shipped. Replay an old slot-five hint, then change graphics and restore them.",
+              "expect": "Same absolute index, different destination. Reject stale generations even after reverting settings. Revise any incompatible peer and rerun.",
+              "false_pass": "Equality by floor number passes.",
+              "control": "Trace actual arena paths and a matching ordinary control. Compare path calls independently of retained textures.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:22.993956+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan the dependency hints needed to reduce next-floor loading and resource use while keeping the current floor fully playable.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Hints give usable advance notice without measurable play or loading regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Player control, routes and presentation remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate off and hints-only for three S00 pairs with matched build, cache, hero, seed and input. Include skip, ordinary portal and dense combat.",
+              "expect": "Report lead ms to first demand, correct and wrong paths, CPU cost, peak MiB, frame tails and interaction-to-control. Require useful advance notice for a known path, zero wrong admissions and no repeatable regression beyond baseline spread.",
+              "false_pass": "Metadata work moves a stall into selection.",
+              "control": "Check process through first use and verify zero added live I/O, uploads and held frames. Leave inconclusive paths off.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare visible and audible launches, skipped walk, challenge bypass, two gates, late purple, Void, legacy Deep, unlocked versus locked Loop, Ascension, mid-fight Continue, canceled hint, death and two restarts.",
+              "expect": "Unchanged first legal movement, gate cues, enemy warnings, final approach and all bodies. No hidden combat ticks.",
+              "false_pass": "Identical hashes hide missing walls.",
+              "control": "Leave spawn after every transition and compare camera walls against collision and minimap. Compare seed progression, tick hashes, events, carry, visits and reload against control.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Hints are conservative across every branch and stale snapshots are rejected without side effects.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S05 and S23 agree on eligible paths and expiration.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A removed arena surface or same-seed retry can invalidate a previously correct list."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/unit/presentation/test_routes_view.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd,res://tests/e2e/test_e2e_ascension.gd -gexit",
+              "expect": "Extend test_floor_plan.gd with late blue versus purple and same-seed cancellation cases. All six headers, 23 existing plus both new tests, exit zero and no errors or skips.",
+              "false_pass": "Only the early activation runs.",
+              "control": "At seed 1 floor two, open blue first, light later, compare intersection before entry and each chosen result with real builds. Reject an old token after floor reset. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the S23 contract or delivered consumer against actual arena requests after Void five, applying S05 exclusions only if shipped. Replay an old slot-five hint, then change graphics and restore them.",
+              "expect": "Same absolute index, different destination. Reject stale generations even after reverting settings. Revise any incompatible peer and rerun.",
+              "false_pass": "Equality by floor number passes.",
+              "control": "Trace actual arena paths and a matching ordinary control. Compare path calls independently of retained textures.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:49.551144+00:00",
+      "reason": "At 4ab06365b, S22 retains performance, quality and baseline checks. Use only published boot values and report first entry separately from live predictions.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Hints give usable advance notice without measurable play or loading regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Player control, routes and presentation remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate off and hints-only for three S00 pairs with matched build, cache, hero, seed and input. Include skip, ordinary portal and dense combat.",
+              "expect": "Report lead ms to first demand, correct and wrong paths, CPU cost, peak MiB, frame tails and interaction-to-control. Require useful advance notice for a known path, zero wrong admissions and no repeatable regression beyond baseline spread.",
+              "false_pass": "Metadata work moves a stall into selection.",
+              "control": "Check process through first use and verify zero added live I/O, uploads and held frames. Leave inconclusive paths off.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare visible and audible launches, skipped walk, challenge bypass, two gates, late purple, Void, legacy Deep, unlocked versus locked Loop, Ascension, mid-fight Continue, canceled hint, death and two restarts.",
+              "expect": "Unchanged first legal movement, gate cues, enemy warnings, final approach and all bodies. No hidden combat ticks.",
+              "false_pass": "Identical hashes hide missing walls.",
+              "control": "Leave spawn after every transition and compare camera walls against collision and minimap. Compare seed progression, tick hashes, events, carry, visits and reload against control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S22 trial use python3 docs/optimization/measure.py template S22 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:28.552478+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan the dependency hints needed to reduce next-floor loading and resource use while keeping the current floor fully playable.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Hints give usable advance notice without measurable play or loading regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Player control, routes and presentation remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate hints off and hints only for three S00 pairs with matched build, cache, hero, seed and input. Hold the Metal launch flag and prepared shaders fixed within each pair. Include skip, ordinary portal and dense combat.",
+              "expect": "Report first entry and subsequent portals separately. Measure lead ms to first demand, correct and wrong paths, CPU cost, peak MiB, frame tails and interaction-to-control. Require useful advance notice for a known path, zero wrong admissions and no repeatable regression beyond baseline spread.",
+              "false_pass": "Metadata work moves a stall into selection.",
+              "control": "Check process through first use and verify zero added live I/O, uploads and held frames. Leave inconclusive paths off.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare visible and audible launches, skipped walk, challenge bypass, two gates, late purple, Void, legacy Deep, unlocked versus locked Loop, Ascension, mid-fight Continue, canceled hint, death and two restarts.",
+              "expect": "Unchanged first legal movement, gate cues, enemy warnings, final approach and all bodies. No hidden combat ticks.",
+              "false_pass": "Identical hashes hide missing walls.",
+              "control": "Leave spawn after every transition and compare camera walls against collision and minimap. Compare seed progression, tick hashes, events, carry, visits and reload against control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S22 trial use python3 docs/optimization/measure.py template S22 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Hints are conservative across every branch and stale snapshots are rejected without side effects.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S05 and S23 agree on eligible paths and expiration.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A removed arena surface or same-seed retry can invalidate a previously correct list."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/unit/presentation/test_routes_view.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd,res://tests/e2e/test_e2e_ascension.gd -gexit",
+              "expect": "Extend test_floor_plan.gd with late blue versus purple and same-seed cancellation cases. All six headers, 23 existing plus both new tests, exit zero and no errors or skips.",
+              "false_pass": "Only the early activation runs.",
+              "control": "At seed 1 floor two, open blue first, light later, compare intersection before entry and each chosen result with real builds. Reject an old token after floor reset. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the S23 contract or delivered consumer against actual arena requests after Void five, applying S05 exclusions only if shipped. Replay an old slot-five hint, then change graphics and restore them.",
+              "expect": "Same absolute index, different destination. Reject stale generations even after reverting settings. Revise any incompatible peer and rerun.",
+              "false_pass": "Equality by floor number passes.",
+              "control": "Trace actual arena paths and a matching ordinary control. Compare path calls independently of retained textures.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S22 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S22 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for hintCost, wrong and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

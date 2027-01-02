@@ -87,10 +87,12 @@ var _motes: Array[MeshInstance3D] = []
 var _mote_mat: Array[ShaderMaterial] = []
 var _pos := PackedVector2Array()
 var _vel := PackedVector2Array()
+var _sizes := PackedFloat32Array()
 var _mote_pos: Array[Vector2] = []
+var _mote_sizes := PackedFloat32Array()
 var _mote_fade: PackedFloat32Array = PackedFloat32Array()
 var _mote_id: PackedInt32Array = PackedInt32Array()
-## Past positions by projectile id (the trails, nearest first), updated in place.
+## Past positions and sizes (x, y, scale) by projectile id, nearest first.
 var _trail := {}
 var _seen := {}
 var _form := FormLook.new()
@@ -182,7 +184,9 @@ func sync(reader: WorldReader) -> void:
 	var keep_n := LOW_MOTES if ViewPrefs.effects_density == "low" else TRAIL
 	_pos.clear()
 	_vel.clear()
+	_sizes.clear()
 	_mote_pos.clear()
+	_mote_sizes.clear()
 	_mote_fade.clear()
 	_mote_id.clear()
 	var previous_ids := _dart_ids
@@ -195,15 +199,25 @@ func sync(reader: WorldReader) -> void:
 		if not _trail.has(id):
 			_trail[id] = []
 		var past: Array = _trail[id]
+		var lane := reader.keeper_lane(i)
+		var size := float(lane.get("size", 1.0))
+		var velocity := reader.projectile_vel(i)
+		if lane.get("returning", false) and past.size() >= 2:
+			var last_step: Vector3 = past[0] - past[1]
+			if Vector2(last_step.x, last_step.y).dot(velocity) < 0.0:
+				past.clear()
 		if _pos.size() < DARTS_MAX:
 			_pos.append(p)
-			_vel.append(reader.projectile_vel(i))
+			_vel.append(velocity)
+			_sizes.append(size)
 			_dart_ids.append(id)
 			for g in mini(past.size(), keep_n):
-				_mote_pos.append(past[g])
+				var sample: Vector3 = past[g]
+				_mote_pos.append(Vector2(sample.x, sample.y))
+				_mote_sizes.append(sample.z)
 				_mote_fade.append(1.0 - float(g + 1) / float(TRAIL + 1))
 				_mote_id.append(id * 8 + g)
-		past.push_front(p)
+		past.push_front(Vector3(p.x, p.y, size))
 		if past.size() > TRAIL:
 			past.pop_back()
 	for id: int in _trail.keys():
@@ -291,8 +305,9 @@ func _place(moved: bool = true) -> void:
 		if y.length_squared() < 0.5:
 			y = Vector3.UP.cross(x).normalized()
 		var n := x.cross(y).normalized()
-		var at := SimPlane.to_3d(_pos[k], HEIGHT) - x * (NEEDLE.x * 0.35)
-		_needles[k].transform = Transform3D(Basis(x * NEEDLE.x, y * NEEDLE.y, n), at)
+		var needle := NEEDLE * _sizes[k]
+		var at := SimPlane.to_3d(_pos[k], HEIGHT) - x * (needle.x * 0.35)
+		_needles[k].transform = Transform3D(Basis(x * needle.x, y * needle.y, n), at)
 	hold.end()
 	if not _round_motes:
 		return
@@ -303,12 +318,16 @@ func _place(moved: bool = true) -> void:
 			_motes[k].visible = false
 			continue
 		_motes[k].visible = true
-		var b := Basis(right * MOTE, up * MOTE, view)
+		var size := MOTE * _mote_sizes[k]
+		var b := Basis(right * size, up * size, view)
 		_motes[k].transform = Transform3D(b, SimPlane.to_3d(_mote_pos[k], HEIGHT))
 
 
 ## Keep admission in projectile order, including when a full pack falls back to needles.
 func _pack_dart(k: int, xf: Transform3D) -> bool:
+	# Both native rows and the script fallback start at JAVELIN_SCALE.
+	if _sizes[k] != 1.0:
+		xf.basis = xf.basis.scaled(Vector3.ONE * _sizes[k])
 	return hold.put(_dart_ids[k], _pack_id, &"projectile", xf, _pack_colors) != null
 
 
@@ -320,4 +339,4 @@ func draw_fx(layer: VfxCore) -> void:
 		if hold.has(_mote_id[k] >> 3):
 			continue
 		var q := SimPlane.to_3d(_mote_pos[k], HEIGHT)
-		HeroFx.mote(layer, _form.kind, _form.element, q, _mote_fade[k], _mote_id[k])
+		HeroFx.mote(layer, _form.kind, _form.element, q, _mote_fade[k], _mote_id[k], _mote_sizes[k])

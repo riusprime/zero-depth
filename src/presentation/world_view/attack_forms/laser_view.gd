@@ -181,7 +181,7 @@ func sync(reader: WorldReader) -> void:
 	_grow_ghosts(ghosts_shown)
 	impacts = 0
 	for k in shown:
-		tubes[k].trace(_beams[k]["pts"])
+		tubes[k].trace(_beams[k]["pts"], _beams[k].radii)
 		tubes[k].converge(crowd if _beams[k].chain else 0.0)
 		if _hit(_beams[k]):
 			impacts += 1
@@ -213,11 +213,17 @@ func _place_ribbons() -> void:
 		var radius := beam_half_width(b)
 		if radius <= 0.0:
 			radius = BeamLooks.width(look) * 0.5 * float(b.get("wmul", 1000)) / 1000.0
-		var muzzle := 0.76 * grow if k == 0 else 0.0
-		var tip := 0.40 + 0.18 * (1.0 - drawn_now)
+		# The simulation has already clipped an advancing or retracting front.
+		var front := bool(b.get("front", false))
+		var back := bool(b.get("returning", false))
+		var drawn := 1.0 if front else drawn_now
+		var muzzle := 0.76 * grow if k == 0 and not back else 0.0
+		var tip := 0.40 + 0.18 * (1.0 - drawn)
 		if _hit(b):
 			tip = 0.62 * LaserWeight.IMPACT_MUL
-		tubes[k].lay(drawn_now, fade_now, age, radius, width_now, muzzle, tip)
+		# A final reversed slice must not linger at the muzzle for half a second.
+		var fade := 1.0 - smoothstep(1.0, 4.0, age) if back else fade_now
+		tubes[k].lay(drawn, fade, age, radius, width_now, muzzle, 0.56 if back else tip)
 	if ghosts_shown == 0:
 		return
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -254,11 +260,14 @@ static func _join(beams: Array[Dictionary]) -> Array[Dictionary]:
 			main
 			and not last.is_empty()
 			and bool(last.get("chain", false))
+			and last.get("returning", false) == b.get("returning", false)
+			and last.get("front", false) == b.get("front", false)
 			and int(last.get("lane", 0)) == int(b.get("lane", 0))
 			and (last["to"] as Vector2).distance_to(b["from"]) <= JOIN_M
 		):
 			var pts: PackedVector2Array = last["pts"]  # (a packed array is a copy: written back)
 			pts.append(b["to"])
+			last.radii.append(beam_half_width(b))
 			last["pts"] = pts
 			last["to"] = b["to"]
 			last["hits"] = b["hits"]
@@ -269,6 +278,7 @@ static func _join(beams: Array[Dictionary]) -> Array[Dictionary]:
 			continue
 		var d := b.duplicate()
 		d["pts"] = PackedVector2Array([b["from"], b["to"]])
+		d.radii = PackedFloat32Array([beam_half_width(b)])
 		d["chain"] = main
 		out.append(d)
 	return out

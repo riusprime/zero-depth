@@ -90,6 +90,7 @@ const BOSS_MOVES := {
 	&"mimic_combo": BossAttackTable.Move.MIMIC_COMBO,  # v0.8.0 FB3 (the Nemesis)
 	&"shadow_cross": BossAttackTable.Move.SHADOW_CROSS,
 	&"shadow_return": BossAttackTable.Move.SHADOW_RETURN,
+	&"crown_recall": BossAttackTable.Move.CROWN_RECALL,
 	&"abyss_orbs": BossAttackTable.Move.ABYSS_ORBS,
 	&"abyss_well": BossAttackTable.Move.ABYSS_WELL,
 	&"abyss_ray": BossAttackTable.Move.ABYSS_RAY,

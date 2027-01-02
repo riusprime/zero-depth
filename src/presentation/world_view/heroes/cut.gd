@@ -34,7 +34,24 @@ func attach(actor: PlayerAvatar, parent: Node3D, label: String, at := Z) -> Mesh
 	return piece
 
 
+## Match the Divine mantle's soft edge in the Wardrobe. In the field
+## ActorLight dresses these same two meshes with the stage's moving light.
+static func finish_cloth(actor: PlayerAvatar) -> void:
+	if not ArtLayers.has(ArtLayers.ACTORS):
+		return
+	for mat: StandardMaterial3D in [actor._hood_mat, actor._cloak_mat]:
+		mat.roughness = 0.9
+		mat.metallic_specular = 0.085
+		mat.rim_enabled = true
+		mat.rim = 0.055
+		mat.rim_tint = 0.6
+
+
 func tri(a: Vector3, b: Vector3, c: Vector3, inside: Vector3, dye: Color) -> void:
+	_fold_tri(a, b, c, inside, dye, dye)
+
+
+func _fold_tri(a: Vector3, b: Vector3, c: Vector3, inside: Vector3, dye: Color, tip: Color) -> void:
 	var normal := (c - a).cross(b - a)
 	if normal.length_squared() < 1e-16:
 		return
@@ -44,8 +61,10 @@ func tri(a: Vector3, b: Vector3, c: Vector3, inside: Vector3, dye: Color) -> voi
 		b = c
 		c = tmp
 	_st.set_normal(normal.normalized())
-	_st.set_color(dye)
+	_st.set_color(tip)
 	_st.add_vertex(a)
+	if tip != dye:
+		_st.set_color(dye)
 	_st.add_vertex(b)
 	_st.add_vertex(c)
 
@@ -53,6 +72,28 @@ func tri(a: Vector3, b: Vector3, c: Vector3, inside: Vector3, dye: Color) -> voi
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector3, dye: Color) -> void:
 	tri(a, b, d, inside, dye)
 	tri(d, b, c, inside, dye)
+
+
+## A folded slope with the original four boundary edges. The darker top
+## sits under the cowl, the crease catches light as the wearer turns.
+func fold(a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector3, dye: Color) -> void:
+	if not ArtLayers.has(ArtLayers.ACTORS):
+		quad(a, b, c, d, inside, dye)
+		return
+	var point := a.lerp(b, 0.47).lerp(d.lerp(c, 0.47), 0.56)
+	point += (point - inside).normalized() * 0.014
+	var ridge := dye.lightened(0.08)
+	_fold_tri(point, a, b, inside, dye.darkened(0.24), dye)
+	_fold_tri(point, b, c, inside, dye.darkened(0.07), ridge)
+	_fold_tri(point, c, d, inside, dye, ridge)
+	_fold_tri(point, d, a, inside, dye.darkened(0.135), dye)
+
+
+func gather(top: Array, hem: Array, dye: Color) -> void:
+	var centre := middle(top).lerp(middle(hem), 0.5)
+	for i in top.size():
+		var j := (i + 1) % top.size()
+		fold(top[i], top[j], hem[j], hem[i], centre, dye)
 
 
 static func middle(ring: Array) -> Vector3:
@@ -215,8 +256,11 @@ static func cowl(
 				var fold := smoothstep(-0.15, 0.17, y)
 				var tone := Color("#958AA1").lerp(Color("#FFFDF8"), fold)
 				if k == 1:
-					tone = tone.darkened(0.038)
-				cloth.quad(rim[i], rim[j], end[j], end[i], centre, tone)
+					tone = tone.darkened(0.13)
+				if k in [2, 3] and i in [0, rim.size() - 1]:
+					cloth.fold(rim[i], end[i], end[j], rim[j], centre, tone)
+				else:
+					cloth.quad(rim[i], rim[j], end[j], end[i], centre, tone)
 		else:
 			cloth.stitch(rim, end, Color.WHITE)
 		rim = end

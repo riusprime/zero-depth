@@ -381,3 +381,77 @@ func test_next_pillar_is_reachable_on_foot_before_either_attacker_can_strike() -
 		assert_lt(Kin.length(target - w.player_pos()), 1.2, String(hero))
 		assert_eq(z.cracked | z.shattered, 0)
 		assert_eq(z.cursor, 0)
+
+
+func test_live_traversal_with_the_heart_and_two_hunters_active() -> void:
+	for hero: StringName in HEROES:
+		var w := _fight(hero)
+		# Isolate locomotion and recharge from combat skill. The route still
+		# uses real movement, including collision, gravity and blocked dashes.
+		w.actors.invuln[0] = 100000
+		var z := w.boss_fight.abyss
+		for n in 2:
+			if n > 0:
+				CombatLab.idle(w, z.exposed)
+			assert_true(z.defending())
+			z.defense_ticks = AbyssWaves.DURATION - 1
+			w.step(InputFrame.new())
+			assert_true(z.traversing())
+			assert_eq(z.need, 2 + n)
+			CombatLab.idle(w, AbyssWaves.TELL)
+			assert_gt(w.actors.index_of(z.invaders[4]), 0, String(hero))
+			assert_gt(w.actors.index_of(z.invaders[5]), 0, String(hero))
+			assert_gt(_walk(w, n), 0)
+			assert_false(AbyssAttacks.hostiles(w, z))
+			assert_eq(w.actors.index_of(z.invaders[4]), -1)
+			assert_eq(w.actors.index_of(z.invaders[5]), -1)
+
+
+func test_live_lane_can_be_reached_on_foot_before_the_first_strike() -> void:
+	for hero: StringName in HEROES:
+		var w := _fight(hero, 12.5)
+		var z := w.boss_fight.abyss
+		assert_true(z.defending())
+		var target := z.anchor(w, z.lane)
+		CombatLab.idle(w, 30)
+		for t in 265:
+			var to := target - w.player_pos()
+			if Kin.length(to) < 1.35:
+				break
+			var frame := InputFrame.new()
+			frame.move = InputLatch.quantize_move(to.normalized())
+			frame.aim_angle = Kin.angle_of(to)
+			w.step(frame)
+		assert_lt(Kin.length(target - w.player_pos()), 1.35, String(hero))
+		assert_eq(z.cracked | z.shattered, 0)
+		assert_gt(w.actors.index_of(z.invaders[z.lane]), 0)
+
+
+func test_floor_three_twin_guns_finish_in_three_and_two_openings() -> void:
+	for strong in [false, true]:
+		var w := _fight(&"gun", 6.0)
+		var z := w.boss_fight.abyss
+		var i := w.actors.index_of(z.actor_id)
+		var cards := [[&"gun_twin", 3 if strong else 1], [&"gun_big_shot", 1]]
+		if strong:
+			cards.append([&"gun_echo", 1])
+		NemesisLab.grant(w, cards)
+		var goal := 2 if strong else 3
+		for n in goal:
+			# Stage successful defense and delivery. Fire real, unmodified
+			# control inputs from six metres for the whole opening.
+			assert_true(z.defending())
+			z.defense_ticks = AbyssWaves.DURATION - 1
+			w.step(InputFrame.new())
+			assert_true(z.traversing())
+			z.broken = (1 << z.need) - 1
+			z.consumed = z.broken
+			AbyssAnchors.advance(w, i, z)
+			assert_eq(z.exposed, 540)
+			for t in 565:
+				if z.state != S.RUPTURE:
+					break
+				var press := InputFrame.SHOOT if t % 18 == 0 else 0
+				w.step(InputFrame.make(Vector2i.ZERO, 2048, 600, InputFrame.SHOOT, press))
+			assert_eq(z.state, S.VICTORY if n + 1 == goal else S.IDLE)
+		assert_eq(w.actors.hp[i], 0)

@@ -1,6 +1,6 @@
 extends GutTest
 ## v0.10.0 VX4 (VFX_PACK R31-R35): the hostile shots' core and trail are held pack effects (PackFx, family enemy_shot);
-## the dark edge stays under them; a full family falls back to the old MultiMesh look.
+## the dark edge stays under them; extra shots share the same meshes without consuming particle slots.
 
 var _density := ""
 
@@ -116,7 +116,7 @@ func test_a_held_shot_outlives_the_scenes_own_animation() -> void:
 		assert_true(node.visible, "%s is still showing" % key)
 
 
-func test_a_full_family_falls_back_to_the_old_core_and_trail() -> void:
+func test_a_full_family_keeps_the_chosen_body_for_every_hostile_look() -> void:
 	ViewPrefs.effects_density = "low"
 	var r := _rig()
 	var w: World = r[0]
@@ -126,12 +126,79 @@ func test_a_full_family_falls_back_to_the_old_core_and_trail() -> void:
 	for k in cap:
 		pack.spawn(&"shot_arc_plasma", Vector3.ZERO, 1.0, {}, 0.0)
 	assert_false(pack.has_room(&"enemy_shot"))
-	_shoot(w, 720, &"acid_glob", Vector2(2, 2), Vector2(2, 0))
+	CandidateLooks.bolt = CandidateLooks.BOLT
+	var id := 720
+	for key in _looks():
+		_shoot(w, id, key, Vector2(2, 2), Vector2(2, 0))
+		id += 1
 	fb.sync(r[3])
 	assert_eq(pack.live_count(&"enemy_shot"), cap, "no slot taken, none stolen")
-	assert_eq(fb.core_count(&"acid_glob"), 1, "the old core draws")
-	assert_eq(fb.trail_count(&"acid_glob"), 1, "and the old trail")
-	assert_eq(fb.edge_count(&"acid_glob"), 1)
+	for key in _looks():
+		var pid := CandidateLooks.bolt_id(key)
+		assert_eq(fb.core_count(key), 0, String(key))
+		assert_eq(fb.trail_count(key), 0, String(key))
+		assert_eq(fb.edge_count(key), 1)
+		assert_true(fb._compact.has(pid), String(pid))
+		if fb._compact.has(pid):
+			var batch: Node3D = fb._compact[pid]
+			var sample := PackFx.shot_sample(pack, pid, FireballViews._pack_colors(fb.look_of(key)))
+			var hide := CandidateLooks.bolt_hide(key, FireballViews.PACK_HIDE.get(key, []))
+			assert_gt(batch.get_child_count(), 0)
+			for part in sample.get_children():
+				if not part is MeshInstance3D or not part.visible or hide.has(String(part.name)):
+					continue
+				var layer := batch.get_node(NodePath(part.name)) as MultiMeshInstance3D
+				assert_not_null(layer, String(part.name))
+				if layer != null:
+					assert_eq(layer.multimesh.mesh, part.mesh)
+					assert_eq(layer.multimesh.visible_instance_count, 1)
+					if part.material_override is ShaderMaterial:
+						var mat := layer.material_override as ShaderMaterial
+						assert_eq(mat.shader, part.material_override.shader)
+						assert_eq(
+							mat.get_shader_parameter("primary_color"),
+							part.material_override.get_shader_parameter("primary_color")
+						)
+			sample.free()
+
+
+func test_lens_overflow_keeps_the_same_four_layers_after_slots_reopen() -> void:
+	for density in ["low", "medium", "high"]:
+		ViewPrefs.effects_density = density
+		var r := _rig()
+		var w: World = r[0]
+		var fb: FireballViews = r[1]
+		var pack: PackFx = r[2]
+		var cap := pack.cap_for(&"enemy_shot")
+		var gone := PackedInt32Array()
+		for i in cap + 23:
+			var key := &"gear_spark" if i < cap else &"lens_orb"
+			_shoot(w, 900 + i, key, Vector2(i * 0.1, 0), Vector2(4, 0))
+			if i < cap:
+				gone.append(i)
+		fb.sync(r[3])
+		var batch: Node3D = fb._compact.get(&"shot_lens_orb")
+		assert_not_null(batch)
+		if batch == null:
+			continue
+		assert_eq(batch.get_child_count(), 4)
+		w.projectiles.remove_sorted(gone)
+		for frame in 15:
+			for i in 23:
+				w.projectiles.pos_y[i] += 0.15
+			fb.sync(r[3])
+			assert_eq(fb.edge_count(&"lens_orb"), 23)
+			assert_eq(fb.core_count(&"lens_orb"), 0)
+			assert_eq(fb.trail_count(&"lens_orb"), 0)
+			assert_eq(pack.live_count(&"enemy_shot"), 0)
+			assert_eq(fb._packed[900 + cap]["volley"], batch)
+			for layer: MultiMeshInstance3D in batch.get_children():
+				assert_eq(layer.multimesh.visible_instance_count, 23)
+		w.projectiles.remove_sorted(PackedInt32Array(range(23)))
+		fb.sync(r[3])
+		for layer: MultiMeshInstance3D in batch.get_children():
+			assert_eq(layer.multimesh.visible_instance_count, 0)
+		assert_eq(fb._packed.size(), 0)
 
 
 func test_without_a_pack_every_look_draws_the_old_way() -> void:

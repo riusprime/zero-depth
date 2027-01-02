@@ -42,6 +42,7 @@ func sync(reader: WorldReader) -> void:
 	var record := reader.abyss()
 	bursts.hear(reader, record)
 	shots.sample(reader, record)
+	rifts.sample(reader, record)
 	feed(record, reader.player_pos())
 
 

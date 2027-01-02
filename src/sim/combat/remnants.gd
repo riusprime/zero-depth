@@ -211,6 +211,21 @@ static func on_link(w: World, pi: int, key: String) -> void:
 	var p := w.projectiles
 	var prev := p.ids.find(s.link_id) if s.link_id >= 0 else -1
 	var linked := prev >= 0 and s.link_key == key and w.tick - s.link_tick <= k.remnant.link_ticks
+	var meta := KeeperVolley.lane(w, pi)
+	if linked and not meta.is_empty():
+		var previous := KeeperVolley.lane(w, prev)
+		if not previous.is_empty():
+			linked = (
+				not previous.returning
+				and (
+					previous.lanes == 1
+					or (
+						previous.cycle == meta.cycle
+						and previous.beat == meta.beat
+						and previous.back == meta.back
+					)
+				)
+			)
 	if linked and k.child.depth <= Attacks.hook_depth(w):
 		var ctx := _ctx_of(w, k, p.root_id[pi], p.damage[pi])
 		var n := _add(w, k, ctx, p.damage[pi])
@@ -529,6 +544,11 @@ static func _cross_enemies(w: World, n: int, k: AttackHook, once: bool) -> void:
 	var a := s.rem_a[n]
 	var b := s.rem_b[n]
 	var width := k.remnant.width_m
+	if s.rem_target2[n] >= 0 and not w.wand_lanes.is_empty():
+		var first: Dictionary = w.wand_lanes.get(s.rem_target[n], {})
+		var second: Dictionary = w.wand_lanes.get(s.rem_target2[n], {})
+		if first.get("expansion", 0) or second.get("expansion", 0):
+			width *= minf(1.5, (first.get("size", 1.0) + second.get("size", 1.0)) * 0.5)
 	var uid := s.rem_uid[n]
 	var reach := Kin.length(b - a) * 0.5 + width
 	for i in w.enemies_near((a + b) * 0.5, reach):
@@ -604,7 +624,7 @@ static func _pull(w: World, n: int, r: RemnantRule) -> void:
 	var at := w.mx.rem_a[n]
 	var a := w.actors
 	for i in w.enemies_near(at, r.pull_radius_m):
-		if a.invuln[i] > 0 or BossAi.is_boss_kind(a.kinds[i]):
+		if a.invuln[i] > 0 or BossAi.is_boss_kind(a.kinds[i]) or ElitePatterns.braced(a, i):
 			continue
 		var to := at - a.pos(i)
 		var dist := Kin.length(to)

@@ -7,7 +7,7 @@ extends Node3D
 ## and the jewels, lit at rest) under an upright rune ring on two stone pylons. Either way the ring holds the layered
 ## glow of the VX bar: a swirling portal, an emissive inlay, a soft halo with a white-hot centre, a pool of light, a
 ## real light and motes rising. When the hero stands at it (focus) it brightens (and the altar's runes turn faster).
-## `looped` (the hub state machine_looped: an Ascension taken) adds a violet outer ring turning the other way.
+## Ascension tints the portal surface itself. The machine keeps its stone frame.
 ## Presentation only (EI-07); the clock is a look, never an outcome.
 
 ## The stand-in's ring (m): its radius and its centre's height over the dais; the pylons' spread.
@@ -35,7 +35,6 @@ var stand_in: Node3D
 ## The owner's model (null: the stand-in draws).
 var model: MeshInstance3D
 var portal: MeshInstance3D
-var outer: MeshInstance3D
 var core_glow: Dictionary
 var looped := false
 var focus := 0.0
@@ -45,7 +44,6 @@ var burst: CPUParticles3D
 var ring_height := 0.0
 var _dais_h := MODEL_DAIS_H
 var _focus_shown := 0.0
-var _t := 0.0
 
 
 func _init() -> void:
@@ -88,20 +86,6 @@ func _init() -> void:
 		ring_r * 2.5
 	)
 	HubProps.motes(self, "Motes", HubProps.BLUE, Vector3(0, 0.3, 0), 2.0, 26)
-	var o := TorusMesh.new()
-	o.inner_radius = ring_r + 0.32
-	o.outer_radius = ring_r + 0.4
-	o.rings = 48
-	o.ring_segments = 6
-	outer = HubProps.mesh(
-		self,
-		"LoopRing",
-		o,
-		HubProps.emissive(HubProps.VIOLET, 3.0),
-		Vector3(0, ring_y, ring_z + 0.15)
-	)
-	outer.rotation.x = PI * 0.5
-	outer.visible = false
 	ring_height = ring_y
 	if model == null:
 		_dais_h = ring_y - RING_R  # the stand-in's ring sits on its dais
@@ -187,7 +171,6 @@ func set_flare(k: float) -> void:
 
 func set_looped(on: bool) -> void:
 	looped = on
-	outer.visible = on
 	(portal.material_override as ShaderMaterial).set_shader_parameter(
 		&"accent_mix", 0.35 if on else 0.0
 	)
@@ -199,10 +182,7 @@ func _process(delta: float) -> void:
 		_apply_focus()
 	if ViewPrefs.reduced_motion:
 		return
-	_t += delta
 	altar.ring.rotation.y -= delta * lerpf(TURN_IDLE, TURN_FOCUS, _focus_shown)
-	if looped:
-		outer.rotation.z = -_t * 0.4  # turns in its own plane (the other way)
 
 
 func _apply_focus() -> void:

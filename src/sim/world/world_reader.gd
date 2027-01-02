@@ -4,6 +4,7 @@ extends RefCounted
 ## The read-only face of World for presentation (EI-07). Presentation may name WorldReader, never World.
 ## It is a wide facade on purpose: one read method per thing a view needs.
 
+const PILLAR_RADIUS := VoidPillars.RADIUS
 const KIND_PLAYER := ActorStore.Kind.PLAYER
 ## The objective markers' reasons (objectives(); ObjectiveMarkers), for the view's lines.
 const OBJECTIVE_GATEKEEPER_PILLAR := ObjectiveMarkers.GATEKEEPER_PILLAR
@@ -72,9 +73,35 @@ const KIND_TIDECALLER := ActorStore.Kind.TIDECALLER
 const KIND_BREAKER := ActorStore.Kind.BREAKER
 const KIND_RIFT_HUNTER := ActorStore.Kind.RIFT_HUNTER
 const KIND_CONDUIT := ActorStore.Kind.CONDUIT
+const KIND_IRON_DUELIST := ActorStore.Kind.IRON_DUELIST
+const KIND_RAMPART := ActorStore.Kind.RAMPART
+const KIND_STANDARD_BEARER := ActorStore.Kind.STANDARD_BEARER
+const KIND_HARPOONER := ActorStore.Kind.HARPOONER
+const FORGOTTEN_PHASE := ForgottenState.Phase
+const FORGOTTEN_MOVE := ForgottenState.Move
+const FORGOTTEN_INTRO := ForgottenState.INTRO_TICKS
+const SOUL_RISE := ForgottenState.RISE
+const SOUL_IGNITE := ForgottenState.IGNITE
+const SOUL_REVEAL := ForgottenState.REVEAL_TICKS
+const SOUL_BANNER := ForgottenState.BANNER_TICKS
+const DOUBLE_TELL := ForgottenDuel.TELL
+const DOUBLE_CUT_SWING := ForgottenDuel.CUT_SWING
+const DOUBLE_CUT_BACK := ForgottenDuel.CUT_BACK
+const DOUBLE_CUT_ARC := ForgottenDuel.CUT_ARC
+const DOUBLE_CUT_REACH := ForgottenDuel.CUT_REACH
+const DOUBLE_LANE := ForgottenDuel.LANE_WIDTH
+const DOUBLE_MINE := ForgottenDuel.MINE_FIRE
+const DOUBLE_CONE := ForgottenDuel.TURRET_CONE
+const DOUBLE_BEAM := ForgottenDuel.BEAM_SWEEP
+const DOUBLE_BEAM_WIDTH := ForgottenDuel.BEAM_WIDTH
+const DOUBLE_ECHO_WIDTH := ForgottenDuel.ECHO_WIDTH
+const KIND_FORGOTTEN := ActorStore.Kind.FORGOTTEN_SELF
+const KIND_FORGOTTEN_ECHO := ActorStore.Kind.FORGOTTEN_ECHO
 const KIND_FAULT_REGENT := ActorStore.Kind.FAULT_REGENT
 const ELITE_BASIC := EliteAi.Attack.BASIC
 const ELITE_ABILITY := EliteAi.Attack.ABILITY
+const DUEL_SWEEP_TURN := ElitePatterns.SWEEP_TURN
+const DUEL_SWEEP_HALF := ElitePatterns.SWEEP_HALF
 ## Floor 4's Twin Wardens, the amber body (the boss) and the violet one (its twin).
 const KIND_TWIN_WARDEN := ActorStore.Kind.TWIN_WARDEN
 const KIND_TWIN_WARDEN_VIOLET := ActorStore.Kind.TWIN_WARDEN_VIOLET
@@ -96,6 +123,7 @@ const KIND_VOID_RAY := ActorStore.Kind.VOID_RAY
 const KIND_VOID_BLOOM := ActorStore.Kind.VOID_BLOOM
 const KIND_VOID_WEAVER := ActorStore.Kind.VOID_WEAVER
 const KIND_HEART_OF_THE_ABYSS := ActorStore.Kind.HEART_OF_THE_ABYSS
+const ABYSS_DEFENSE_TICKS := AbyssWaves.DURATION
 ## The biome variants (each drawn as its base's body in its biome's accent: body_kind, VariantLooks).
 const KIND_RUBBLE_WARDEN := ActorStore.Kind.RUBBLE_WARDEN
 const KIND_DIM_NEEDLE := ActorStore.Kind.DIM_NEEDLE
@@ -248,6 +276,7 @@ const MOVE_MIMIC_COMBO := BossAttackTable.Move.MIMIC_COMBO  # v0.8.0 FB3 (the Ne
 const MOVE_MIMIC_SHOTS := BossAttackTable.Move.MIMIC_SHOTS
 const MOVE_SHADOW_CROSS := BossAttackTable.Move.SHADOW_CROSS
 const MOVE_SHADOW_RETURN := BossAttackTable.Move.SHADOW_RETURN
+const MOVE_CROWN_RECALL := BossAttackTable.Move.CROWN_RECALL
 const MOVE_CARD_CAST := BossAttackTable.Move.CARD_CAST
 const MOVE_TIDE := BossAttackTable.Move.TIDE  # v0.9.0 NB1 (the Tidecaller's Pull)
 const MOVE_WAVE := BossAttackTable.Move.WAVE  # The Tidecaller's crossing wave
@@ -621,6 +650,8 @@ func beams() -> Array[Dictionary]:
 			"impact": f & LaserMods.F_IMPACT != 0,
 			"end": f & LaserMods.F_END != 0,
 			"wall": f & LaserMods.F_WALL != 0,
+			"front": f & LaserMods.F_FRONT != 0,
+			"returning": f & LaserMods.F_RETURN != 0,
 			"hits": PackedInt32Array(),
 			"age": age,
 			"glow": LANCE_GLOW_TICKS,
@@ -776,6 +807,11 @@ func projectile_is_void(i: int) -> bool:
 
 func void_active() -> bool:
 	return VoidShots.active(_w)
+
+
+## Read-only flight values for an approved wand pattern. Unmodified shots have no lane.
+func keeper_lane(i: int) -> Dictionary:
+	return KeeperVolley.lane(_w, i)
 
 
 ## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses) or the Blade finisher's slash wave
@@ -1169,6 +1205,11 @@ func snapshot() -> Dictionary:
 
 func state_hash() -> String:
 	return _w.state_hash()
+
+
+## Active floor time. Unlike tick(), this waits while player choices pause gameplay.
+func run_ticks() -> int:
+	return _w.run_ticks
 
 
 ## Run time in seconds (counts while the player lives; 0 without a spawn director).
@@ -1594,12 +1635,22 @@ func rings_live() -> Array[Dictionary]:
 				}
 			)
 		)
+		if moving and k < st.ring_root.size():
+			var meta := KeeperRings.get_ring(_w, k)
+			if not meta.is_empty():
+				var row := out[-1]
+				row.current_radius = ModifierAbilities.ring_radius(_w, k, _w.tick)
+				row.root = st.ring_root[k]
+				row.returning = meta.returning
+				row.size = meta.size
 	return out
 
 
 ## A travelling ring of rings_live() at moment `t` (ticks, fractional): [centre, radius], by the sim's own
 ## formulas (ModifierAbilities.travel_centre and travel_radius), so the ring drawn is the ring that hits.
 static func ring_place(r: Dictionary, t: float) -> Array:
+	if r.has("current_radius"):
+		return [r.pos, r.current_radius]
 	var age := t - float(r["start"])
 	var life := int(r["end"]) - int(r["start"])
 	return [
@@ -1999,6 +2050,22 @@ func has_boss_room() -> bool:
 	return _w.floor_layout != null and _w.floor_layout.boss_room >= 0 and _w.boss_flow != null
 
 
+func pillar_rooms() -> PackedInt32Array:
+	return _w.floor_layout.pillar_rooms if has_boss_room() else PackedInt32Array()
+
+
+func pillar_charge(i: int) -> float:
+	return float(_w.boss_flow.pillar_ticks[i]) / VoidPillars.CHARGE_TICKS
+
+
+func pillars_lit() -> int:
+	return _w.boss_flow.pillar_ticks.count(VoidPillars.CHARGE_TICKS) if has_boss_room() else 0
+
+
+func pillar_pan() -> bool:
+	return has_boss_room() and _w.boss_flow.pillar_pan
+
+
 func boss_room() -> int:
 	return _w.floor_layout.boss_room if _w.floor_layout != null else -1
 
@@ -2046,7 +2113,7 @@ func awaiting_boss_entry() -> bool:
 
 ## How long the boss door takes to open, in ticks (the impact cue leads the touchdown).
 func boss_door_open_ticks() -> int:
-	return BossFlow.DOOR_OPEN_TICKS
+	return VoidPillars.door_ticks(_w.boss_flow) if has_boss_room() else BossFlow.DOOR_OPEN_TICKS
 
 
 ## The interact press would open the boss door now (the prompt).
@@ -2526,12 +2593,16 @@ func boss_strike_index(i: int) -> int:
 		return -1
 	var st := actor_state_ticks(i)
 	var gap := maxi(1, atk.mark_gap_ticks)
+	var strike := 0 if st == 0 else -1
 	match atk.move:
 		MOVE_PATTERN:
 			return maxi(
 				BulletPatterns.wave_at(atk.pattern, st),
 				BulletPatterns.cross_wave_at(atk.pattern, st)
 			)
+		MOVE_CROWN_RECALL:
+			if st == CrownRecall.recall_tick(atk):
+				strike = 1
 		MOVE_LEAP:
 			return 0 if st == atk.active_ticks - 1 else -1
 		MOVE_LANCES:
@@ -2545,7 +2616,18 @@ func boss_strike_index(i: int) -> int:
 			elif atk.move == MOVE_SPIKE_BURST or atk.move == MOVE_SPIKE_CHASE:
 				strikes = atk.steps
 			return st / gap if st % gap == 0 and st / gap < strikes else -1
-	return 0 if st == 0 else -1
+	return strike
+
+
+## The turn is a warning between the two releases. It deals no damage.
+func crown_turns_now(i: int) -> bool:
+	var atk := BossAi.attack_of(_w, i)
+	return (
+		atk != null
+		and atk.move == MOVE_CROWN_RECALL
+		and actor_state(i) == STATE_ACTIVE
+		and actor_state_ticks(i) == CrownRecall.recall_tick(atk) - atk.gap_ticks
+	)
 
 
 func _lance_striking(atk: BossAttackTable, st: int) -> int:
@@ -3225,7 +3307,55 @@ func shards() -> int:
 	return _w.shards
 
 
-## Shards the portal left behind on the way to this floor (half of the unspent ones).
+func has_soul() -> bool:
+	return _w.soul != null
+
+
+func bound_soul() -> Dictionary:
+	return _w.soul.read(_w) if _w.soul != null else {}
+
+
+func devour_quote(code: int, slot: int) -> Dictionary:
+	return SoulDevour.quote(_w, code, slot)
+
+
+func forgotten_cinematic() -> bool:
+	return _w.forgotten != null and _w.forgotten.cinematic()
+
+
+func forgotten_room() -> int:
+	return _w.forgotten.room if _w.forgotten != null else -1
+
+
+## HUD cues do not need to rebuild door geometry and attack warnings.
+func forgotten_cue() -> Dictionary:
+	var z := _w.forgotten
+	if z == null or not z.sealed():
+		return {}
+	var a := _w.actors
+	var i := a.index_of(z.actor_id) if z.phase == FORGOTTEN_PHASE.DUEL else -1
+	return {
+		"phase": z.phase,
+		"elapsed": _w.tick - z.phase_tick,
+		"move": z.move,
+		"age": z.age,
+		"hp": a.hp[i] if i > 0 else 0,
+		"max_hp": a.max_hp[i] if i > 0 else 1,
+	}
+
+
+func forgotten() -> Dictionary:
+	return ForgottenDuel.read(_w) if _w.forgotten != null else {}
+
+
+## Keep the shoulder light on the same side of collision walls as its hero.
+func follower_path(goal: Vector2) -> Vector2:
+	var p := _w.player_pos()
+	var hit := _w.wall_entry(p, goal, 0.18)
+	return goal if hit < 0.0 else p.lerp(goal, maxf(0.0, hit - 0.06))
+
+
+## Shards the portal left behind on the way to this floor.
 func shards_left_behind() -> int:
 	return _w.shards_left_behind
 
@@ -3864,7 +3994,12 @@ func minimap_flags() -> PackedInt64Array:
 
 func room_sealed(room: int) -> bool:
 	return (
-		room >= 0 and (_w.arenas.room == room or (_w.lockdown != null and _w.lockdown.room == room))
+		room >= 0
+		and (
+			_w.arenas.room == room
+			or (_w.lockdown != null and _w.lockdown.room == room)
+			or (_w.forgotten != null and _w.forgotten.room == room and _w.forgotten.sealed())
+		)
 	)
 
 
@@ -4504,6 +4639,43 @@ func event_choice_block(k: int, c: int) -> int:
 ## The tick a fight or defence last finished (-1 none).
 func event_done_tick() -> int:
 	return _w.ev.done_tick
+
+
+## The Beacon has a dedicated receipt. Ignore only its own pickup in the generic ticker,
+## even if an ordinary pickup of the same card arrived on that tick.
+func is_beacon_pickup(e: SimEvent) -> bool:
+	var k := _w.ev.done_pedestal
+	return (
+		k >= 0
+		and e.tick == _w.ev.done_tick
+		and e.source_id == _w.ev.ids[k]
+		and event_choice_reward(k, 0) == EVENT_REWARD_POWER
+	)
+
+
+## This grant is provisional until the player accepts the Three of a Kind exchange.
+func beacon_waiting() -> bool:
+	var k := _w.ev.done_pedestal
+	return (
+		k >= 0
+		and _w.swap_source == BuildSlots.Source.GRANT
+		and challenge_swap()
+		and event_choice_reward(k, 0) == EVENT_REWARD_POWER
+		and event_choice_card(k, 0) == _w.swap_code
+	)
+
+
+## The charge that just completed. Its roll is the final grant, never a new draw.
+func beacon_received(index: int = -1) -> int:
+	var k := _w.ev.done_pedestal
+	if k < 0 or (index >= 0 and index != k) or event_choice_reward(k, 0) != EVENT_REWARD_POWER:
+		return -1
+	var code := event_choice_card(k, 0)
+	# Three of a Kind can defer the grant until the player accepts a swap.
+	if code >= 0 and Offers.type_of(code) == Offers.POWER:
+		if RunPowers.copies(_w, Offers.power_of(code)) == 0:
+			return -1
+	return code
 
 
 ## The pedestal being defended (-1 none), the share held (0..1) and the ring's radius.
@@ -5266,6 +5438,10 @@ func affinity_sense_m() -> float:
 	return _w.affinity.table.secret_sense_m if _w.affinity != null else 0.0
 
 
+func cartographer() -> bool:
+	return _w.soul != null and _w.soul.id == BoundSoul.CARTOGRAPHER
+
+
 func affinity_maps_secrets() -> bool:
 	return _w.affinity != null and _w.affinity.table.map_secrets
 
@@ -5277,7 +5453,11 @@ func secret_spots() -> Array[Dictionary]:
 	var f := _w.floor_layout
 	if has_timed_door():
 		out.append(
-			{"pos": f.door_centers[f.timed_door], "room": timed_host(), "found": timed_opened() > 0}
+			{
+				"pos": f.door_centers[f.timed_door],
+				"room": timed_host(),
+				"found": timed_opened() > 0 or timed_shut_tick() >= 0
+			}
 		)
 	if has_rune_puzzle():
 		out.append(
@@ -5364,6 +5544,62 @@ func elite_vulnerable(i: int) -> bool:
 	return EliteAi.vulnerable(_w, i)
 
 
+## Remaining banner integrity or tension of a hooked line, normalised.
+func elite_special(i: int) -> float:
+	var a := _w.actors
+	if ElitePatterns.planted(a, i):
+		return a.lock_len[i] / ElitePatterns.banner_hp(a, i)
+	if a.kinds[i] == KIND_HARPOONER and a.state[i] == STATE_ACTIVE and a.lock_len[i] > 0:
+		return clampf(float(a.state_t[i] + 1) / ElitePatterns.SLACK, 0, 1)
+	return 0.0
+
+
+func harpoon_tip(i: int, reel_to := Vector2.INF) -> Vector2:
+	var a := _w.actors
+	if a.state[i] == STATE_ACTIVE and a.lock_len[i] > 0:
+		return player_pos()
+	if a.lock_len[i] < 0 and a.state[i] == STATE_ACTIVE:
+		return ElitePatterns.origin(a, i)  # Reeling starts on recovery, not at the slack age.
+	if a.lock_len[i] < 0 and a.state[i] == STATE_RECOVER:
+		var ratio := float(a.state_t[i]) / EliteAi.table_of(_w, i).recover_ticks
+		return ElitePatterns.origin(a, i).lerp(
+			a.pos(i) if reel_to == Vector2.INF else reel_to, ratio
+		)
+	return Vector2.INF
+
+
+## Signed turn from the locked lunge to the follow-up. Read the same value
+## during windup, contact and recovery so an offscreen approach cannot flip it.
+func duel_sweep_turn(i: int) -> int:
+	return ElitePatterns.sweep_turn(_w, i)
+
+
+func duel_travel_ticks(i: int) -> int:
+	var a := _w.actors
+	var total := ceili(maxf(a.lock_len[i], 0) / ElitePatterns.LUNGE)
+	if a.state[i] == STATE_ACTIVE:
+		total -= a.state_t[i] + 1
+	return maxi(0, total)
+
+
+## A wide cut only hits on entry. Its original warning gives the contact
+## shape even on Continue and if a renderer skipped that single active tick.
+func elite_sweep(i: int) -> Dictionary:
+	var a := _w.actors
+	if a.kinds[i] != KIND_IRON_DUELIST and a.kinds[i] != KIND_STANDARD_BEARER:
+		return {}
+	if a.pick[i] != ELITE_BASIC:
+		return {}
+	var recovering := a.state[i] == STATE_RECOVER and a.state_t[i] < 3
+	if a.state[i] != STATE_ACTIVE and not recovering:
+		return {}
+	return ElitePatterns.warning(_w, i, EliteAi.table_of(_w, i), {})
+
+
+func guard_radius(i: int) -> float:
+	return EliteAi.table_of(_w, i).range_m
+
+
 ## The Conduit i's beam while it fires (and a moment after), else null.
 func elite_beam(i: int) -> Obb:
 	return EliteAi.beam_now(_w, i)
@@ -5371,6 +5607,10 @@ func elite_beam(i: int) -> Obb:
 
 func breaker_charging(i: int) -> bool:
 	return Breaker.charging(_w.actors, i)
+
+
+func breaker_connected(i: int) -> bool:
+	return breaker_charging(i) and _w.actors.lock_len[i] < 0
 
 
 func breaker_waves(i: int) -> Dictionary:

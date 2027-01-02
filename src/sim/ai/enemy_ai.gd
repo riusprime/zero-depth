@@ -20,6 +20,7 @@ const KEEP_AWAY: Array[int] = [
 	ActorStore.Kind.MINE_LAYER,
 	ActorStore.Kind.SNIPER,
 	ActorStore.Kind.RIFT_HUNTER,  # Circling 4-6 m away between Rift Steps
+	ActorStore.Kind.HARPOONER,
 	ActorStore.Kind.CONDUIT,  # drifting 7-10 m away
 	ActorStore.Kind.WIRE_WEAVER,  # The Weaver and the Thrower keep their band (RuinsRocks)
 	ActorStore.Kind.STONE_THROWER,
@@ -240,10 +241,10 @@ static func is_priority(kind: int) -> bool:
 	return kind == ActorStore.Kind.MENDER
 
 
-## Phase 3 for a row GDScript runs (ZdWorld.rows_for_script: the table kinds think natively, NativeAi): an elite's
-## own (EliteAi), else the staggered plan, the clocks, and a signature's (RuinsRocks), an egg's (BossSignatures) or the
-## plain state machine (the Cinder Priest: its vent is CanyonShore's).
+## Phase 3 for script rows. NativeAi handles the table kinds.
 static func think(w: World, i: int) -> void:
+	if ForgottenState.owns(w.actors.kinds[i]):
+		return  # ForgottenDuel owns movement and attacks.
 	if w.actors.state[i] >= AbyssSiege.ARRIVE and w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER:
 		return  # Heart core assault, advanced by move() after the hero's input.
 	var a := w.actors
@@ -391,11 +392,16 @@ static func on_death(w: World, i: int) -> void:
 ## Phase 5 for a row GDScript runs (the table kinds steer natively, NativeAi): a signature's own walk (RuinsRocks),
 ## else the walk along its last plan; a melee walker stops the tick it touches the player.
 static func move(w: World, i: int) -> void:
+	if ForgottenState.owns(w.actors.kinds[i]):
+		return  # ForgottenDuel owns movement and attacks.
 	if w.actors.state[i] >= AbyssSiege.ARRIVE and w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER:
 		AbyssSiege.move(w, i)
 		return
 	var a := w.actors
 	var kind := a.kinds[i]  # Read once: an actor's kind never changes
+	if ElitePatterns.owns(kind) and a.state[i] != State.MOVE:
+		ElitePatterns.move(w, i)
+		return
 	if kind == ActorStore.Kind.BREAKER and a.state[i] == State.ACTIVE:
 		if Breaker.charging(a, i):
 			Breaker.advance_charge(w, i)

@@ -68,11 +68,12 @@ func test_the_numbers_are_the_approved_rows() -> void:
 	for t in CombatLab.tables():
 		if EliteAi.is_elite_kind(t.kind):
 			by[t.kind] = t
-	assert_eq(by.size(), 4, "three shared archetypes and the Void elite")
-	assert_eq(Elites.KINDS, [K.BREAKER, K.RIFT_HUNTER, K.CONDUIT])
+	assert_eq(by.size(), 8, "seven shared archetypes and the Void elite")
+	for idx in EliteDefinition.ARCHETYPES.size():
+		assert_eq(Elites.KINDS[idx], EliteCompiler.KINDS[EliteDefinition.ARCHETYPES[idx]])
 	var b: EnemyTable = by[K.BREAKER]
 	assert_eq(
-		[b.hp, b.elite.contact_damage, b.elite.damage, b.elite.basic_damage], [1250, 0, 32, 25]
+		[b.hp, b.elite.contact_damage, b.elite.damage, b.elite.basic_damage], [1500, 0, 32, 25]
 	)
 	assert_eq([b.elite.windup_ticks, b.elite.recover_ticks, b.elite.every_ticks], [60, 90, 360])
 	assert_eq([b.elite.radius_m, b.elite.vulnerable_permille], [3.0, 1500])

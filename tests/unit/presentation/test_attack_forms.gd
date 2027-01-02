@@ -68,7 +68,7 @@ func test_every_layer_is_light_or_lit_matter() -> void:
 	for id: StringName in _view.pools:
 		var material := _view.pool(id).material_override
 		if id == &"ember_bed":
-			# The floor fire mixes its coals, moving flame and sparks in one shader.
+			# The floor mark is a single coal shader.
 			assert_true(material is ShaderMaterial)
 			if material is ShaderMaterial:
 				assert_eq(material.shader, AttackFormView.EmberBed.SHADER)

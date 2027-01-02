@@ -19,14 +19,35 @@ static func advance(w: World) -> void:
 	if w.boss_flow.opened_tick < 0 or w.floor_layout == null or w.floor_layout.boss_room < 0:
 		return
 	w.legendary_id = w.add_reward(RewardStore.Kind.LEGENDARY, w.floor_layout.boss_spawn, 0)
-	w.legendary_picks = w.legendary_table.extra_picks(w.loop)  # v0.8.0 RR
+	w.legendary_picks = w.legendary_table.extra_picks(w.loop) + int(heart_bonus(w))
+
+
+## On later visits the three outdoor pillars earn another choice at this same altar.
+## First-clear status belongs to this fight, even after the profile records the win.
+static func heart_bonus(w: World) -> bool:
+	var z := w.boss_fight.abyss
+	var flow := w.boss_flow
+	return (
+		z != null
+		and not z.first_clear
+		and z.state >= AbyssState.Mode.VICTORY
+		and w.legendary_table != null
+		and flow != null
+		and flow.boss_index == z.table
+		and flow.pillar_ticks.count(VoidPillars.CHARGE_TICKS) == VoidPillars.COUNT
+	)
 
 
 ## A card was just taken from reward i. True when it is the legendary altar with picks left: one is used,
 ## the offer is cleared (its other cards back in the pool) and the altar stays for the next open (Rewards.choose then
-## keeps it). No draw.
+## keeps it). A cleared Heart saves each spent pick together with the resulting offer state.
 static func another_pick(w: World, i: int) -> bool:
-	if not is_legendary(w, i) or w.legendary_picks <= 0:
+	if not is_legendary(w, i):
+		return false
+	var z := w.boss_fight.abyss
+	if z != null and z.state == AbyssState.Mode.CLEARED and w.legendary_id == w.rewards.ids[i]:
+		z.checkpoint_tick = w.tick
+	if w.legendary_picks <= 0:
 		return false
 	w.legendary_picks -= 1
 	w.rewards.set_offer(i, PackedInt32Array())

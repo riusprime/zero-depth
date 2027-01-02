@@ -93,6 +93,36 @@ func test_every_creature_has_a_motion_profile_and_draws_in_the_shared_pools() ->
 	assert_eq(_layer.lights_asked(), 0, "no competition with the attack lights")
 
 
+func test_elite_releases_distinguish_the_attack_and_follow_the_hook_socket() -> void:
+	var reader := WorldReader.new(_w)
+	var i := _add(WorldReader.KIND_IRON_DUELIST)
+	var cases := [
+		[WorldReader.KIND_IRON_DUELIST, WorldReader.ELITE_BASIC, Motion.Mark.SWIPE],
+		[WorldReader.KIND_IRON_DUELIST, WorldReader.ELITE_ABILITY, Motion.Mark.RUSH],
+		[WorldReader.KIND_RAMPART, WorldReader.ELITE_ABILITY, Motion.Mark.RUSH],
+		[WorldReader.KIND_STANDARD_BEARER, WorldReader.ELITE_BASIC, Motion.Mark.SLAM],
+		[WorldReader.KIND_STANDARD_BEARER, WorldReader.ELITE_ABILITY, Motion.Mark.CAST],
+		[WorldReader.KIND_HARPOONER, WorldReader.ELITE_ABILITY, Motion.Mark.FIRE],
+	]
+	for row: Array in cases:
+		_w.actors.kinds[i] = row[0]
+		_w.actors.pick[i] = row[1]
+		_w.actors.facing[i] = 1024
+		_w.actors.state[i] = WorldReader.STATE_WINDUP
+		_w.tick += 40
+		_fx.sync(reader)
+		_w.actors.state[i] = WorldReader.STATE_ACTIVE
+		_w.tick += 1
+		_fx.sync(reader)
+		assert_eq(_fx._releases.size(), 1)
+		if _fx._releases.size() == 1:
+			var beat := _fx._releases[0]
+			assert_eq(beat.mark, row[2])
+			if beat.kind == WorldReader.KIND_HARPOONER:
+				var tip := EliteAvatar.HOOK_START.rotated(Vector3.UP, PI * 0.5)
+				assert_almost_eq(beat.at, tip, Vector3.ONE * 0.001)
+
+
 func test_the_native_and_node_paths_share_the_actual_muzzle_and_latched_release() -> void:
 	var previous := ViewPrefs.enemy_vat
 	var reader := LatchedReader.new(WorldReader.new(_w))
@@ -199,7 +229,7 @@ func test_a_cut_follows_the_claw_and_an_offscreen_swing_uses_no_slot() -> void:
 	assert_eq(_layer.used(&"glow"), 1)
 
 
-func test_the_guard_braces_and_the_menders_halo_opens_with_its_crystals() -> void:
+func test_the_guard_braces_and_the_mender_lifts_its_crystal() -> void:
 	var guard: HordeAvatar = add_child_autofree(HordeAvatar.new())
 	guard.setup(WorldReader.KIND_SHIELD_BEARER)
 	var shield: Node3D = guard.parts.shield
@@ -217,16 +247,16 @@ func test_the_guard_braces_and_the_menders_halo_opens_with_its_crystals() -> voi
 	assert_gt(boot.position.y, rest + 0.07)
 	var mender: HordeAvatar = add_child_autofree(HordeAvatar.new())
 	mender.setup(WorldReader.KIND_MENDER)
-	var halo: Node3D = mender.parts.cross
-	var crystal: Node3D = mender.parts.crystal
-	mender._pose_parts(Vector4.ZERO)
-	var idle := halo.position
-	var still := crystal.position
-	mender._pose_parts(Vector4(1, 0, 0, 0))
-	assert_gt(halo.position.y - idle.y, 0.06)
-	assert_gt(crystal.position.x - still.x, 0.07)
-	mender._pose_parts(Vector4(1, 0, 0, PI))
-	assert_lt(halo.position.x, idle.x - 0.07)
+	var rig := mender._rig
+	rig.sample(&"idle", 0.0, 0.0)
+	var idle := rig.socket(&"HealTip")
+	var elbow := rig.socket(&"ElbowL")
+	rig.sample(&"heal", 0.0, 0.0)
+	assert_gt(rig.socket(&"HealTip").y - idle.y, .07)
+	assert_gt(rig.socket(&"ElbowL").distance_to(elbow), .01)
+	assert_true(mender.die())
+	mender.advance(.05)
+	assert_gt(mender.body.rotation.z, 0.0)
 
 
 func test_footfalls_require_travel_and_land_on_the_surface_not_in_midair() -> void:

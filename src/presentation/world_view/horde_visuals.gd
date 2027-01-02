@@ -13,6 +13,8 @@ const BEAM_W := 0.06
 const PACK_BEAMS := true
 const PACK_BEAM_HALF_W := 0.12
 
+var actors: ActorViews
+var _links := {}
 var _mines := {}
 var _mine_parts := MineParts.new()
 var _beams := {}
@@ -36,6 +38,7 @@ func sync(reader: WorldReader) -> void:
 	if _hold != null:
 		_hold.begin()
 	var beams := {}
+	_links.clear()
 	_pulse.batch.used = 0
 	# Only a Mender (its beam) or a Sniper (its tracer) is read here.
 	for i in reader.indices_of_kinds(
@@ -49,7 +52,7 @@ func sync(reader: WorldReader) -> void:
 				beams[id] = true
 				var from := reader.actor_pos(i)
 				var to := reader.actor_pos(j)
-				_beam(id, from, to)
+				_beam(id, from, to, reader.actor_facing(i))
 				var key := reader.regional_motion(i)
 				if key != &"":
 					if _pulse.batch.used == 0:
@@ -81,6 +84,12 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# The body is sampled after sync. Track its final pose on render frames too.
+	for id in _links:
+		var link: Array = _links[id]
+		var avatar := link[0] as HordeAvatar
+		if is_instance_valid(avatar) and avatar.is_inside_tree():
+			_place_beam(_beams[id], link[1], _source(avatar), link[2])
 	_beam_mat.albedo_color = Color(HordeAvatar.MEND, 0.55 + 0.35 * sin(_t * 14.0))
 	for k in range(_tracers.size() - 1, -1, -1):
 		var tr_node: MeshInstance3D = _tracers[k][0]
@@ -124,7 +133,7 @@ func _sync_mines(reader: WorldReader) -> void:
 			_mines.erase(id)
 
 
-func _beam(id: int, from: Vector2, to: Vector2) -> void:
+func _beam(id: int, from: Vector2, to: Vector2, facing: int) -> void:
 	var n: MeshInstance3D = _beams.get(id)
 	if n == null:
 		n = MeshInstance3D.new()
@@ -133,11 +142,29 @@ func _beam(id: int, from: Vector2, to: Vector2) -> void:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_beams[id] = n
 		add_child(n)
-	var a := SimPlane.to_3d(from, 1.55)
+	var socket := HordeAvatar.MEND_SOURCE.rotated(Vector3.UP, SimPlane.yaw_of(facing))
+	var a := SimPlane.to_3d(from) + socket
 	var b := SimPlane.to_3d(to, 0.6)
+	var avatar: HordeAvatar
+	if actors != null:
+		var root := actors.actor_node(id)
+		if root != null:
+			avatar = root.get_meta(&"enemy_avatar", null) as HordeAvatar
+			if avatar != null and avatar._rig != null:
+				a = _source(avatar)
 	var packed: Node3D = null
 	if _hold != null:
 		packed = _hold.hold(id, BossPackHold.beam_id(HordeAvatar.MEND), a, 1.0, {}, false)
+	if avatar != null and avatar._rig != null:
+		_links[id] = [avatar, packed, b]
+	_place_beam(n, packed, a, b)
+
+
+func _source(avatar: HordeAvatar) -> Vector3:
+	return to_local(avatar.body.to_global(avatar._rig.socket(&"HealTip")))
+
+
+func _place_beam(n: MeshInstance3D, packed: Node3D, a: Vector3, b: Vector3) -> void:
 	n.visible = packed == null
 	if packed != null:
 		BossPackHold.beam_place(packed, a, b, PACK_BEAM_HALF_W)

@@ -186,17 +186,19 @@ func _forces(s: Dictionary, sub: float) -> void:
 			pull *= smoothstep(0.0, 24.0, float(well.length) - tick)
 			pressure = maxf(pressure, pull * 0.82)
 		if not s.ray.is_empty():
+			var cast: StringName = s.get("cast_state", s.state)
 			var yaw := SimPlane.yaw_of(s.ray.angle)
 			_dir = FORWARD.rotated(UP, yaw)
 			_across = _dir.cross(UP)
-			if s.state == &"charge":
+			if cast == &"charge":
 				align = smoothstep(0.14, 0.94, Art.progress(s, sub))
-			elif s.state == &"fire":
+			elif cast == &"fire":
 				align = 1.0 - smoothstep(0.0, 31.0, age)
 				release = sin(PI * Art.fraction(age, 37.0))
-			elif s.state in [&"lock", &"target"]:
+			elif cast in [&"lock", &"target"]:
 				align = 1.0
 			pressure = align * 0.34
+	pressure += 0.65 * float(s.get("lift", 0.0)) + 0.46 * float(s.get("gravity", 0.0))
 
 
 func draw(s: Dictionary, hero: Vector3, time: float, sub: float, cut: bool) -> void:
@@ -218,6 +220,7 @@ func draw(s: Dictionary, hero: Vector3, time: float, sub: float, cut: bool) -> v
 	_last = time
 	if not _calm and s.state != &"victory":
 		var rate := 1.0 + 0.17 * float(s.phase) + pressure * 0.91 + consume * 0.54
+		rate += float(s.get("gravity", 0.0)) * 1.15
 		flow += dt * rate * (1.0 - fall)
 	cracks.visible = cut
 	ledge.visible = cut

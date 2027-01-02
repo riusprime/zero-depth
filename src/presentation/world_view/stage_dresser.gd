@@ -135,6 +135,17 @@ static func dress(f: Dictionary) -> Array:
 	# Authored layout props above still belong to the geometry they describe.
 	if f.get("biome", &"") not in [&"wispwood", &"belfry", &"hanging_market", &"void"]:
 		_decorate(out, f, rng)
+	if f.get("biome", &"") == &"void":
+		# Room themes and wall niches may both supply legacy fire barrels.
+		# Retain a visible stone over solid cover, and no light or niche.
+		for i in range(out.size() - 1, -1, -1):
+			var entry: Dictionary = out[i]
+			if entry.piece == &"fire_barrel":
+				if entry.has("niche") or entry.wall < 0:
+					out.remove_at(i)
+				else:
+					entry.piece = &"rock_large"
+					entry.kind = &"cover"
 	f.erase("_counts")
 	return out
 

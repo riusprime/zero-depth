@@ -52,6 +52,10 @@ static func merge_actor(root: Node3D, kind: int) -> void:
 
 ## Merges `avatar`'s rig. Returns {} when nothing was merged, else {pieces, bones, surfaces, instances}.
 static func merge(avatar: AvatarBase, kind: int, captured: Dictionary = {}) -> Dictionary:
+	# Owner rigs are a single weighted surface with their own Skeleton3D.
+	# A rigid rebind would discard the elbow, garment and banner weights.
+	if avatar.has_meta(&"owner_skeleton"):
+		return {}
 	var elite := elite_models and avatar is EliteAvatar and (avatar as EliteAvatar).has_model()
 	if (not enabled and not elite) or skip_kinds.has(kind) or avatar.merged_rig != null:
 		return {}
@@ -246,7 +250,12 @@ static func _meshes_for(
 				)
 				parts.append([arrays, rels[part[2]], part[2]])
 			var combined := _combine(parts)
-			if avatar is EliteAvatar and groups.size() == 1 and g["order"].size() == 1:
+			if (
+				avatar is EliteAvatar
+				and EliteAvatar.MODEL_IDS.has(avatar.kind)
+				and groups.size() == 1
+				and g["order"].size() == 1
+			):
 				EliteAvatar.Rig.attach(avatar, combined)
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, combined)
 		built.append(mesh)

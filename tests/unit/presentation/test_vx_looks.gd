@@ -235,7 +235,7 @@ func test_the_lasers_impact_has_no_element_extra_any_more() -> void:
 
 
 # --- V12, V14, V15, V47: the Void ----------------------------------------------------------------------------------
-func test_the_void_grows_tints_its_rim_and_trail_and_collapses() -> void:
+func test_the_void_grows_ignites_its_disk_and_collapses() -> void:
 	var v: VoidView = add_child_autofree(VoidView.new())
 	var w := W.world(&"gun", [&"gun_void", &"ember_core"], [[Vector2(4.0, 2.0), 100000]])
 	var r := WorldReader.new(w)
@@ -247,10 +247,11 @@ func test_the_void_grows_tints_its_rim_and_trail_and_collapses() -> void:
 	v.sync(r)
 	assert_almost_eq(v.growth, 1.0, 1e-4, "full size after its first ticks")
 	assert_ne(v.rim_color, VoidView.RIM, "V15: Fire tints the bent-light rim")
-	assert_ne(v.trail_color, VoidView.VIOLET, "and the dust trail")
+	assert_eq(v._lens_mat.get_shader_parameter(&"primary"), 1)
+	assert_eq(v.puffs, 0, "the fire is inside the lens even while moving")
 	_layer.begin(float(r.tick()))
 	v.draw_fx(_layer)
-	assert_gt(_layer.used(&"ember"), 0, "and adds its accent to the trail")
+	assert_eq(_layer.used(&"ember"), 0, "no separate fire cards behind the shot")
 	var gone := false
 	for t in 120:
 		W.run(w, 1, 0, 0)

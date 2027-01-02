@@ -1,11 +1,5 @@
 extends GutTest
-## v0.9.0 DP (owner Q26b: "the purple portal should be linked to one of the new puzzles or events, not be there as
-## default"; "one of the event rooms, in a big room, has activation purple runes … when you kill the boss the purple
-## portal appears"; "never in floor 1, 50% of appearing in floor 2 if does not appear, then warrantee on the next
-## floor"; the lead's reading: one a loop, none on floors 4-5): the sim side of the Purple Portal being earned.
-## - The chance: floor 1 never, floor 2 at the data's 50 % (over 2,000 run seeds), floor 3 certain when floor 2 had
-##   none and never when it had one, floors 4-5 never, the same again on each loop, none on a floor saved before DP.
-## - Whole runs as Main builds them (FloorPlan, the normal route): one purple room a loop, on floor 2 or 3 only.
+## The three conditional rolls permit a loop with no site.
 ## - No Deep gate unless earned: the boss's death opens the gate alone; the dais (one press, "Awaken") earns it: the
 ##   Deep gate has no invisible wall, the boss's death opens both (PORTAL_OPENED amount 1), walking in makes the next
 ##   floor Deep. Awakened after the boss died, it opens at once. A second press does nothing; the runes stay lit.
@@ -78,13 +72,9 @@ func _opened_amount(w: World) -> int:
 
 func test_the_chance_per_floor_and_one_a_loop() -> void:
 	var per := _secrets().purple_floor_permille
-	assert_eq(
-		per,
-		PackedInt32Array([0, 500, 1000, 0, 0]),
-		"the data: never 1, half on 2, sure on 3, none on 4-5"
-	)
+	assert_eq(per, PackedInt32Array([150, 350, 600, 0, 0]), "source floors 1 through 3 only")
 	var r := _run()
-	var want := {1: 0, 2: 500, 3: 1000, 4: 0, 5: 0}
+	var want := {1: 150, 2: 350, 3: 600, 4: 0, 5: 0}
 	for f: int in want:
 		r.floor_index = f
 		assert_eq(PurpleRunes.chance(r, per), want[f], "floor %d with none yet" % f)
@@ -94,25 +84,27 @@ func test_the_chance_per_floor_and_one_a_loop() -> void:
 	r.loop = 2
 	r.loop_floors = 5
 	r.floor_index = 2
-	assert_eq(PurpleRunes.chance(r, per), 500, "a new loop: the same rule again")
+	assert_eq(PurpleRunes.chance(r, per), 350, "a new loop: the same rule again")
 	r.floor_index = 1
-	assert_eq(PurpleRunes.chance(r, per), 0, "never a loop's floor 1")
+	assert_eq(PurpleRunes.chance(r, per), 150, "a new loop can offer an early trip")
 
 
-func test_floor_two_draws_it_half_the_time() -> void:
-	var hits := 0
-	var n := 2000
-	for s in n:
-		var r := _run(1 + s * 7919)
-		r.floor_index = 2
-		var draw := RngStream.derive(r.floor_seed(), PurpleRooms.STREAM)
-		if draw.chance_permille(PurpleRunes.chance(r, _secrets().purple_floor_permille)):
-			hits += 1
-	gut.p("PURPLE_CHANCE| floor2 seeds=%d drawn=%d" % [n, hits])
-	assert_between(hits, n * 46 / 100, n * 54 / 100, "about 50 % of floor 2s")
+func test_source_floor_draws() -> void:
+	var n := 4000
+	var per := _secrets().purple_floor_permille
+	for floor_no in range(1, 4):
+		var hits := 0
+		for i in n:
+			var r := _run(1 + i * 7919)
+			r.floor_index = floor_no
+			var draw := RngStream.derive(r.floor_seed(), PurpleRooms.STREAM)
+			hits += int(draw.chance_permille(PurpleRunes.chance(r, per)))
+		assert_almost_eq(float(hits) / n, per[floor_no - 1] / 1000.0, 0.03)
 
 
-func test_whole_runs_hold_one_purple_room_on_floor_two_or_three() -> void:
+func test_whole_runs_hold_at_most_one_purple_room_and_declining_counts() -> void:
+	var absent := 0
+	var early := 0
 	var on2 := 0
 	var on3 := 0
 	var runs := 16
@@ -136,11 +128,15 @@ func test_whole_runs_hold_one_purple_room_on_floor_two_or_three() -> void:
 			next.repo = _repo
 			next.build()
 			w = next.world
-		assert_eq(held.size(), 1, "run %d: one purple room (%s)" % [s, str(held)])
-		assert_true(held.size() == 1 and held[0] in [2, 3], "run %d: on floor 2 or 3" % s)
+		assert_lte(held.size(), 1)
+		assert_true(held.is_empty() or held[0] in [1, 2, 3])
+		absent += int(held.is_empty())
+		early += int(held.has(1))
 		on2 += 1 if held.has(2) else 0
 		on3 += 1 if held.has(3) else 0
 	gut.p("PURPLE_RUNS| runs=%d on_floor2=%d on_floor3=%d" % [runs, on2, on3])
+	assert_gt(absent, 0)
+	assert_gt(early, 0)
 	assert_gt(on2, 0, "some on floor 2")
 	assert_gt(on3, 0, "some on floor 3")
 

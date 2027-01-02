@@ -80,7 +80,7 @@ const DEFAULTS := {
 	"big_pull_mm": 4000,
 	"big_speed": 700,
 	"big_damage": 1200,
-	"rapid_period_ms": 400,
+	"rapid_period_ms": 534,  # 32 ticks, keeping Rapid Fire at 1.5x the base fire rate.
 	"rapid_life": 500,
 	"rapid_aura_mm": 700,
 	"rapid_damage": 700,
@@ -201,7 +201,7 @@ static func bounces(w: World, spec: AttackSpec) -> int:
 	)
 
 
-## Rapid Fire: the throw period `base` (ticks) of the plain 0.6 s becomes rapid_period_ms.
+## Rapid Fire: the throw period `base` (ticks) of the plain 0.8 s becomes rapid_period_ms.
 static func period(w: World, spec: AttackSpec, base: int) -> int:
 	if mask(spec) & RAPID == 0 or spec.period_ticks <= 0:
 		return base
@@ -278,9 +278,13 @@ static func held(w: World) -> bool:
 # --- Rows -----------------------------------------------------------------------------------------------------------
 ## The row of void projectile `sid` (a K_SHOT), or -1.
 static func row_of(s: ModifierState, sid: int) -> int:
-	for k in s.vm_kind.size():
-		if s.vm_kind[k] & KIND_MASK == K_SHOT and s.vm_pid[k] == sid:
+	# Six or more passes can ask for every live shot in a tick. Search the
+	# packed ID column natively, still excluding echoes and pending rings.
+	var k := s.vm_pid.find(sid)
+	while k >= 0:
+		if s.vm_kind[k] & KIND_MASK == K_SHOT:
 			return k
+		k = s.vm_pid.find(sid, k + 1)
 	return -1
 
 
@@ -407,7 +411,7 @@ static func steer(w: World, pi: int) -> void:
 		s.vm_aura[k] = maxi(s.vm_aura[k], radius)
 		s.vm_kind[k] |= F_STOPPED
 		return
-	if m & HOMING and sp > 0.0:
+	if m & HOMING and sp > 0.0 and KeeperFlight.can_home(w, pi):
 		_home(w, pi, k, at, sp)
 
 
@@ -478,7 +482,9 @@ static func on_end(w: World, spec: AttackSpec, pi: int, at: Vector2) -> void:
 		var j := _add(w, K_RING, 0, at, due, d, ang, w.take_root())
 		if j >= 0:
 			s.vm_r[j] = r
-	if m & ECHO:
+	if m & ECHO and w.wand_lanes.has(p.ids[pi]):
+		KeeperPatterns.void_echo(w, pi, spec, at, aura, pull)
+	elif m & ECHO:
 		var j := _add(
 			w, K_SPAWN, 0, at, w.tick, share(dmg, param(w, "echo_share")), ang, w.take_root()
 		)
@@ -487,6 +493,8 @@ static func on_end(w: World, spec: AttackSpec, pi: int, at: Vector2) -> void:
 			s.vm_aura[j] = maxi(1, aura * param(w, "echo_aura") / 1000)
 			s.vm_pull[j] = maxi(1, pull * param(w, "echo_pull") / 1000)
 	if m & SPLIT:
+		if KeeperPatterns.branch(w, pi, spec, at):
+			return
 		var n := mini_count(spec)
 		for q in n:
 			var a := (ang + q * SimTick.ANGLE_UNITS / n) & 4095

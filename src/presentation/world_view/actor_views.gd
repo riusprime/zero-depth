@@ -5,7 +5,6 @@ const Heroes := preload("heroes/rigs.gd")
 const Field := preload("actor_light.gd")
 const ChallengeSigns := preload("challenge_signs.gd")
 const BiomeFoes := preload("biome_foes/avatar.gd")
-## A constant dark contact disc keeps pale biome outlines off the ground.
 const CONTACT_COLOR := Color("#1A1A22")
 const CUBE := 0.7
 const BAR_W := 0.55
@@ -45,7 +44,6 @@ var bar_chunks: BarChunks  # The damage chunks on the bars over enemies and the 
 var hero_look := {}  # Wardrobe robe and rune, empty for Cream.
 var hero_rig: GDScript = Heroes.Keeper
 var cull: ScreenCull  # Updated by WorldViewRoot each tick.
-## Shared VAT enemies, allocated on first use.
 var vat_crowd: VatCrowd
 var batch: EnemyBatch
 ## This view's own batching switch (null: the shared batch_enemies; the probe's twin sets false).
@@ -141,6 +139,8 @@ func sync(reader: WorldReader) -> void:
 			batch, [ids, xs, ys, cols[1], cols[2], cols[3], struck], cols[5], leans
 		)
 	for i in ids.size():
+		if kinds[i] == WorldReader.KIND_FORGOTTEN or kinds[i] == WorldReader.KIND_FORGOTTEN_ECHO:
+			continue  # ForgottenView draws the reflection, its turret and spirits.
 		var id := ids[i]
 		alive[id] = true
 		var at := Vector2(xs[i], ys[i])

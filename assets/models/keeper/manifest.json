@@ -1,0 +1,64 @@
+{
+  "licence": "The project owner supplied the Mender, Iron Duelist, Standard Bearer, Rampart and Harpooner models and their base colour textures. The Mender portrait was rendered in Godot from the in-game Codex preview.",
+  "models": [
+    {
+      "id": "harpooner",
+      "path": "assets/models/keeper/harpooner.glb",
+      "sha256": "bb85ff7157f7ad433e67df8f97aee7129c1e6c4ed7cb25558b4806f30632d1c1"
+    },
+    {
+      "id": "iron_duelist",
+      "path": "assets/models/keeper/iron_duelist.glb",
+      "sha256": "ac54c94eb2740c44fa82812bf7826996c90527d2b1f0695b55ab4a51e4e4a66b"
+    },
+    {
+      "id": "mender",
+      "path": "assets/models/keeper/mender.glb",
+      "sha256": "cd7064fe6f0123921a3f3559338c4f558eee9e51ed8a883bcdad077aebf2d171"
+    },
+    {
+      "id": "rampart",
+      "path": "assets/models/keeper/rampart.glb",
+      "sha256": "e831829cbfd90b1e34f14a308902dd35fa3d48edf12e10ee636a2fdc9fcb76cd"
+    },
+    {
+      "id": "standard_bearer",
+      "path": "assets/models/keeper/standard_bearer.glb",
+      "sha256": "6d1353bcb0f5e5929767fac6e44b30bdc866814143ce9e1abb4cbfbf85a39770"
+    }
+  ],
+  "textures": [
+    {
+      "id": "harpooner_harpooner_basecolor",
+      "path": "assets/models/keeper/harpooner_harpooner_basecolor.jpg",
+      "sha256": "e08ad0638d3473c1c600936add8d8307de6134925b3847366ac2e7edaa36b4ca"
+    },
+    {
+      "id": "iron_duelist_iron_duelist_basecolor",
+      "path": "assets/models/keeper/iron_duelist_iron_duelist_basecolor.jpg",
+      "sha256": "752acb5176d732fb01cc842f37ea53ebb1730c68fd51eceacc6138445ced942a"
+    },
+    {
+      "id": "mender_mender_basecolor",
+      "path": "assets/models/keeper/mender_mender_basecolor.jpg",
+      "sha256": "67ecefb3fab07f0f13a6b1cf455fedf136f1e54c5eadb0d63d5ab49cb54aa8de"
+    },
+    {
+      "id": "rampart_Rampart_basecolor",
+      "path": "assets/models/keeper/rampart_Rampart_basecolor.jpg",
+      "sha256": "afa7c45257b49bf962fab810cb21c1f4b0efb01d564d113a44acbe6ddf9fa2ff"
+    },
+    {
+      "id": "standard_bearer_Standart_Bearer_basecolor",
+      "path": "assets/models/keeper/standard_bearer_Standart_Bearer_basecolor.jpg",
+      "sha256": "05b4540c8cfc5230c1100ab620a847108e1543ce058bd2182a15eefc3dd41c5a"
+    }
+  ],
+  "portraits": [
+    {
+      "id": "mender",
+      "path": "assets/ui/codex/enemies/mender.webp",
+      "sha256": "281a5f173ab7d93f5bd810702fa3bcf71afadc189b7f8949f9e659c24a2def76"
+    }
+  ]
+}

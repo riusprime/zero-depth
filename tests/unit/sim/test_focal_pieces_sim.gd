@@ -107,6 +107,9 @@ func _assert_hall(w: World, want: Array, label: String) -> Vector2:
 func _assert_gate_pair(
 	run: RunState, palette: StringName, historical: Array, fresh: Array, label: String
 ) -> void:
+	# The pinned rooms include their original pact and shrine placements.
+	# Hold that layout fixed while comparing just the two portal collision rules.
+	run.exploration_from = run.run_floor() + 1
 	var w := SaveLab.build_floor(run, palette)
 	var layout := w.floor_layout
 	var keys := _wall_keys(w)

@@ -33,12 +33,16 @@ Open the Hall and the comparisons locally in a browser. In the campaign hall, co
 Open `project.godot` in the matching editor and press F5 after import. Build the native library first on a fresh checkout.
 
 Use Godot 4.8 stable, as pinned in `scripts/setup_toolchain.sh`. The simulation runs its hot loops in C++. **Build the native library** once per checkout. It needs Python 3 with SCons (`pip install -r native/requirements.txt`), git, and Visual Studio's C++ x64
-tools on Windows or gcc on Linux ([`native/README.md`](native/README.md)).
+tools on Windows, GCC on Linux or Xcode Command Line Tools on macOS ([`native/README.md`](native/README.md)).
+On macOS, use a terminal matching the editor's architecture and set
+`export GODOT=/Applications/Godot.app/Contents/MacOS/Godot` before running these commands.
 
 ```bash
 bash scripts/native/ensure.sh                          # build the library (debug), then import
 "${GODOT:-godot}" --path .                            # play
 ```
+
+For Metal shader precompilation and particle and audio cleanup on Apple Silicon, see the [project-local Mac editor](docs/macos/README.md).
 
 On Windows, run Bash scripts from Git Bash and Godot natively. Set `GODOT` and `GODOT_CONSOLE` to the same 4.8 console executable as shown in [the Windows setup](docs/boost/GODOT_4_8.md). [`CLAUDE.md`](CLAUDE.md) has the full list of
 commands.

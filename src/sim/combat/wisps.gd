@@ -103,7 +103,7 @@ static func advance(w: World) -> void:
 		var from := pos(w, k, n)
 		var foe := target(w, from, spec)
 		if foe >= 0:
-			_fire(w, spec, from, w.actors.pos(foe))
+			_fire(w, spec, from, w.actors.pos(foe), k)
 	WispMods.advance(w, spec, n)  # Orbit's touches, Mine's drops, the rings and gaps running out
 
 
@@ -123,7 +123,7 @@ static func target(w: World, from: Vector2, spec: AttackSpec) -> int:
 	return best
 
 
-static func _fire(w: World, spec: AttackSpec, from: Vector2, to: Vector2) -> void:
+static func _fire(w: World, spec: AttackSpec, from: Vector2, to: Vector2, emitter := 0) -> void:
 	var dmg := WispMods.take(w, shot_milli(w, spec))  # Thousandths; the carry deals the whole part
 	var tags := SimEvent.TAG_PROJECTILE
 	var ctx := AttackContext.make(from, Kin.angle_of(to - from), dmg, 0, tags, &"")
@@ -133,6 +133,8 @@ static func _fire(w: World, spec: AttackSpec, from: Vector2, to: Vector2) -> voi
 	ctx.size_permille = SHOT_SIZE_PERMILLE
 	ctx.muzzle_m = MUZZLE_M
 	ctx.extra_pierce = EXTRA_PIERCE
+	ctx.emitter = emitter
+	ctx.keeper = KeeperWandCards.active(w)
 	Attacks.launch(w, spec, ctx)
 
 

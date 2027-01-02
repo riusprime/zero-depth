@@ -42,9 +42,14 @@ checkout (below); after that the scripts that run tests keep it current themselv
 Use the official Godot 4.8 stable editor for this checkout. The descriptor sets a minimum of 4.8. Keep each project's
 API dump, generated descriptor and native libraries together. Close the editor and player before rebuilding.
 
-Run the commands below from the project root in Git Bash on Windows or Bash on Linux. Use Python 3, Git and an x86-64
-C++ toolchain. On Windows, install the Visual Studio C++ x64 tools. The helper uses `vswhere -prerelease -latest`
+Run the commands below from the project root with Python 3 and Git. On Windows, use Git Bash and install
+the Visual Studio C++ x64 tools. The helper uses `vswhere -prerelease -latest`
 to find Visual Studio and reads the environment from `vcvars64.bat`. On Linux, use GCC and G++ from `build-essential`.
+
+On macOS, install the Xcode Command Line Tools (`xcode-select --install`) and set
+`export GODOT=/Applications/Godot.app/Contents/MacOS/Godot`. The build uses Apple Clang and targets the
+architecture reported by `uname -m`. Use a native terminal with the arm64 editor on Apple Silicon or
+the x86_64 editor on Intel. The resulting `.dylib` files are for the local architecture only.
 
 Put the matching editor on `PATH` as `godot` or set `GODOT` to its absolute path. On Windows, use the console
 executable `Godot_v4.8-stable_win64_console.exe` alongside its GUI executable. Check for

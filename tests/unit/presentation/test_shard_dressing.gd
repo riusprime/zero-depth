@@ -499,6 +499,11 @@ func test_the_view_builds_the_clusters_with_outline_glow_and_bobbing_fragments()
 		assert_gt(node.mesh.get_surface_count(), 0, "a baked mesh")
 		var m := node.material_override as ShaderMaterial
 		assert_not_null(m.next_pass, "an outline pass")
+		assert_eq(float(m.get_shader_parameter(&"spill")), ShardCluster.SPILL)
+		if ViewPrefs.effects_density != "low":
+			var bounce := node.get_node("CrystalBounce") as MultiMeshInstance3D
+			assert_gt(bounce.multimesh.instance_count, 0)
+			assert_eq(bounce.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		var tint: Array = ShardCluster.TINTS[&"night_rocks"]
 		assert_eq(m.get_shader_parameter(&"body"), tint[0], "the biome's tint")
 		assert_gt(float(m.get_shader_parameter(&"glow_energy")), 0.0, "a soft inner glow")

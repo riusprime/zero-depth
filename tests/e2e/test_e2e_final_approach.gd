@@ -131,6 +131,7 @@ func test_the_ascension_portal_opens_the_approach_and_two_pylons_wake_the_coloss
 	assert_eq(hud.interact.prompt_text(), "", "no prompt by a lit pylon")
 	await e.frames(120)
 	assert_null(w.final_fight, "one pylon: still no boss")
+	assert_true(await e.walk_to(f.causeway_top * 0.47, 1.0), "round the altar")
 	assert_true(await e.walk_to(f.pylons[1], 1.2), "walked over to pylon B")
 	await e.tap(KEY_E)
 	await e.frames(3)

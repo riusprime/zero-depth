@@ -81,6 +81,9 @@ var _caption_label := Label.new()
 var _held := {}
 ## Cue id -> the looping player its held sound uses, made on its first hold and kept.
 var _held_players := {}
+## A beam that started just behind a doorway can still be heard on entry.
+## Remember its start time without taking a voice or starting a cooldown.
+var _nearby_heals: Dictionary[int, float] = {}
 
 
 func _init() -> void:
@@ -149,6 +152,8 @@ func setup(p_profile: ProfileStore) -> void:
 func attach(reader: WorldReader, biome: StringName) -> void:
 	finish_warm()
 	proximity.silence()
+	_pool.attach(reader)
+	_nearby_heals.clear()
 	_reader = reader
 	_fold_fight = false
 	if _listener != null:
@@ -175,6 +180,8 @@ func finish_warm() -> void:
 
 
 func detach() -> void:
+	_pool.attach(null)
+	_nearby_heals.clear()
 	_reader = null
 	_abyss_room = false
 	_collapse_db = 0.0
@@ -250,14 +257,21 @@ func sync(reader: WorldReader = null) -> void:
 		return
 	if _listener != null:
 		_listener.position = SimPlane.to_3d(_reader.player_pos(), LISTENER_HEIGHT)
-	for req: Array in events.collect(_reader):
+	_pool.update(_now)
+	var requests := events.collect(_reader)
+	for i in requests.size():
+		var req: Array = requests[i]
 		play(
 			req[0],
 			req[1],
 			req[2],
 			req[3] if req.size() > 3 else 0.0,
-			req[4] if req.size() > 4 else &""
+			req[4] if req.size() > 4 else &"",
+			events.sources.get(i, SfxMixer.LOCAL)
 		)
+	# A new beam gets first use of the shared heal cooldown on room entry.
+	if not _nearby_heals.is_empty():
+		_resume_heals()
 	if _abyss_room:
 		_heart_voices()
 	hold(&"prism_ray", events.impacts.prism_live)
@@ -343,13 +357,55 @@ func advance(delta: float) -> void:
 		_caption_layer.visible = false
 
 
+func _resume_heals() -> void:
+	var sound := stream_for(&"mender_heal")
+	var tail_source := 0
+	var tail_age := INF
+	var origin := Vector2.ZERO
+	for source: int in _nearby_heals.keys():
+		var age := _now - _nearby_heals[source]
+		var i := _reader.actor_index(source)
+		if sound == null or age >= sound.get_length() or i < 0 or _reader.actor_dead(i):
+			_nearby_heals.erase(source)
+			continue
+		var at := _reader.actor_pos(i)
+		if SfxMixer.same_room(_reader, at):
+			_nearby_heals.erase(source)
+			# Resume just the freshest audible tail. Older simultaneous tails
+			# must not occupy both voices before the next live heal.
+			if age < tail_age and SfxMixer.world_gain(_reader.player_pos().distance_to(at)) > 0.0:
+				tail_source = source
+				tail_age = age
+				origin = at
+	if tail_source > 0:
+		play(&"mender_heal", origin, 1.0, 0.0, &"", tail_source, tail_age)
+
+
+func _in_range(cue: AudioCueDefinition, pos: Variant, source: int) -> bool:
+	if _reader == null or not pos is Vector2 or cue.bus != &"sfx" or source == SfxMixer.BOSS:
+		return true
+	if SfxMixer.world_gain(_reader.player_pos().distance_to(pos)) == 0.0:
+		return false
+	if cue.id == &"mender_heal" and not SfxMixer.same_room(_reader, pos):
+		if source > 0:
+			_nearby_heals[source] = _now
+		return false
+	return true
+
+
 ## Plays cue `id` (at sim-plane `pos` when given; null = not positional), unless its voice limit or cooldown
 ## refuses. Returns whether it was allowed. A cue whose file is missing still shows its caption.
 func play(
-	id: StringName, pos: Variant = null, pitch: float = 1.0, gain_db := 0.0, bus: StringName = &""
+	id: StringName,
+	pos: Variant = null,
+	pitch: float = 1.0,
+	gain_db := 0.0,
+	bus: StringName = &"",
+	source := SfxMixer.LOCAL,
+	offset_s := 0.0
 ) -> bool:
 	var cue: AudioCueDefinition = cues.get(id)
-	if cue == null:
+	if cue == null or not _in_range(cue, pos, source):
 		return false
 	if id == &"ui_move" and _now < _ui_quiet_until:
 		return false
@@ -359,6 +415,7 @@ func play(
 	var count := _pool.busy(_now) + _held.size()
 	var priority := (
 		cue.duck
+		or source == SfxMixer.BOSS
 		or cue.bus != &"sfx"
 		or bus != &""
 		or cue.voice_key() == &"warnings"
@@ -372,13 +429,12 @@ func play(
 		_pool.make_room(_now, _held.size())
 	var stream := _bank.next_take(id, cue, policy.is_repeat(cue, _now))
 	var ps := pitch * (1.0 + _rng.randf_range(-cue.pitch_jitter, cue.pitch_jitter))
-	var seconds := (stream.get_length() / ps) if stream != null else 0.5
+	var seconds := (stream.get_length() - offset_s) / ps if stream != null else 0.5
 	if cue.bus == &"sfx" and bus == &"" and pos is Vector2:
-		var distance := _reader.player_pos().distance_to(pos) if _reader != null else 0.0
-		gain_db += policy.combat_gain(cue, _now, distance)
+		gain_db += policy.combat_gain(cue, _now)
 		if cue.takes > 1:
 			gain_db += _rng.randf_range(-1.25, 0.85)
-	policy.note_play(cue, _now, seconds)
+	policy.note_play(cue, _now, seconds, offset_s if id == &"mender_heal" else 0.0)
 	if cue.duck:
 		_duck_until = maxf(_duck_until, _now + minf(seconds, WARNING_DUCK_S))
 	if id == &"ui_confirm" or id == &"ui_back":
@@ -397,7 +453,9 @@ func play(
 			panned,
 			at,
 			_now,
-			seconds
+			seconds,
+			source,
+			offset_s
 		)
 	return true
 

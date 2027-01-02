@@ -23,15 +23,9 @@ const CAPS := {
 	&"trail": 8,  # Blade swing ribbons
 	&"mark": 48,  # Lasting floor marks
 }
-## The pack's particles live in world
-## space, and Godot does not size a world-space particle by its node's scale, so a spark scaled to 0.1 still drew its
-## flares and glows full size (the white starbursts at every bolt's end, the hits' flashes). Every effect that stands
-## where it was spawned now has local particles (the node's scale sizes them); only the families that fly keep world
-## space, for their trails (FireballViews and the forms size those by hand).
+## Traveling effects use world-space particles for trails. Other particles inherit their node's scale.
 const WORLD_SPACE: Array[StringName] = [&"projectile", &"enemy_shot", &"trail"]
-## The pack's particles live in
-## world space, so a held effect moved further than JUMP_M in one frame (a key handed to another shot, a pooled
-## instance taken over) would draw its old trail across the screen; settle() starts its particles again.
+## Reset a reused trail after this much movement to avoid streaks across the map.
 const JUMP_M := 1.5
 ## ViewPrefs.effects_density -> the factor on CAPS.
 const DENSITY_FACTOR := {"low": 0.25, "medium": 0.55, "high": 1.0}
@@ -43,12 +37,7 @@ const HOLD_S := 0.1
 const LIFE_MARGIN_S := 0.1
 const ANIM := &"main"
 const WARM_AHEAD_M := 2.0
-## v0.10.5 W3-S4 (owner F10, 2026-11-04: attack particles "remain visible for several seconds after impact ...
-## approximately 0.2 seconds would feel more appropriate"): a player hit's scenes (the bolt and slash hits, the heavy
-## impacts, the guard / weak / deflect sparks, the forms' crit, bounce and rune hits) ran their own 0.8-1.3 s (an
-## animated scene's particles re-emitted for all of it, an impact's smoke lived 1.2 s). Now each plays whole within
-## [seconds] (its scene sped up) and goes back to its pool once the draw time is [ticks] sim ticks past its spawn
-## (follow() reads VfxCore.now, so it pauses and replays with the sim; no Timer). Starting values.
+## Play the full effect within [seconds] and pool it after [ticks] of simulation time.
 const SHORT := {
 	&"vx1_hit_ember": [0.2, 15.0],
 	&"vx1_hit_frost": [0.2, 15.0],
@@ -77,8 +66,7 @@ const SHORT := {
 ## again through its 1.2 s and it reads as two or three blasts).
 const ONCE: Array[StringName] = [&"explosion", &"impact"]
 
-## The pack scene's child nodes an id never shows (the meteor's landing drops vfx_impact_01's white-hot Core sphere,
-## its smoke and its tall streaks; the pack's files stay as they are).
+## Child nodes permanently hidden by effect ID.
 const HIDE := {
 	# The stock shockwaves are two billboard hoops. Retain the blast itself,
 	# flying cinders and dust, leaving the full silhouette to the impact.
@@ -90,10 +78,7 @@ const HIDE := {
 	&"bx_rail": ["BeamPivot/BeamScalor/BeamOuter"],
 }
 
-## The light pillars and pulses drawn quieter than their scenes were made, to sit with the flat-shaded floor (the
-## pack's files stay as they are): "glow" scales each material's emission_strength (less bloom, less additive),
-## "height" squashes the scene on Y (a shorter column), "dark" darkens the body colours (secondary, tertiary) while
-## the primary, the bright edge, stays: a pulse reads as a darker floor wave with a thin bright edge.
+## Glow scales emission, height scales Y, dark shades the secondary and tertiary colors.
 const LOOK := {
 	&"bx_pillar_light": {"glow": 0.3, "height": 0.45, "dark": 0.35},
 	&"tw_portal_exit": {"glow": 0.3, "height": 0.45, "dark": 0.35},
@@ -142,13 +127,9 @@ var reused := 0
 var spawned_in := {}
 
 var _def: PackFxDefinition
-## id -> Array[Node3D]. v0.10.5 PC (owner PERF_PLAYLOG_2: the filled pools put ~2,300 idle nodes in the tree, paid
-## for every frame): an idle instance waits outside the scene tree (kept here, freed with the pack) and joins it again
-## when spawned.
+## Idle instances wait outside the tree until leased, and are freed with the pack.
 var _idle := {}
-## Released instances still in the tree, hidden: node -> the msec of its release. Hits and statuses spawn many times a
-## second; an instance taken out of the tree at its release and put back at its next spawn paid both moves (its every
-## child leaves and joins the renderer), so the last few of an id rest in the tree for REST_MS first.
+## Keep recent releases hidden in the tree for REST_MS to avoid repeated renderer registration.
 var _resting := {}
 var _rest_check_ms := 0
 ## Held projectiles and persistent status effects have no countdown.
@@ -159,8 +140,7 @@ var _info := {}  # Node3D -> {anim, colors, speed, life, lights}
 var _live_n := {}  # id -> its live instances
 var _batches := {}  # effect id -> ProjectileMeshBatch
 
-## The live instances by instance id, and how many each family has live, kept with _live, so is_live
-## and has_room (every held effect asks them every frame) read one key instead of walking every live effect.
+## O(1) membership and capacity checks for held effects.
 var _live_ids := {}  # instance id -> the same entry as in the ordered _live list
 var _family_n := {}
 var _held := false
@@ -732,6 +712,26 @@ func is_live(node: Node3D) -> bool:
 	return node != null and _live_ids.has(node.get_instance_id())
 
 
+## Sample a held pose without evicting any live shots. The caller frees the node.
+static func shot_sample(pack: PackFx, id: StringName, colors: Dictionary) -> Node3D:
+	var row := pack._def.row(id) if pack._def != null else -1
+	if row < 0 or pack._def.families[row] != &"enemy_shot":
+		return null
+	var sample := pack._make(pack._def.scenes[row])
+	if sample == null:
+		return null
+	var info: Dictionary = pack._info[sample]
+	pack._info.erase(sample)
+	pack._colour(sample, info, colors, row)
+	sample.scale = Vector3.ONE * pack._def.scales[row]
+	var anim := info["anim"] as AnimationPlayer
+	if anim != null and anim.has_animation(ANIM):
+		anim.play(ANIM)
+		anim.seek(0.0, true)
+		anim.pause()
+	return sample
+
+
 ## Give the batch the exact pose and material it will see on first use.
 ## Keep the prefilled instance parked and never evict a live shot to warm one.
 func _prime_projectile(id: StringName, sample: Node3D, colors: Dictionary, hide: Array) -> void:
@@ -894,10 +894,7 @@ static func is_warmed(effect_id: StringName) -> bool:
 	return _warmed.has(effect_id)
 
 
-## Queues every effect scene in the table for the loader threads (once; PackFxSessionWarm calls it at the menu and
-## pump_requests() each frame). Asked all at once, the requests filled the worker pool's low-priority threads, and
-## any other low-priority task (a save's write) waited behind every one of them: a menu frame of 9 s with the pool
-## capped (evidence STARTUP_FREEZE).
+## Stage requests across frames so a full queue cannot block other low-priority jobs such as saves.
 static func request_scenes(read_only := false) -> void:
 	_background_reads = read_only
 	var def := shared_def()

@@ -14,11 +14,8 @@ extends RefCounted
 ##   between them is live: it blocks the hero's way (block_hero: pushed back to the side it came from; shots and the
 ##   enemies pass) and a touch hurts for its damage at most every cable_period_ticks (CABLE_EFFECT, no actor's attack:
 ##   the recap's CAUSE_KEY). Breaking either post (or killing the Weaver) drops the cable, and its other post goes.
-## - R2 Scrap Hound (Ruins): fast; circles the hero circle_m away (its side by its id). Only while the hero attacks
-##   (the primary or the shot held, or a swing running) and the hound stands within rear_half_arc of the hero's back
-##   (the opposite of its aim) does it turn in (WINDUP: its eyes flash; it tracks you until HOUND_COMMIT_TICKS before),
-##   then darts (charge_speed, to HOUND_PAST_M past you, at most charge_distance_m) and bites once on contact. Any hit
-##   on it during the turn-in or the dart stops it (a yelp: RECOVER with YELPED, stagger_ticks long).
+## - R2 Scrap Hound (Ruins): circle, then feint outward before a committed pounce. A rear opening while the hero
+##   attacks can prompt an earlier, interruptible lunge. Both lock direction before takeoff and bite only once.
 ## - R3 Rock Lurker (Night Rocks): from its arrival it waits as a boulder (a wall of hide_half_m, inside its body, so
 ##   it is cover for both sides: the enemies' shots and sight stop on it, the hero's shots meet its body and hurt it).
 ##   Its cracks glow faintly and it rumbles when you are within rumble_m (the view's). When the hero comes within wake_m
@@ -49,6 +46,8 @@ const CABLE_MIN_M := 1.5
 const CABLE_SHORTEST_M := 1.5
 const CABLE_RETRY_TICKS := 30
 const HOUND_COMMIT_TICKS := 12
+const HOUND_CIRCLE_TICKS := 96
+const HOUND_FEINT_TICKS := 15
 const HOUND_PAST_M := 1.0
 ## Farther than circle_m + this, the hound walks the plan (the flow field round walls) instead of circling.
 const HOUND_FAR_M := 3.0
@@ -292,6 +291,11 @@ static func behind_hero(w: World, i: int) -> bool:
 	return Kin.angle_diff(at, back) <= t.rear_half_arc
 
 
+## Stagger pack attacks without drawing from the AI stream.
+static func _pounce_tick(id: int) -> int:
+	return HOUND_CIRCLE_TICKS + (id * 17) % 42
+
+
 static func _hound_think(w: World, i: int, t: EnemyTable) -> void:
 	var a := w.actors
 	var to := w.player_pos() - a.pos(i)
@@ -299,9 +303,16 @@ static func _hound_think(w: World, i: int, t: EnemyTable) -> void:
 	match a.state[i]:
 		EnemyAi.State.MOVE:
 			a.facing[i] = Kin.angle_of(to)
-			if _may_start(w, i, t, dist) and hero_attacking(w) and behind_hero(w, i):
-				_begin(w, i, t, a.pos(i), Kin.angle_of(to))
-				a.pick[i] = a.hp[i]
+			var committed := a.state_t[i] >= _pounce_tick(a.ids[i])
+			if not committed and not (hero_attacking(w) and behind_hero(w, i)):
+				return
+			if _may_start(w, i, t, dist):
+				var aim := Kin.angle_of(to)
+				if EnemyAi.clear_run(w, a.pos(i), aim, dist, t.radius_m) < dist - t.radius_m:
+					return
+				_begin(w, i, t, a.pos(i), aim)
+				# A chip hit can interrupt a surprise lunge, but not the fully telegraphed pounce.
+				a.pick[i] = 0 if committed else a.hp[i]
 				a.fire_cd[i] = 0
 		EnemyAi.State.WINDUP:
 			if a.hp[i] < a.pick[i]:
@@ -376,7 +387,10 @@ static func _hound_move(w: World, i: int, t: EnemyTable, slow: float) -> void:
 	if dist <= t.circle_m + HOUND_FAR_M and a.plan_block[i] == 0:
 		var u := to / dist
 		var side := 1.0 if a.ids[i] % 2 == 0 else -1.0
-		var radial := u * clampf((dist - t.circle_m) / HOUND_CLOSE_M, -1.0, 1.0)
+		var until := _pounce_tick(a.ids[i]) - a.state_t[i]
+		var feint := until > 0 and until <= HOUND_FEINT_TICKS
+		var orbit := t.circle_m + (1.55 if feint else 0.0)
+		var radial := u * clampf((dist - orbit) / HOUND_CLOSE_M, -1.0, 1.0)
 		var turn := Vector2(-u.y, u.x) * side + radial
 		var l := Kin.length(turn)
 		dir = EnemyAi.steer(w, at, turn / l if l > 0.0001 else u, t.radius_m)
@@ -595,7 +609,7 @@ static func telegraph(w: World, i: int) -> Dictionary:
 			if st == EnemyAi.State.WINDUP or (st == EnemyAi.State.ACTIVE and a.lock_len[i] > 0.0):
 				return {
 					"shape": &"lane",
-					"ground": false,
+					"ground": true,
 					"obb": dart_lane(w, i),
 					"progress": progress if st == EnemyAi.State.WINDUP else 1000
 				}

@@ -14,6 +14,7 @@ var _cuffs: Array[Node3D] = []
 func _tailor() -> void:
 	hood.position = Vector3(0.016, EYE + 0.014 - HIP_Y, 0)
 	_cowl()
+	Cut.finish_cloth(self)
 	_mantle()
 	_fit(0.114)
 	for s: float in [-1, 1]:
@@ -95,7 +96,11 @@ func _mantle() -> void:
 			ring[i].y -= row.w * (1.0 if i % 4 == 0 else (0.32 if i % 2 else 0.0))
 		rings.append(ring)
 	for i in range(1, rings.size()):
-		layers.stitch(rings[i - 1], rings[i], Cut.GOLD if i == 2 else cloak_color)
+		var dye := cloak_color.darkened(0.18) if i == 1 or i == 4 else cloak_color
+		if i == 3:
+			layers.gather(rings[i], rings[i - 1], dye)
+		else:
+			layers.stitch(rings[i - 1], rings[i], Cut.GOLD if i == 2 else dye)
 	layers.cap(rings[0], Vector3.UP, Cut.UNDER)
 	layers.cap(rings[-1], Vector3.ZERO, cloak_color)
 	layers.attach(self, torso, "VotiveMantle")
@@ -181,8 +186,8 @@ func _weave() -> void:
 			_seam(waist[side], waist[back], end[back], end[side])
 			continue
 		var dye := SHADOW if i == 7 or i == 0 else VELVET
-		fabric.panel(top[i], top[j], waist[j], waist[i], dye)
-		fabric.panel(waist[i], waist[j], end[j], end[i], dye)
+		fabric.panel(top[i], top[j], waist[j], waist[i], dye.darkened(0.14))
+		fabric.pleat(waist[i], waist[j], end[j], end[i], dye)
 	for i in [1, 7]:
 		var offset := Vector3.RIGHT * 0.006
 		var a: Vector3 = top[0].lerp(top[i], 0.27) + offset
@@ -202,7 +207,7 @@ func _seam(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	var r := a.lerp(b, 0.807)
 	var u := d.lerp(c, 0.756)
 	var v := d.lerp(c, 0.807)
-	fabric.panel(a, l, u, d, VELVET)
+	fabric.pleat(a, l, u, d, VELVET)
 	fabric.panel(l, r, v, u, HEM_GOLD)
 	fabric.panel(r, b, c, v, VELVET)
 

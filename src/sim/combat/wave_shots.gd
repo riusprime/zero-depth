@@ -46,7 +46,10 @@ static func half_m(w: World, s: AttackSpec) -> float:
 
 ## Half the band of wave projectile `pi` now (m): its own width (v0.9.5 FC8 WaveMods: Big Shot, Rapid Fire, a child).
 static func half_of(w: World, pi: int) -> float:
-	return Stats.area(w, WaveMods.band_mm(w, pi, Attacks.projectile_spec(w, pi)) / 2000.0)
+	return (
+		Stats.area(w, WaveMods.band_mm(w, pi, Attacks.projectile_spec(w, pi)) / 2000.0)
+		* KeeperVolley.lane(w, pi).get("size", 1.0)
+	)
 
 
 ## Tick phase 6 (ModifierRuntime.advance, after VoidShots.advance clears the waits that are over): each Wave shot's
@@ -125,6 +128,9 @@ static func _band(w: World, pi: int, waiting: Dictionary[Vector2i, bool]) -> voi
 			ctx.depth = spec.depth
 			ctx.proc_pct = maxi(1, 100 >> spec.depth)
 			ctx.secondary = (p.second_of(pi) & ProjectileStore.SECONDARY) != 0
+		ctx.wand = KeeperVolley.lane(w, pi)
+		if not ctx.wand.is_empty():
+			ctx.damage = KeeperVolley.damage(w, ctx.wand, aid, ctx.wand.base)
 		Attacks.land(w, spec, ctx, i, at, w.actors.pos(i))
 
 
@@ -136,6 +142,7 @@ static func read(w: World) -> Array[Dictionary]:
 	var p := w.projectiles
 	for pi in _shots(w):
 		var dir := WaveMods.heading(w, pi)
+		var lane := KeeperVolley.lane(w, pi)
 		(
 			out
 			. append(
@@ -145,6 +152,9 @@ static func read(w: World) -> Array[Dictionary]:
 					"dir": dir if dir != Vector2.ZERO else Vector2.RIGHT,
 					"half": half_of(w, pi),
 					"depth": DEPTH_M,
+					"modified": not lane.is_empty(),
+					"size": lane.get("size", 1.0),
+					"returning": lane.get("returning", false),
 				}
 			)
 		)
