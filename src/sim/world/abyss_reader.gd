@@ -227,16 +227,13 @@ static func _waves(w: World, z: AbyssState) -> Array:
 		var i := w.actors.index_of(z.invaders[z.lane])
 		if i > 0 or age < tell + 28:
 			entries.append(_incursion(w, z, z.lane, i, age, tell))
-		if age >= AbyssWaves.REFILL - tell:
-			age -= AbyssWaves.REFILL - tell
-	else:
-		age = (z.defense_ticks - AbyssWaves.DURATION) % AbyssWaves.DASH_WAVE
-	if age >= tell:
+	age = AbyssHunters.age(z)
+	if age >= tell or z.hunter_bearing < 0:
 		return entries
-	var missing := AbyssAnchors.count(z.hunter_mask)
+	var missing := AbyssHunters.count(z)
 	if missing:
 		var warning := _incursion(w, z, z.lane, -1, age, tell)
-		warning.mouth = AbyssWaves.hunter_mouth(z)
+		warning.mouth = AbyssHunters.mouth(z)
 		warning.hunters = missing
 		entries.append(warning)
 	return entries

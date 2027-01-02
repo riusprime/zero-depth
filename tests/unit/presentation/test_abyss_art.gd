@@ -796,6 +796,18 @@ func _check_combined_tells() -> void:
 		var debris := view.rifts.shards.multimesh
 		assert_gte(debris.visible_instance_count, 20 + (15 if reduced else 24))
 		assert_lte(debris.visible_instance_count, debris.instance_count)
+		var base := debris.visible_instance_count
+		var extras := PackedInt32Array()
+		for k in 8:
+			extras.append(w.add_enemy(ActorStore.Kind.VOID_MOTE, Kin.dir(k * 512) * 10.0))
+		view.sync(reader)
+		assert_eq(view.rifts._motes.size(), 8)
+		assert_eq(
+			debris.visible_instance_count, base + 16, "both facets survive two rifts and lift"
+		)
+		for id in extras:
+			w.actors.dead[w.actors.index_of(id)] = 1
+		w._remove_dead()
 		assert_eq(view.scene.drift, 0.0, "lift before inward travel")
 		assert_gt(view.scene.lift, 0.0)
 		assert_eq(view.scene.gravity, 0.0)

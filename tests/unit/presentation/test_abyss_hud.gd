@@ -303,11 +303,11 @@ func test_hidden_rift_still_shows_its_bearing_and_reserved_count_until_release()
 	for code in ["en", "es"]:
 		TranslationServer.set_locale(code)
 		for i in 4:
-			_heart.lane = i
+			_heart.hunter_bearing = i * 1024
 			_heart.hunter_mask = (1 << (i + 1)) - 1
 			_heart.defense_ticks = AbyssWaves.TELL - 1
 			_bar.sync(_reader)
-			var delta := AbyssWaves.hunter_mouth(_heart) - _heart.center
+			var delta := AbyssHunters.mouth(_heart) - _heart.center
 			assert_eq(cue._bearing, MinimapView.turn(delta).normalized())
 			assert_true(cue.flank.visible)
 			assert_eq(cue._hunters, i + 1)

@@ -598,6 +598,9 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		if not due is PackedInt32Array:
 			return false
 		obj.lz_echo_lane.resize(due.size())
+	elif obj is AbyssState and f == &"hunter_bearing":
+		# Four-slot previews had no fixed direction. Start on the next full tell.
+		obj.hunter_bearing = -1
 	elif obj is AbyssState and f == &"hunter_mask":
 		obj.hunter_mask = 0  # Old waves wait until the next complete warning.
 	elif obj is AbyssState and f in [&"defense_ticks", &"lane"] and not data.has(&"defense_ticks"):

@@ -73,16 +73,10 @@ func test_clock_tells_rosters_replacements_and_continue_at_second_44() -> void:
 		assert_eq(info.warning_left, AbyssWaves.TELL)
 		assert_true(info.incursions[0].portal)
 		CombatLab.idle(w, AbyssWaves.TELL)
-		var team: Array = AbyssWaves.SQUADS[wave % 4]
-		assert_eq(w.actors.size(), team.size() + 2)
-		assert_eq(w.actors.pos(w.actors.index_of(z.invaders[side])), info.incursions[0].mouth)
-		# Every wave starts fresh when the previous hunters were defeated.
-		for j in team.size():
-			var slot: int = side if j == 0 else j + 3
-			var i := w.actors.index_of(z.invaders[slot])
-			assert_gt(i, 1)
-			if i > 1:
-				assert_eq(w.actors.kinds[i], team[j])
+		var i := w.actors.index_of(z.invaders[side])
+		assert_gt(i, 1)
+		assert_eq(w.actors.pos(i), info.incursions[0].mouth)
+		assert_eq(w.actors.kinds[i], ActorStore.Kind.VOID_STALKER)
 		for tick in range(AbyssWaves.TELL, AbyssWaves.WAVE - (60 if wave == 5 else 0)):
 			if w.actors.size() > 2 and w.projectiles.owner.has(z.actor_id):
 				overlap = true
@@ -91,14 +85,8 @@ func test_clock_tells_rosters_replacements_and_continue_at_second_44() -> void:
 			cap = maxi(cap, w.actors.size() - 2)
 			if tick == 170:
 				_hit(w, w.actors.index_of(z.invaders[side]))
-				_hit(w, w.actors.index_of(z.invaders[4]))
-			if tick == AbyssWaves.REFILL:
-				assert_eq(w.actors.size(), team.size() + 1)
-			if tick == 390 and wave != 5:
-				for i in range(2, w.actors.size()):
-					_hit(w, i)
 			w.step(InputFrame.new())
-	assert_eq(cap, 5)
+	assert_eq(cap, 12)
 	assert_true(overlap)
 	assert_gte(names.size(), 3)
 	assert_eq(z.defense_ticks, 2640)
@@ -150,27 +138,36 @@ func _warned_hunters(w: World) -> int:
 	return 0
 
 
-func test_refill_keeps_its_announced_slots_through_a_late_kill_and_continue() -> void:
+func test_second_flank_keeps_announced_slots_through_a_late_kill_and_continue() -> void:
 	var w := _room()
 	var z := w.boss_fight.abyss
-	CombatLab.idle(w, 170)
+	CombatLab.idle(w, 150)
+	assert_eq(_warned_hunters(w), 2)
+	var tear := AbyssHunters.mouth(z)
+	var cast := z.hunter_mask
+	assert_eq(cast, 3 << 3)
 	_hit(w, w.actors.index_of(z.invaders[z.lane]))
 	_hit(w, w.actors.index_of(z.invaders[4]))
-	CombatLab.idle(w, AbyssWaves.REFILL - AbyssWaves.TELL - 170)
-	assert_eq(_warned_hunters(w), 1)
+	w.actors.set_pos(0, -w.player_pos())
 	CombatLab.idle(w, AbyssWaves.TELL - 2)
 	_hit(w, w.actors.index_of(z.invaders[5]))
 	w.step(InputFrame.new())
-	assert_eq(z.defense_ticks, AbyssWaves.REFILL - 1)
-	assert_eq(_warned_hunters(w), 1, "late loss cannot join the open rift")
+	assert_eq(z.defense_ticks, 239)
+	assert_eq(z.hunter_mask, cast, "late losses cannot join the open rift")
+	assert_eq(AbyssHunters.mouth(z), tear, "the threat stays where it opened")
+	assert_eq(_warned_hunters(w), 2)
 	_resume(w, 1)
-	assert_gt(w.actors.index_of(z.invaders[4]), 0, "announced replacement arrived")
-	assert_eq(w.actors.index_of(z.invaders[5]), -1, "unannounced slot remains empty")
-	CombatLab.idle(w, AbyssWaves.WAVE - AbyssWaves.REFILL)
-	assert_gt(_warned_hunters(w), 0)
-	CombatLab.idle(w, AbyssWaves.TELL - 1)
+	assert_eq(w.actors.index_of(z.invaders[4]), -1, "unannounced slot remains empty")
 	assert_eq(w.actors.index_of(z.invaders[5]), -1)
-	w.step(InputFrame.new())
+	var first := w.actors.pos(w.actors.index_of(z.invaders[7]))
+	var second := w.actors.pos(w.actors.index_of(z.invaders[8]))
+	assert_almost_eq((first + second) * 0.5, tear, Vector2.ONE * 0.001)
+	CombatLab.idle(w, 60)
+	assert_eq(_warned_hunters(w), 3)
+	CombatLab.idle(w, AbyssWaves.TELL - 1)
+	assert_eq(w.actors.index_of(z.invaders[4]), -1)
+	_resume(w, 1)
+	assert_gt(w.actors.index_of(z.invaders[4]), 0)
 	assert_gt(w.actors.index_of(z.invaders[5]), 0)
 
 
@@ -365,3 +362,181 @@ func test_older_saves_do_not_grow_an_endless_third_opening() -> void:
 	CombatLab.idle(w, 6)
 	assert_ne(z.state, S.RUPTURE)
 	assert_eq(z.cycle, 4)
+
+
+func test_an_uncleared_flank_accumulates_to_twelve_without_replacing_survivors() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	var peak := 0
+	var smallest := 12
+	for tick in AbyssWaves.DURATION:
+		var guard := w.actors.index_of(z.invaders[z.lane])
+		if guard > 0 and not w.actors.invuln[guard]:
+			_hit(w, guard)
+		w.step(InputFrame.new())
+		peak = maxi(peak, w.actors.size() - 2)
+		if z.defending() and tick > 1600:
+			smallest = mini(smallest, w.actors.size() - 2)
+	assert_eq(peak, 12, "one gold-lane attacker shares the limit with all pursuing enemies")
+	assert_gte(smallest, 11, "survivors should keep fighting between lanes")
+	assert_eq(z.defense_ticks, AbyssWaves.DURATION)
+	assert_true(z.traversing())
+	assert_eq(w.actors.size(), 4)
+	assert_eq(w.kills, 0)
+	assert_eq(w.shards, 0)
+
+
+func test_eight_hunting_waves_give_each_flank_a_full_tell_and_separate_bearing() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	var previous := Vector2.ZERO
+	var ticks := PackedInt32Array()
+	var last := -1
+	var total := 0
+	var small := 0
+	var seen := {}
+	var promised := 0
+	var delay := 0
+	var unmarked := 0
+	for tick in AbyssWaves.DURATION:
+		if _warned_hunters(w) > 0:
+			delay += 1
+			if delay == 1:
+				promised = _warned_hunters(w)
+				var fixed := AbyssHunters.mouth(z) - z.center
+				assert_gt(previous.distance_to(fixed), 9.0, "approach from a different direction")
+				previous = fixed
+		w.step(InputFrame.new())
+		var arrivals := 0
+		for i in range(2, w.actors.size()):
+			var id := w.actors.ids[i]
+			if not seen.has(id):
+				seen[id] = true
+				if z.invaders.find(id) >= 4:
+					arrivals += 1
+					if w.actors.kinds[i] == ActorStore.Kind.VOID_MOTE:
+						small += 1
+					assert_lt((w.actors.pos(i) - z.center).distance_to(previous), 1.15)
+			if not w.actors.invuln[i]:
+				_hit(w, i)
+		if arrivals == 0:
+			continue
+		if delay != 90 or arrivals != promised:
+			unmarked += 1
+		delay = 0
+		if ticks.size() % 2 == 0:
+			if last >= 0:
+				assert_between(z.defense_ticks - last, 300, 480, "five to eight seconds")
+			last = z.defense_ticks
+		else:
+			assert_between(z.defense_ticks - last, 120, 240, "second flank between waves")
+		ticks.append(z.defense_ticks)
+		total += arrivals
+	assert_eq(ticks.size(), 16, "eight waves with a second flank")
+	assert_eq(unmarked, 0)
+	assert_eq(total, 40)
+	assert_eq(small, 30)
+	assert_true(z.traversing())
+	assert_eq(w.kills, 0)
+	assert_eq(w.shards, 0)
+
+
+func test_mixed_enemy_queue_cannot_overflow_the_live_cap_or_steal_a_crystal_slot() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	# A mixed-room queue must also leave room for the incoming wave.
+	for i in 18:
+		w.queue_enemy(ActorStore.Kind.VOID_MOTE, Vector2(4, 1))
+	w.step(InputFrame.new())
+	assert_eq(w.actors.size(), 10)
+	assert_eq(_warned_hunters(w), 3)
+	CombatLab.idle(w, AbyssWaves.TELL - 2)
+	for i in 18:
+		w.queue_enemy(ActorStore.Kind.VOID_MOTE, Vector2(4, 1))
+	w.step(InputFrame.new())
+	assert_gt(w.actors.index_of(z.invaders[z.lane]), 0)
+	assert_eq(w.actors.size(), 14)
+	assert_false(w.has_pending_enemies())
+	CombatLab.idle(w, 60)
+	assert_eq(_warned_hunters(w), 0)
+	_hit(w, w.actors.index_of(z.invaders[z.lane]))
+	w.queue_enemy(ActorStore.Kind.VOID_MOTE, Vector2(5, 1))
+	w.step(InputFrame.new())
+	assert_eq(w.actors.size(), 13)
+	assert_false(w.has_pending_enemies())
+	CombatLab.idle(w, AbyssWaves.WAVE + AbyssWaves.TELL - z.defense_ticks)
+	assert_eq(w.actors.size(), 14)
+	assert_gt(w.actors.index_of(z.invaders[z.lane]), 0)
+
+
+func test_old_four_hunter_save_waits_for_the_next_new_warning() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	CombatLab.idle(w, 85)
+	z.invaders.resize(8)
+	z.hunter_bearing = -1
+	var snap := w.to_snapshot()
+	var data: Dictionary = snap.world[&"boss_fight"][&"abyss"]
+	data.erase(&"hunter_bearing")
+	var copy := World.from_snapshot(snap, _room())
+	assert_not_null(copy)
+	if copy == null:
+		return
+	assert_eq(w.state_hash(), copy.state_hash())
+	assert_eq(_warned_hunters(copy), 0)
+	CombatLab.idle(copy, 65)
+	assert_eq(copy.actors.size(), 3)
+	assert_eq(_warned_hunters(copy), 2)
+	_resume(copy, 90)
+	assert_eq(copy.actors.size(), 5)
+
+
+func test_practice_enemies_from_rise_and_the_mixed_queue_leave_no_extra_hunters() -> void:
+	var w := BossLab.world()
+	w.bosses.arena = Rect2(-22, -22, 44, 44)
+	w.actors.set_pos(0, Vector2(9, 6))
+	w.actors.invuln[0] = 100000
+	w.spawn_boss(BossLab.table_index(w, &"heart_of_the_abyss"), Vector2.ZERO)
+	CombatLab.idle(w, w.tuning.boss_intro_ticks - 1)
+	var z := w.boss_fight.abyss
+	assert_eq(z.state, S.RISE)
+	for k in 12:
+		w.queue_enemy(ActorStore.Kind.VOID_MOTE, Kin.dir(k * 340) * 9.0)
+	CombatLab.idle(w, 2 + AbyssWaves.TELL)
+	assert_eq(z.defense_ticks, AbyssWaves.TELL)
+	assert_gt(w.actors.index_of(z.invaders[z.lane]), 0)
+	assert_lte(w.actors.size() - 2, 12, "first lane also respects the cap")
+	for k in 10:
+		w.queue_enemy(ActorStore.Kind.VOID_SENTRY, Kin.dir(k * 409) * 9.0)
+	w.step(InputFrame.new())
+	assert_lte(w.actors.size() - 2, 12)
+	z.defense_ticks = AbyssWaves.DURATION - 1
+	w.step(InputFrame.new())
+	assert_true(z.traversing())
+	assert_lte(w.actors.size() - 2, 2, "crossing sheds outside enemies too")
+	_resume(w, 90)
+	assert_eq(w.actors.size() - 2, 2)
+	assert_eq(w.kills, 0)
+	assert_eq(w.shards, 0)
+
+
+func test_final_place_in_the_twelve_enemy_limit_is_telegraphed_and_saved() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	# Two untouched groups of five fill slots 4..13. One crystal attacker
+	# and the final pursuer can still overlap during the third wave.
+	CombatLab.idle(w, 630)
+	assert_eq(z.hunter_mask, 1 << 10)
+	assert_eq(_warned_hunters(w), 1)
+	assert_eq(w.actors.index_of(z.invaders[14]), -1)
+	var tear := AbyssHunters.mouth(z)
+	_resume(w, AbyssWaves.TELL - 1)
+	assert_eq(_warned_hunters(w), 1)
+	assert_eq(AbyssHunters.mouth(z), tear)
+	_resume(w, 1)
+	var last := w.actors.index_of(z.invaders[14])
+	assert_gt(last, 0)
+	if last > 0:
+		assert_eq(w.actors.pos(last), tear)
+	assert_eq(_warned_hunters(w), 0)
+	assert_eq(w.actors.size() - 2, 12)

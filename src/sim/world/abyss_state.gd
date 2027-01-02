@@ -65,8 +65,10 @@ const NEW_FIELDS := [&"cycle", &"trial", &"shattered", &"cracked", &"invaders", 
 # New courts count from the end of rise through the traversal, independently of casts.
 var defense_ticks := -1
 var lane := 0
-# Bits 0–3 reserve hunter slots 4–7 for the current rift warning.
+# Bits 0–10 reserve slots 4–14. The saved direction stays fixed until
+# the next rift so a move or Continue cannot relocate a warning.
 var hunter_mask := 0
+var hunter_bearing := -1
 var cycle := 0
 var trial := Trial.PATTERNS
 var shattered := 0
@@ -258,6 +260,9 @@ func hash_into(h: StateHasher) -> void:
 			if hunter_mask != 0:
 				h.add_int(-92)
 				h.add_int(hunter_mask)
+			if hunter_bearing >= 0:
+				h.add_int(-93)
+				h.add_int(hunter_bearing)
 		h.add_int(-63)
 		for value: int in [cycle, trial, shattered, cracked]:
 			h.add_int(value)

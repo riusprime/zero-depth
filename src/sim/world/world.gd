@@ -2243,8 +2243,15 @@ func _apply_spawns() -> void:
 	WaveMods.cull(self)  # And so many waves
 	SeekerMods.cull(self)  # And so many darts
 	WispMods.cull(self)  # And so many wisp mines
+	var places := _pending_enemies.size()
+	if places > 0 and heart != null and (heart.defending() or heart.traversing()):
+		# Late reinforcements can use only space not already promised by an open rift.
+		places = maxi(0, AbyssHunters.space(self, heart) - AbyssHunters.count(heart))
 	for s in _pending_enemies:  # Bosses: eggs and turrets.
+		if places == 0:
+			break
 		if enemy_table(s[0]) != null:
+			places -= 1
 			add_enemy(s[0], s[1])
 			SpawnDirector.scale_arrival(self, actors.size() - 1, run_ticks)  # Tier scaling too
 			if s.size() > 2:  # An egg

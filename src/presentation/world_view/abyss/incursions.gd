@@ -19,8 +19,9 @@ func build(host: Node3D) -> void:
 	var chip := Stone.new()
 	chip.seed_crystal(Vector3.ZERO, 0.42, 1.0, Stone.SUN)
 	_lit = Art.optical(preload("cinder.gdshader"), 0, true)
-	# Studs, beacon, two portals, path, falling stone and six body facets.
-	shards = Art.batch(host, "CoreGuard", chip.mesh(), _lit, 96, BOUNDS)
+	# Reserve both facets on every Mote even during a gravity lift with
+	# two open rifts, a lit lane and all eight integrity studs.
+	shards = Art.batch(host, "CoreGuard", chip.mesh(), _lit, 112, BOUNDS)
 
 
 func sample(reader: WorldReader, scene: Dictionary) -> void:
