@@ -67,6 +67,14 @@ The two posts frame the passage. Suspended stone fragments move independently. C
 
 Author one post with a separate sill and four floating pieces. Local +X faces the Heart. Each socket is 0.24 m beyond the edge of the opening. The veil, locks and collision stay in Godot.
 
+## Campaign cloth
+
+The Divine Hollow Crown, Summoner, Engineer and Duelist ran through the same inputs on seed 42, floor two. I used the campaign rigs, real level generator, hero light and normal companions in a Wispwood room and a Void room. The start position, full turn and movement matched across all eight runs. I selected the destination biome for this comparison and skipped the entrance. The approach used normal play inputs and the actual class attacks, with the camera following the character.
+
+The guide’s four-second film `Cloth.mp4` shows the eight takes together at 60 fps. It keeps the standard camera angle and moves closer to the cloth. Pause near frame 76 for the back view or frame 160 for an attack. Each tile contains 240 frames straight from the game view. The camera, scaling and 4× MSAA match across the two rows. Wispwood’s light through the leaves makes the tops of the hoods much brighter than the hems. In the Void, the trim and the silhouette do more of the work.
+
+I also checked 64 unzoomed 1,280 × 720 images in the running scene at a camera span of 17. A 60 × 60 sample around the player in each image had no pixels with all three channels above 249. Some individual channels did reach 255. The sample includes the character, nearby effects and part of the background. The original lighting study and the earlier meshes are available in the guide under the film. The private checks are `outfitScene2`, `live-cloth.gd`, `live-hood.mjs` and `clothFilm`.
+
 ## Integration
 
 - [Mender generator](../../../scripts/assets/mender_prep.py) defines the body, crystal and cross. The current model uses 1,304 triangles. Recheck the Codex portrait, the healing beam, shadows, animated crowd poses and low detail.

@@ -1,5 +1,7 @@
 # Keeper playtest · Void attack and cost
 
+The [installed preview 4 comparison](#installed-preview-4) gives the measured costs for the live fight and the fixed grid.
+
 ## What changed
 
 One launch now takes 48 ticks (0.80 s) instead of 36 (0.60 s). The rate goes from about 1.67 to **1.25 launches per second**, a 25% reduction. The original damage, 5.4 m/s travel, 18-tick aura and pull strength remain. Rapid Fire's 32-tick interval maintains its 1.5× cadence. Holding, tapping and alternating inputs use the same gate. Twin and Split can multiply one legal launch.
@@ -51,7 +53,7 @@ Times are milliseconds for the whole viewport. These measurements isolate drawin
 
 Local QA files are under `v015-work/keeper-abyss/` outside the game. The combat probe is `void_trials.gd` with output in `trial2/`. The sampling scripts are `profile_void.gd` and `profile_cache.gd` with outputs in `cpu_start/` and `cpu_lean/`. Editor render samples use `lens.gd`, `lens_before/` and `lens_c/`. Results use the corresponding `script-godot.log` files.
 
-## Windows Boost comparison
+## Earlier Windows Boost comparison
 
 **Results** on the unmodified Windows 0.15.2 and Keeper preview, both with the tuned Godot 4.8 executable and matching native release DLL. These are private local performance probes. The player loaded the game pack with an external benchmark driver in a separate directory. No driver ships with the game. Both runs used Vulkan Forward+, RTX 3060, 1440 × 900, high effects, TAA, separate render thread, no VSync and 60 fixed simulation ticks per second. CPU and GPU can overlap. Frame here means elapsed time between the end-of-draw samples, including simulation, view sync and submission. It is not a GPU-only figure or a promise of a particular display rate.
 
@@ -103,3 +105,37 @@ A separate quiet-host repeat of the 76-shot CPU probe matched all seven original
 | Shared native DLL | `4AE468E595D14B4C95EA6DBE4781D65F01428AC6976D5415BD8A4E390E4B58E1` |
 
 The local player harness is `boost-probe.ps1` with `boost-active.gd` under the same QA folder. Results are `bactive1` for standard and `kactive1` for Keeper. See each `probe.log`, `hashes.txt`, and `Shots` folder for the raw sample arrays and real-room captures. The quiet CPU run is `cpu_quiet1`.
+
+## Installed preview 4
+
+This Windows pair measures the installed preview at `538baec8b`, before the follow-up on Heart spawns. It uses the [same live Ruins room](#live-ruins-room), window, executable, DLL, build presets, inputs, sampling and exclusions described above. No other game tests or recordings ran alongside it. Each run reproduced its earlier enemy and projectile counts tick for tick in all three fights. The two versions have different firing rates.
+
+| Pack and build | Peak shots | Median | p95 | p99 | Over 16.67 ms | Draws | Simulation | Sync | GPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.15.2 basic | 5 | 6.997 | 10.071 | 14.526 | 0 | 413 | 1.314 | 2.731 | 5.582 |
+| Preview 4 basic | 5 | 7.098 | 8.493 | 11.723 | 0 | 415 | 1.352 | 2.908 | 5.533 |
+| 0.15.2 plain | 94 | 15.358 | 20.905 | 23.684 | 152 | 606 | 4.091 | 6.655 | 5.398 |
+| Preview 4 plain | 75 | 11.732 | 14.709 | 17.657 | 7 | 512 | 3.015 | 4.271 | 5.267 |
+| 0.15.2 Fire | 94 | 17.958 | 24.653 | 28.998 | 238 | 874 | 4.696 | 7.341 | 8.480 |
+| Preview 4 Fire | 75 | 13.259 | 17.607 | 20.826 | 36 | 744 | 3.360 | 4.788 | 8.043 |
+
+Times in ms. Draws, simulation, view sync and GPU are medians. These measurements overlap. The **Fire median fell 26.2% and p95 fell 28.6%** across 418 samples per player. There were 238 over-budget samples on stable and 36 in the preview. Neither had a Fire interval above 33.3 ms. Filtering the extra engine present leaves the Fire medians unchanged. Combat timing includes the slower gun, simulation optimizations, enemy changes and rendering work together.
+
+The preview's 47 samples at 60+ shots had a 14.496 ms median and 20.680 ms p95. Just ten reached 72+, at 15.349 ms median and 20.292 ms p95. This is too little evidence to promise smooth 60 FPS through every burst.
+
+### Holding the shot count at 72
+
+| Pack and build | Draws | CPU view median | GPU median | Frame median | Frame p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.15.2 plain | 297 | 0.786 | 0.866 | 1.585 | 2.512 |
+| Preview 4 plain | 72 | 0.479 | 0.794 | 2.435 | 2.714 |
+| 0.15.2 Fire | 297 | 0.774 | 0.867 | 1.521 | 2.465 |
+| Preview 4 Fire | 8 | 0.453 | 0.801 | 2.272 | 2.702 |
+
+The fixed grid reduced CPU and GPU work, but elapsed frame intervals **rose** for both plain and Fire. Fire's median went up 0.751 ms and p95 went up 0.237 ms. The two Windows pairs disagree on the direction of the p95 change in this empty scene. The repeated result is less draw work and a longer median interval in isolation.
+
+### Simulation checks
+
+All six 3,600-tick native editor checks met their configured targets. Mean and p99 in ms were 0.295 / 0.394 for reference, 0.323 / 0.950 for the floor, 0.423 / 0.876 for the boss, 0.682 / 1.857 for AI stress, 1.102 / 2.209 for stress and 1.141 / 4.016 for the horde. The horde target applies to the mean. Thirty-six horde ticks exceeded 4 ms. These timings exclude the renderer.
+
+The raw local results are in `bactiveFinal`, `kactiveFinal`, `paired-final.json` and `simBench1`. Reproduce the pair with `boost-paired-4.ps1` and `boost-active.gd` (SHA-256 `3e69824dc634688cbff43a92612c5c0879a40e3c88246a9e8fd14d077042ce3d`). The 0.15.2 pack above is unchanged. Preview 4 used `34F7F34E1A303C81D2BA4979E6DE4F97005DFFA6FC477D12239F9E87454B0380`.

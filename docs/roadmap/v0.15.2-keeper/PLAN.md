@@ -188,6 +188,8 @@ Retain the existing shop. Revisit the replacement event with the owner later.
 
 **Keep the current projectiles and attack patterns as the foundation.** The Heart should rival the Hollow Crown. Make the fight demanding and learnable. A modest damage build should have a path to victory over three phases. A strong build should earn a faster finish through its damage windows.
 
+**Updated after the next playtest.** Start waves every 5–8 seconds, cap enemies at 12 and send larger threats from different directions. Let two groups enter at once and bring in fresh enemies after kills. Keep Motes as support. The player will judge difficulty in practice. See the [timing and roster](HEART.md).
+
 ### How each phase plays
 
 **Fight and defend for 45 seconds.** Start 2,700 active ticks when control returns. The Heart fires while hunters attack the player and portal attackers threaten gold crystals. Show the next threatened lane and how many crystals must survive. Keep enemies arriving throughout boss animations. Pause the clock during menus and hit-stop.
@@ -196,17 +198,16 @@ Retain the existing shop. Revisit the replacement event with the owner later.
 
 **Give the player a completely quiet damage window.** When the Heart opens, stop all hostile fire, spawns, pulls and enemy attacks. Clear remaining hazards and attackers without awarding duplicate drops. Let the player unload uninterrupted. Resume only if the Heart survives and another phase is needed.
 
-### Four proposed Void squads
+### Four rotating Void squads
 
-**Show where each wave comes from.** A dark tear opens, debris lifts and silhouettes form before enemies step out. Spawn four or five enemies per wave. Include crystal attackers in this count. Replace losses without stacking full squads on top of each other.
+**Show where each wave comes from.** A dark tear opens, debris lifts and silhouettes form before enemies step out. The gold rift sends a crystal attacker. The hunter rifts use these rotations. Reserve a place for the gold attacker within the cap.
 
-**Pursuit, 4.** Two Abyss Motes, one Obsidian Stalker and one Gloam Weaver.
-
-**Crossfire, 5.** Two Abyss Motes, two Rift Sentries and one Obsidian Stalker.
-
-**Siege, 4.** One Abyssal Knight, two Obsidian Stalkers and one Gloam Weaver.
-
-**Flanking, 5.** Two Abyss Motes, one Rift Ray, one Obsidian Stalker and one Rift Sentry.
+| Main group | Extra flank on a double arrival | Reserve pair after kills |
+| --- | --- | --- |
+| Abyssal Knight, Obsidian Stalker, Abyss Mote | Rift Ray, Rift Sentry | Hollow Bloom, Obsidian Stalker |
+| Hollow Bloom, Obsidian Stalker, Rift Sentry | Abyssal Knight, Abyss Mote | Rift Ray, Gloam Weaver |
+| Rift Ray, Gloam Weaver, Obsidian Stalker | Hollow Bloom, Abyss Mote | Abyssal Knight, Abyss Mote |
+| Abyssal Knight, Gloam Weaver, Obsidian Stalker | Obsidian Stalker, Rift Sentry | Rift Ray, Rift Sentry |
 
 ### Make the pull visible before it moves the player
 
