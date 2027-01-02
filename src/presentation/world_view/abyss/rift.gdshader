@@ -26,5 +26,17 @@ void fragment() {
 	vec3 tone = mix(vec3(1.42,0.18,2.4),vec3(2.37,0.54,0.045),spec.y);
 	vec3 ribbon = tone * fire * (0.33 + 0.48*helix + ash*0.52);
 	vec3 strands = tone * (0.062 + 0.17*helix) * smoothstep(0.51,0.83,r);
-	ALBEDO = vec3(0.008,0.002,0.022) + (ribbon+strands) * (0.55 + spec.z * 0.94);
+	// Backlight the figures in the tear just before their spawn. Each
+	// repeated cell holds a head, pointed shoulders and two glowing eyes.
+	float show = smoothstep(0.25, 0.81, spec.z) * (1.0 - smoothstep(0.93, 1.0, spec.z));
+	vec2 q = vec2(p.x / 1.26 + 0.5, p.y + 0.31 * (1.0 - show));
+	q.x = (fract(q.x * spec.w) - 0.5) * 2.0;
+	float skull = length((q - vec2(0.0, 0.17)) * vec2(2.36, 4.5));
+	float cloak = abs(q.x) + 1.9 * abs(q.y + 0.32);
+	float shadow = 1.0 - smoothstep(0.92, 1.0, min(skull, cloak));
+	float eyes = length((abs(q.x) - 0.17) * vec2(10.0, 0.0) + vec2(0.0, 28.0 * (q.y - 0.16)));
+	float glow = 0.24 * (1.0 - shadow) + 0.9 * (1.0 - smoothstep(0.15, 1.0, eyes));
+	float inner = show * (1.0 - smoothstep(0.54, 0.69, r));
+	ALBEDO = vec3(0.008,0.002,0.022) + (ribbon+strands) * (0.55 + spec.z * 0.94)
+		+ tone * glow * inner;
 }

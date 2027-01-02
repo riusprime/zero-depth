@@ -69,6 +69,9 @@ func _init(
 	if not forge.is_empty():
 		keep.append(forge.pos)
 	if prop_style == &"void":
+		for room in reader.pillar_rooms():
+			keep.append(reader.floor_room(room).get_center())
+			_hidden_rects.append(reader.floor_room(room))
 		_fold_clear = _fold_sites(reader)
 		# The Heart has its own masonry, crystals and suspended causeways.
 		# Reserve the socket and rim as well as the playable circle.

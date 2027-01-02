@@ -55,6 +55,18 @@ void fragment() {
 		albedo *= (0.90 + 0.12 * depth) * (1.0 - edge * 0.44);
 		relief = dot(texel, vec3(0.46, 0.49, 0.05)) * 0.048 + grit * 0.004;
 	}
+	// Paired brass rails and inward chevrons mark the causeway-facing
+	// opening. Keep the seal and the side courses clear of these marks.
+	if (plane.y > 1.86 && radius > 2.23) {
+		float offset = abs(plane.x);
+		float rail = 1.0 - smoothstep(0.021, 0.045, abs(offset - plane.y * 0.49));
+		float step_mark = abs(fract((plane.y - offset * 0.43) * 3.0) - 0.36);
+		float point_mark = (1.0 - smoothstep(0.065, 0.13, step_mark))
+			* (1.0 - smoothstep(0.36, 0.49, offset));
+		float inlay = max(rail, point_mark);
+		albedo = mix(albedo, vec3(1.0, 0.64, 0.23) * depth, inlay);
+		brass = max(brass, inlay);
+	}
 	// Screen derivatives recover a shallow relief from the photographed grain
 	// and engraved image without baking normals for each segment.
 	vec3 dx = dFdx(VERTEX);

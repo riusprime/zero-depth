@@ -13,6 +13,7 @@ const BRIEFING_TICKS := 4 * RATE
 const TARGET := [&"UI_PILLAR_SE", &"UI_PILLAR_NE", &"UI_PILLAR_NW", &"UI_PILLAR_SW"]
 
 var compass := Control.new()
+var flank := Control.new()
 var glyph := InteractPrompt.GlyphView.new()
 var instruction := Label.new()
 var tally := Label.new()
@@ -22,6 +23,8 @@ var pad_active := false
 var joy_name := ""
 var urgent := false
 var _warning := 0
+var _hunters := 0
+var _bearing := Vector2.ZERO
 var _cracked := 0
 var _lost := 0
 var _amount := 0.0
@@ -37,7 +40,8 @@ func _init() -> void:
 	pad_active = not Input.get_connected_joypads().is_empty()
 	joy_name = Input.get_joy_name(0) if pad_active else ""
 	compass.custom_minimum_size = Vector2(42, 32)
-	for child: Control in [compass, glyph, instruction, tally, timer]:
+	flank.custom_minimum_size = Vector2(52, 26)
+	for child: Control in [compass, glyph, instruction, tally, timer, flank]:
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		child.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		add_child(child)
@@ -69,8 +73,12 @@ func _key() -> void:
 func sync(info: Dictionary, width: float) -> void:
 	var mode: StringName = info.get("state", &"")
 	var action := mode == &"consume"
-	var gift: bool = mode == &"victory" and info.first_clear and info.age >= info.burst_tick
+	var bonus := bool(info.get("bonus_pick", false))
+	var gift: bool = (
+		mode == &"victory" and (bonus or (info.first_clear and info.age >= info.burst_tick))
+	)
 	var open := not action and not gift and int(info.get("exposed", 0)) > 0
+	var final_open := open and bool(info.get("broken_shell", false))
 	var defend := mode == &"defense"
 	var lost := mode == &"collapse"
 	var evade: bool = info.get("absorbing", false) and not action and not defend and not lost
@@ -83,11 +91,17 @@ func sync(info: Dictionary, width: float) -> void:
 		and int(info.get("clock", BRIEFING_TICKS)) < BRIEFING_TICKS
 	)
 	var side := int(info.get("defense_side", -1)) if defend else -1
+	var defense := int(info.get("defense_left", 0)) if defend else 0
+	var following := int(info.get("next_side", -1))
+	var cleared := bool(info.get("lane_clear", false))
 	var warning := int(info.get("warning_left", 0)) if side >= 0 else 0
 	var focus := side >= 0
+	_hunter_warning(info)
 	compass.visible = defend
 	if defend:
 		var targeted := 1 << side if focus else 0
+		if cleared:
+			targeted = 1 << following if following >= 0 else 0
 		if not focus:
 			for mark: Dictionary in info.incursions:
 				if mark.alive or mark.age < mark.tell:
@@ -99,20 +113,24 @@ func sync(info: Dictionary, width: float) -> void:
 			queue_redraw()
 	var live := action and bool(info.deadline_live)
 	var left := int(info.remaining) if live else (int(info.exposed) if open else 0)
-	if warning > 0:
+	if defense > 0:
+		left = defense
+	elif warning > 0:
 		left = warning
 	var retry: bool = live and int(info.get("retry_remaining", 0)) > 0
 	urgent = lost or (live and left <= RATE * 3) or (defend and info.intact == info.need)
 	var tone := LAST if urgent or retry else (LILAC if gift else GOLD)
-	var key := &"UI_ABYSS_GIFT"
+	var key := &"UI_ABYSS_BONUS" if bonus else &"UI_ABYSS_GIFT"
 	if action:
 		key = &"UI_ABYSS_BREAK" if live else &"UI_ABYSS_FALL"
 		if retry:
 			key = &"UI_ABYSS_RETRY"
 	elif open:
-		key = &"UI_ABYSS_OPEN"
+		key = &"UI_ABYSS_FINISH" if final_open else &"UI_ABYSS_OPEN"
 	elif defend:
 		key = TARGET[side] if focus else &"UI_ABYSS_DEFEND"
+		if cleared:
+			key = TARGET[following] if following >= 0 else &"UI_ABYSS_EVADE"
 	elif lost:
 		key = &"UI_ABYSS_SWALLOWED"
 	elif evade:
@@ -127,6 +145,9 @@ func sync(info: Dictionary, width: float) -> void:
 		detail.text = tr("UI_ABYSS_PLAN")
 	elif focus:
 		detail.text = tr("UI_PILLAR_KEEP") % [info.intact, info.need]
+		if defense > 0 and following >= 0 and not cleared:
+			var next := ["UI_NEXT_SE", "UI_NEXT_NE", "UI_NEXT_NW", "UI_NEXT_SW"]
+			detail.text += "  ·  " + tr(next[following])
 	tally.visible = action or (defend and not focus)
 	if defend:
 		tally.text = "%d/%d" % [info.intact, info.need]
@@ -136,14 +157,17 @@ func sync(info: Dictionary, width: float) -> void:
 		for k in 4:
 			released += (int(info.broken) >> k) & 1
 		tally.text = "%d/%d" % [released, info.need]
-	timer.visible = live or open or warning > 0
+	timer.visible = live or (open and not final_open) or warning > 0 or defense > 0
 	if timer.visible:
 		var tenths := maxi(0, (left + 5) / 6)
 		var sep := "," if TranslationServer.get_locale().begins_with("es") else "."
 		timer.text = "%d%s%d s" % [tenths / 10, sep, tenths % 10]
 	var shade := float(left) / maxi(1, info.duration) if live else 0.0
-	if _style != key or _tone != tone:
-		instruction.add_theme_font_size_override("font_size", 23 if detail.visible else 18)
+	if defense > 0:
+		shade = float(defense) / WorldReader.ABYSS_DEFENSE_TICKS
+	var font_size := 21 if defense > 0 else (23 if detail.visible else 18)
+	if _style != key or _tone != tone or instruction.get_theme_font_size("font_size") != font_size:
+		instruction.add_theme_font_size_override("font_size", font_size)
 		_style = key
 		_tone = tone
 		instruction.add_theme_color_override(
@@ -160,8 +184,9 @@ func sync(info: Dictionary, width: float) -> void:
 
 func _arrange(width: float) -> void:
 	size = Vector2(width, TALL + (29 if detail.visible else 0))
-	var row := [compass, glyph, instruction, tally, timer]
-	var required := -SPACE
+	var row := [compass, glyph, instruction, tally, timer, flank]
+	var gap := 8.0 if flank.visible else SPACE
+	var required := -gap
 	for part: Control in row:
 		if not part.visible:
 			continue
@@ -171,12 +196,12 @@ func _arrange(width: float) -> void:
 		elif part == tally:
 			box.x = maxf(34.0, box.x)
 		part.size = box
-		required += box.x + SPACE
+		required += box.x + gap
 	var x := floorf((width - required) * 0.5)
 	for part: Control in row:
 		if part.visible:
 			part.position = Vector2(x, roundf((TALL - part.size.y) * 0.5))
-			x += part.size.x + SPACE
+			x += part.size.x + gap
 	if detail.visible:
 		var subsize := detail.get_combined_minimum_size()
 		detail.size = subsize
@@ -206,10 +231,45 @@ func _draw() -> void:
 		AstralChrome.star4(self, Vector2(x + side * 7.0, size.y * 0.5), 4.0, _tone, 0.21)
 	if compass.visible:
 		_pillars(compass.get_rect().get_center())
+	if flank.visible:
+		_flank(flank.get_rect().get_center())
 	if _amount > 0.0:
 		var span := r * clampf(_amount, 0, 1)
 		draw_rect(Rect2(center - r, TALL, r * 2.0, 2), Color(GOLD, 0.18))
 		draw_rect(Rect2(center - span, TALL, span * 2.0, 2), _tone)
+
+
+## The rift can open behind the bar. Mirror its direction from the Heart
+## and its reserved headcount here until the actual release tick.
+func _hunter_warning(info: Dictionary) -> void:
+	var count := 0
+	var direction := Vector2.ZERO
+	for mark: Dictionary in info.get("incursions", []):
+		if mark.get("hunters", 0) > 0 and mark.age < mark.tell:
+			count = mark.hunters
+			direction = MinimapView.turn(mark.mouth - info.center).normalized()
+			break
+	flank.visible = count > 0
+	if count != _hunters or direction != _bearing:
+		_hunters = count
+		_bearing = direction
+		queue_redraw()
+
+
+func _flank(at: Vector2) -> void:
+	var center := at - Vector2(15, 0)
+	var wing := _bearing.orthogonal() * 6.5
+	var tail := center - _bearing * 6.0
+	var tip := center + _bearing * 9.0
+	draw_circle(center, 11, Color("#7136AB", 0.55), true, -1.0, true)
+	draw_colored_polygon(PackedVector2Array([tip, tail + wing, center, tail - wing]), LILAC)
+	for k in _hunters:
+		var point := at + Vector2(12 + (k - (_hunters - 1) * 0.5) * 7.5, 0)
+		var base := point + Vector2.DOWN * 7.5
+		var apex := point - Vector2.DOWN * 7.5
+		var dx := Vector2.RIGHT * 3.0
+		draw_colored_polygon(PackedVector2Array([base, point - dx, apex]), LILAC)
+		draw_colored_polygon(PackedVector2Array([base, point + dx, apex]), Color("#AE72FF"))
 
 
 ## A compact plan aligned to the camera. Brighter, taller gems indicate the

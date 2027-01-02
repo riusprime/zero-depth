@@ -160,6 +160,7 @@ var _drawn := 0
 ## Where the drawn spikes stand (their bases on the floor; tests: a headless renderer keeps no MultiMesh state).
 var _bases := PackedVector3Array()
 var _node := MultiMeshInstance3D.new()
+var _crown := MultiMeshInstance3D.new()
 var _mat := ShaderMaterial.new()
 
 
@@ -186,6 +187,17 @@ func _init() -> void:
 	_node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_node.extra_cull_margin = 16384.0  # the instances spread over the whole room
 	add_child(_node)
+	var crown := MultiMesh.new()
+	crown.transform_format = MultiMesh.TRANSFORM_3D
+	crown.use_custom_data = true
+	crown.mesh = preload("crown_teeth.gd").make()
+	crown.instance_count = MAX_STRIKES * DISC_SPIKES
+	crown.visible_instance_count = 0
+	_crown.name = "CrownShards"
+	_crown.multimesh = crown
+	_crown.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_crown.extra_cull_margin = 16384.0
+	add_child(_crown)
 	_ring.name = "QuakeRings"  # The quake pillars' rings
 	_ring.mesh = _ring_mesh
 	var rm := StandardMaterial3D.new()
@@ -411,7 +423,9 @@ func _spawn_disc(c: Vector2, r: float, tick: int) -> void:
 		var ang := TAU * j / 5.0 + VfxCore.h(sd + 5, j)
 		ring.append(SimPlane.to_3d(c + Vector2(cos(ang), sin(ang)) * r * 0.8, 0.0))
 	slams.kick(ring, KICK_SIZE)
-	_strikes.append({"tick": tick, "seed": sd, "center": mark, "spikes": spikes, "marks": [mark]})
+	_strikes.append(
+		{"tick": tick, "seed": sd, "center": mark, "spikes": spikes, "marks": [mark], "crown": true}
+	)
 
 
 ## Raises one marker's lanes at `tick`: spikes every STEP_M down each lane, zig-zagging across it, rising one after
@@ -499,6 +513,8 @@ func _draw(now: float) -> void:
 	var buf := PackedFloat32Array()
 	var still := ViewPrefs.reduced_motion
 	var n := 0
+	var jewels := 0
+	var crown := _crown.multimesh
 	_bases.clear()
 	for s in _strikes:
 		var age := now - float(s["tick"])
@@ -509,6 +525,12 @@ func _draw(now: float) -> void:
 				continue
 			var b: Basis = sp[1]
 			var o: Vector3 = sp[0] - Vector3.UP * (float(sp[2]) * (1.0 - e))
+			if s.get("crown", false):
+				crown.set_instance_transform(jewels, Transform3D(b, o))
+				crown.set_instance_custom_data(jewels, Color(heat, float(sp[4]), 0.0, 0.0))
+				jewels += 1
+				_bases.append(sp[0])
+				continue
 			buf.append_array(
 				[
 					b.x.x,
@@ -539,7 +561,8 @@ func _draw(now: float) -> void:
 		buf.resize(mm.instance_count * 16)
 		mm.buffer = buf
 	mm.visible_instance_count = n
-	_drawn = n
+	crown.visible_instance_count = jewels
+	_drawn = n + jewels
 
 
 ## Each standing pillar is a cluster of the same stone spikes,

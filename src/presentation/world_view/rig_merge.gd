@@ -246,7 +246,12 @@ static func _meshes_for(
 				)
 				parts.append([arrays, rels[part[2]], part[2]])
 			var combined := _combine(parts)
-			if avatar is EliteAvatar and groups.size() == 1 and g["order"].size() == 1:
+			if (
+				avatar is EliteAvatar
+				and EliteAvatar.MODEL_IDS.has(avatar.kind)
+				and groups.size() == 1
+				and g["order"].size() == 1
+			):
 				EliteAvatar.Rig.attach(avatar, combined)
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, combined)
 		built.append(mesh)

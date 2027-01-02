@@ -10,9 +10,8 @@ extends Node3D
 ## A normal kill's shards lie on
 ## the floor in the sim (ShardDrops); each drop is a small glowing cluster of the same gems on the ground (more gems
 ## for a bigger drop, DROP_GEMS_MAX at most), turning slowly. When the hero takes one (it leaves the reader with a
-## pickup SHARDS event at its spot) the cluster is pulled into the hero over PULL_S and vanishes; a drop that left by
-## merging (the floor's cap) just goes. The pickup's SHARDS event bursts nothing. Instant payouts (boss, chests,
-## events) still burst and fly as before.
+## pickup SHARDS event) the cluster flies to the hero over PULL_S. A distant culled cluster can return with
+## the same sequence. Only instant payouts (bosses, chests and events) burst.
 ## A drop is an instance too: each cluster shape has a crystal batch and an outline batch, and every drop's glow
 ## sprite is an instance of one more batch, so a drop that lands builds no node and adds nothing to the tree. The
 ## shapes' meshes are built once a session, before the first fight (warm_shapes(), a floor load's jobs).
@@ -33,8 +32,11 @@ const DROP_SPREAD := 0.26
 const DROP_SHAPES := 16
 ## The drop sizes: two gems up to DROP_GEMS_MAX.
 const DROP_SIZES := DROP_GEMS_MAX - 1
-## Drops drawn at once (the floor's cap, ShardDrops.MAX_ON_FLOOR, plus the ones being pulled), and in one shape.
-const DROP_CAP := 64
+## Grow the glow and individual shape batches independently as more stacks land.
+const INITIAL_SLOTS := 64
+## Beyond the camera frustum plus a generous margin. Never cull the simulation.
+const DRAW_RADIUS_M := 36.0
+const RECENTER_M := 3.0
 ## The drops' turn about the vertical, radians a second.
 const DROP_SPIN := 0.8
 ## A flying gem's outline shell margin (its share of the gem's size).
@@ -70,6 +72,7 @@ var _crystals: MultiMeshInstance3D
 var _outlines: MultiMeshInstance3D
 ## The drops the last sync laid out (their places never change: a merge only grows the amount).
 var _drop_seqs := PackedInt32Array()
+var _drop_center := Vector2.ZERO
 var _drop_amounts := PackedInt32Array()
 ## The drops on the floor by sequence number (each its glow slot), and the pulled ones (their glow slots).
 var _drops := {}
@@ -184,28 +187,32 @@ func prepare() -> void:
 				mmi.set_meta(ShaderWarmup.SKIP_META, true)
 		_shape_batches.append(pair)
 		var used := PackedByteArray()
-		used.resize(DROP_CAP)
+		used.resize(INITIAL_SLOTS)
 		_shape_used.append(used)
 		_shape_box.append(AABB())
 	_shape_shown.resize(_shape_meshes.size())
-	_d_live.resize(DROP_CAP)
-	_d_shape.resize(DROP_CAP)
-	_d_slot.resize(DROP_CAP)
-	_d_n.resize(DROP_CAP)
-	_d_scale.resize(DROP_CAP)
-	_d_pos.resize(DROP_CAP)
-	_d_turn.resize(DROP_CAP)
-	_d_age.resize(DROP_CAP)
-	_d_fresh.resize(DROP_CAP)
+	_resize_slots(INITIAL_SLOTS)
 
 
-## One drop batch: DROP_CAP instances of `mesh` in `mat`, none drawn yet. The crystals cast a shadow as a drop's
+func _resize_slots(capacity: int) -> void:
+	_d_live.resize(capacity)
+	_d_shape.resize(capacity)
+	_d_slot.resize(capacity)
+	_d_n.resize(capacity)
+	_d_scale.resize(capacity)
+	_d_pos.resize(capacity)
+	_d_turn.resize(capacity)
+	_d_age.resize(capacity)
+	_d_fresh.resize(capacity)
+
+
+## One drop batch: INITIAL_SLOTS instances of `mesh` in `mat`, none drawn yet. The crystals cast a shadow as a drop's
 ## crystal did; their bounds follow their drops (so the sun's shadow is fitted as before), the rest span the room.
 func _drop_batch(mesh: Mesh, mat: Material, shadow: bool) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	mm.instance_count = DROP_CAP
+	mm.instance_count = INITIAL_SLOTS
 	mm.visible_instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
@@ -278,14 +285,22 @@ func drop_instance(seq: int) -> Array:
 func _sync_drops(reader: WorldReader, taken: PackedVector2Array) -> void:
 	var seqs := reader.shard_drop_seqs()
 	var amounts := reader.shard_drop_amounts()
-	if taken.is_empty() and seqs == _drop_seqs and amounts == _drop_amounts:
+	var player := reader.player_pos()
+	var recenter := (
+		seqs.size() > INITIAL_SLOTS
+		and _drop_center.distance_squared_to(player) >= RECENTER_M * RECENTER_M
+	)
+	if not recenter and taken.is_empty() and seqs == _drop_seqs and amounts == _drop_amounts:
 		return  # The same drops as the last sync, none taken: nothing to lay out
+	_drop_center = player
 	_drop_seqs = seqs.duplicate()
 	_drop_amounts = amounts.duplicate()
 	prepare()
 	var at := reader.shard_drops()
 	var live := {}
 	for k in seqs.size():
+		if seqs.size() > INITIAL_SLOTS and at[k].distance_squared_to(player) > DRAW_RADIUS_M ** 2:
+			continue
 		live[seqs[k]] = true
 		var n := clampi(2 + amounts[k] / 4, 2, DROP_GEMS_MAX)
 		var g: int = _drops.get(seqs[k], -1)
@@ -297,8 +312,6 @@ func _sync_drops(reader: WorldReader, taken: PackedVector2Array) -> void:
 			var t0 := PerfMarks.start()
 			g = _place_drop(seqs[k], n)
 			PerfMarks.add(&"shards.drop_made", t0)
-			if g < 0:
-				continue  # More drops than the batches hold: this one is not drawn
 			_drops[seqs[k]] = g
 		_d_pos[g] = SimPlane.to_3d(at[k])
 		# Once the four-gem cluster is full, grow the crystal and outline together.
@@ -319,13 +332,20 @@ func _sync_drops(reader: WorldReader, taken: PackedVector2Array) -> void:
 
 
 ## A new drop of `n` gems numbered `seq`: a glow slot and a slot in its shape's batches, turned by its number.
-## -1 when the batches are full.
+## _draw_drops rewrites all live transforms after any resize, before the next frame.
 func _place_drop(seq: int, n: int) -> int:
 	var g := _d_live.find(0)
 	var shape := _shape_of(n, seq)
 	var slot := _shape_used[shape].find(0)
-	if g < 0 or slot < 0:
-		return -1
+	if g < 0:
+		g = _d_live.size()
+		_resize_slots(g * 2)
+		_glows.multimesh.instance_count = g * 2
+	if slot < 0:
+		slot = _shape_used[shape].size()
+		_shape_used[shape].resize(slot * 2)
+		for batch: MultiMeshInstance3D in _shape_batches[shape]:
+			batch.multimesh.instance_count = slot * 2
 	_shape_used[shape][slot] = 1
 	_d_live[g] = 1
 	_d_shape[g] = shape
@@ -376,7 +396,7 @@ func _draw_drops() -> void:
 	var glow_top := 0
 	for i in _shape_box.size():
 		_shape_box[i] = AABB()
-	for g in DROP_CAP:
+	for g in _d_live.size():
 		if _d_live[g] == 0:
 			continue
 		var xf := drawn_transform(g)

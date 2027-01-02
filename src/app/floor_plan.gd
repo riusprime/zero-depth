@@ -219,7 +219,7 @@ func _build_world() -> void:
 	if w is Roster.Hero:
 		w.refresh_forms(true)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))  # v0.3.0 L18
-	EventCompiler.setup(w, repo)  # Event rooms and curses, after the carry and the heat
+	EventCompiler.setup(w, repo, run)  # Event rooms and curses, after the carry and the heat
 	if w.challenge_id != &"" and resume.is_empty():
 		ChallengeRules.enter(w, run.final_fight)
 		if w.challenge_id in [&"glass_arsenal", &"reshuffle", &"overdrive"]:
@@ -286,8 +286,9 @@ static func add_secrets(
 	var shrines := RunContentCompiler.compile_shrines(repo.get_def(&"shrines", &"shrines"))
 	var map := RunContentCompiler.compile_map(repo.get_def(&"map", &"floor"))
 	Shrines.setup(w, shrines, run.floor_index, map)
-	if forge:
-		FusionShrine.setup(w, map.nav_clearance)
+	var legacy := run.run_floor() < run.exploration_from
+	if legacy and forge:
+		FusionShrine.legacy(w, map.nav_clearance)
 	TimedDoor.setup(
 		w,
 		map.timed_door_permille,
@@ -300,7 +301,11 @@ static func add_secrets(
 	RuneAlignment.setup(w, secrets.rune_permille if secrets != null else 0)
 	Breakables.setup(w, secret_rules(secrets, run.floor_index))
 	var chances := secrets.purple_floor_permille if secrets != null else PackedInt32Array()
+	if legacy:
+		chances = PackedInt32Array([0, 500, 1000, 0, 0])
 	PurpleRunes.setup(w, PurpleRunes.chance(run, chances), Shrines.site_rooms(w))
+	if not legacy and forge:
+		FusionShrine.setup(w, run, map.nav_clearance)
 	Lockdowns.begin(w, RunSaver.lockdown_table(repo))
 	# The rules are set on every floor (an elite's 30 % core drop)
 	var elite_rules := EliteCompiler.compile_rules(repo.get_def(&"elite_rules", &"rules"))

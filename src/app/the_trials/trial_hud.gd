@@ -39,6 +39,10 @@ const HUES := {
 	&"static_field": Color("#e1b5ff"),
 }
 const ELITE_NAMES := {
+	ActorStore.Kind.IRON_DUELIST: &"ELITE_IRON_DUELIST",
+	ActorStore.Kind.RAMPART: &"ELITE_RAMPART",
+	ActorStore.Kind.STANDARD_BEARER: &"ELITE_STANDARD_BEARER",
+	ActorStore.Kind.HARPOONER: &"ELITE_HARPOONER",
 	ActorStore.Kind.BREAKER: &"ELITE_BREAKER",
 	ActorStore.Kind.RIFT_HUNTER: &"ELITE_RIFT_HUNTER",
 	ActorStore.Kind.CONDUIT: &"ELITE_CONDUIT",

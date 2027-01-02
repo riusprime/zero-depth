@@ -1,10 +1,8 @@
 class_name WorldViewRoot
 extends Node3D
 ## One room, synced from WorldReader after every simulation tick.
+const VoidBarrier := preload("void_barrier.gd")
 const LastVolley := preload("abyss/last_volley.gd")
-## Limit occlusion checks to nearby actors. Distant enemies retain their X-ray silhouettes.
-const OCCLUSION_RADIUS_M := 10.0
-const OCCLUSION_FOCUS_MAX := 24
 ## The boss door's landing vibration respects the camera's motion settings.
 const DOOR_LAND_THUD := 0.5
 ## Prebuild a few parts each covered frame. The next view takes each
@@ -129,15 +127,13 @@ var receiver: FloorReceiver
 var altar: AltarStage
 ## The final approach's altar, pylons and walls of light (null elsewhere).
 var approach_view: FinalApproachView
-## Run flow: the boss door (null without a boss room).
 var boss_door: BossDoorView
+var void_barrier: VoidBarrier
 ## The doorway signposts (null on a floor with no floor layout).
 var door_runes: DoorRuneViews
-## The timed door, its rune switches and the secret room's reveal (null on a floor without one).
 var timed_door: TimedDoorView
 ## The rune puzzle's pillars, its carved slab and its hidden room's reveal (null on a floor without one).
 var rune_view: RuneAlignmentView
-## The purple-rune room's dais and runes (null on a floor without one).
 var purple: PurpleRuneView
 ## The Lockdowns' bars and the Hazard Lockdowns' warnings (null on a floor without any).
 var lockdowns: LockdownView
@@ -292,14 +288,10 @@ var _boss_views_live := false
 var _half_synced := {}
 ## The sim tick of the last sync, so the hero-effects budget moves by the ticks that really passed (-1: none yet).
 var _budget_tick := -1
-var _occlusion_index := {}  # The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
-var _occ_specs: Array = []
-var _wall_query: Object
+var _occlusion_index := {}
 
 
-## True when the wall-fade index must be rebuilt: there is none yet, the walls it was built from changed in number (a
-## wall added, the cracked slab appearing or going), or the camera's pitch changed. `wall_count` is counted from the
-## sources (the stage's walls plus the slab), never from the list the index was built from.
+## New props or a new pitch change the broad-phase grid.
 static func occlusion_stale(index: Dictionary, wall_count: int, pitch_deg: float) -> bool:
 	return index.is_empty() or index["count"] != wall_count or index["pitch"] != pitch_deg
 
@@ -935,53 +927,21 @@ func sync() -> void:
 		)
 	var t_occ := PerfMarks.start()
 	rig.follow(reader.player_pos(), abyss.scene if abyss != null else {})
+	if void_barrier != null:
+		void_barrier.sync(reader, rig)
 	if ending != null:
 		ending.sync(reader, rig)
 	if occlusion_enabled:
-		# The floor's walls indexed once (Occlusion.build_index), not all tested every tick.
-		var slab := breakables != null and not breakables.slab_spec.is_empty()
-		if occlusion_stale(_occlusion_index, stage.wall_specs.size() + int(slab), rig.pitch_deg):
-			_occ_specs = stage.wall_specs.duplicate()
-			if slab:  # The cracked slab joins the walls
-				breakables.slab_index = _occ_specs.size()
-				_occ_specs.append(breakables.slab_spec)
-			_occlusion_index = Occlusion.build_index(rig.pitch_deg, _occ_specs)
-			if _wall_query == null and ClassDB.class_exists(&"ZdVisibility"):
-				_wall_query = ClassDB.instantiate(&"ZdVisibility") as Object
-			if (
-				_wall_query != null
-				and not _wall_query.prepare(
-					_occ_specs, _occlusion_index.reach, _occlusion_index.near
-				)
-			):
-				_wall_query = null
-		var faded := _faded_walls()
-		stage.apply_occlusion(faded)
-		if breakables != null:  # The cracked slab fades with the walls
-			breakables.fade_slab(faded)
+		var props := stage.props
+		if occlusion_stale(_occlusion_index, props.boxes.size(), rig.pitch_deg):
+			_occlusion_index = Occlusion.build_index(rig.pitch_deg, props.boxes)
+		stage.apply_occlusion(
+			props.blocked(_occlusion_index, rig.toward_camera_on_plane(), reader.player_pos())
+		)
 	else:
 		stage.apply_occlusion(PackedInt32Array())
-		if breakables != null:
-			breakables.fade_slab(PackedInt32Array())
 	PerfMarks.add(&"sync.occlusion", t_occ)
 	PerfMarks.add(&"sync_all", t_all)
-
-
-func _faded_walls() -> PackedInt32Array:
-	var camera := rig.toward_camera_on_plane()
-	var hero := reader.player_pos()
-	var xs := reader.actor_pos_x_column()
-	var ys := reader.actor_pos_y_column()
-	if _wall_query != null:
-		return _wall_query.faded(camera, hero, xs, ys, OCCLUSION_RADIUS_M, OCCLUSION_FOCUS_MAX)
-	var focus: Array[Vector2] = []
-	for i in xs.size():
-		var p := Vector2(xs[i], ys[i])
-		if i == 0 or (p - hero).length() <= OCCLUSION_RADIUS_M:
-			focus.append(p)
-			if focus.size() > OCCLUSION_FOCUS_MAX:
-				break
-	return Occlusion.select_in(camera, _occlusion_index, focus, _occ_specs)
 
 
 ## Draws a real flame on each fire prop into the effects layer (inside its frame): the props' own lights stay in

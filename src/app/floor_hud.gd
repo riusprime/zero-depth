@@ -64,5 +64,7 @@ static func arrival(main: Main, biome_key: String, fresh: bool) -> void:
 		run.loop,
 		RunCarry.hp_grown(run) if fresh else 0,
 		LoopRules.newest(run) if fresh else &"",
-		fresh or reader.arriving()
+		fresh or reader.arriving(),
+		int(run.carry.get(RunCarry.GATHERED, 0)) if fresh else 0,
+		int(run.carry.get(&"shards", 0))
 	)

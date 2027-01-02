@@ -44,6 +44,7 @@ const NAMES: Array[StringName] = [
 	&"card_cast",
 	&"shadow_cross",
 	&"shadow_return",
+	&"crown_recall",
 	&"dash",
 	&"shielded",
 	&"flinch",
@@ -70,6 +71,7 @@ static func library() -> Dictionary:
 		_lib[&"card_cast"] = _cast()
 		_lib[&"shadow_cross"] = _severance()
 		_lib[&"shadow_return"] = _return_cast()
+		_lib[&"crown_recall"] = _broken_crown()
 		_lib[&"dash"] = _dash()
 		for c: BossClip in [idle, walk] + _reactions():
 			_lib[c.name] = c
@@ -114,6 +116,14 @@ static func _return_cast() -> BossClip:
 	c.shift(B, UP, [[0, 0], [0.32, 0.38, BACK], [0.45, 0.36], [0.5, 0.0, IN3], [1, 0]])
 	c.turn(B, Z, [[0, 0], [0.32, 0.23, IO], [0.5, -0.3, IN3], [0.7, -0.1, OUT], [1, 0]])
 	c.param(&"sigil", [[0, 0], [0.24, 1.0, IN], [0.5, 1.0], [0.75, 0.0, OUT], [1, 0]])
+	return c
+
+
+static func _broken_crown() -> BossClip:
+	var c := BossClip.new(&"crown_recall")
+	c.turn(B, UP, [[0, 0], [0.33, 0.58, BACK], [0.5, -0.5, IN3], [0.65, 0.18, OUT], [1, 0, IO]])
+	c.shift(B, UP, [[0, 0], [0.35, -0.11, IO], [0.5, 0.28, OUT], [0.65, 0.15], [1, 0, IO]])
+	c.param(&"sigil", [[0, 0], [0.4, 0.7, IN], [0.5, 1.0], [0.65, 0.55], [1, 0, OUT]])
 	return c
 
 

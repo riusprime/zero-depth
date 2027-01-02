@@ -80,7 +80,11 @@ static func _portals(root: WorldViewRoot) -> void:
 
 
 static func _doors(root: WorldViewRoot, palette: Dictionary) -> void:
-	if root.reader.has_boss_room():
+	if not root.reader.pillar_rooms().is_empty():
+		root.void_barrier = preload("void_barrier.gd").new()
+		root.add_child(root.void_barrier)
+		root.void_barrier.setup(root.reader)
+	elif root.reader.has_boss_room():
 		root.boss_door = BossDoorView.new()
 		root.add_child(root.boss_door)
 		root.boss_door.setup(

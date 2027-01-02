@@ -19,6 +19,10 @@ func build(use: StringName) -> ArrayMesh:
 			_sweep(1.0)
 		&"shaft":
 			_beam()
+		&"sword":
+			_edge_trail(SimPlane.yaw_of(WorldReader.DUEL_SWEEP_HALF), Color("#FF8751"))
+		&"staff":
+			_edge_trail(PI, Color("#50EAC7"))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
@@ -107,6 +111,31 @@ func _sweep(side: float) -> void:
 				Color("#8542F8", 0),
 				i == 0
 			)
+
+
+## The bright outer lip follows the exact arc or disc. Split a full
+## rotation into two tapering strokes for the crossbar and foot of the pole.
+func _edge_trail(half: float, color: Color) -> void:
+	var staff := half == PI
+	var span := PI if staff else half * 2.0
+	for side in 2 if staff else 1:
+		for layer in 2:
+			for k in 33:
+				var u := float(k) / 32.0
+				var angle := span * (u - .5) + side * PI
+				var dir := Vector3(cos(angle), 0.0, -sin(angle))
+				var f := pow(maxf(0, sin(PI * u)), .54)
+				var h := .96 + (.12 if staff else .28) * (1.0 - 2.0 * u)
+				var at := dir + Vector3.UP * h
+				var tail := .026 if layer else .24
+				var lip := color.lightened(.82) if layer else color
+				_edge(
+					at,
+					at - (dir + Vector3.UP * .47) * tail * f,
+					Color(lip, f),
+					Color(color, 0.0),
+					k == 0
+				)
 
 
 func _beam() -> void:

@@ -37,6 +37,10 @@ const BY_KIND := {
 	WorldReader.KIND_WIRE_WEAVER: CORD,
 	WorldReader.KIND_GATEKEEPER: BossStrikeLooks.Pattern.STONE,
 	WorldReader.KIND_BREAKER: BossStrikeLooks.Pattern.STONE,
+	WorldReader.KIND_IRON_DUELIST: BossStrikeLooks.Pattern.BLADE,
+	WorldReader.KIND_RAMPART: BossStrikeLooks.Pattern.STONE,
+	WorldReader.KIND_STANDARD_BEARER: BossStrikeLooks.Pattern.LIGHT,
+	WorldReader.KIND_HARPOONER: CORD,
 	WorldReader.KIND_RUBBLE_WARDEN: BossStrikeLooks.Pattern.STONE,
 	WorldReader.KIND_KILN_BEETLE: BossStrikeLooks.Pattern.MOLTEN,
 	WorldReader.KIND_GLACIER_TURTLE: BossStrikeLooks.Pattern.WATER,
@@ -139,12 +143,12 @@ func project(tg: Dictionary, kind := -1, look := &"", aim_half := 0.0) -> bool:
 	var start := used
 	_overflow = false
 	_family = family(kind, look, style)
-	# Ordinary circular charges and the Conduit's lane use the same
+	# Ordinary circular charges and locked elite lanes use the same
 	# contrast pair. Runes, mines, stars and bespoke boss fills stay intact.
 	var disc: bool = (
 		tg.shape == &"disc" and style == &"" and kind >= 0 and not WorldReader.is_boss_kind(kind)
 	)
-	var beam: bool = tg.shape == &"lane" and kind == WorldReader.KIND_CONDUIT
+	var beam: bool = tg.shape == &"lane" and WorldReader.is_elite_kind(kind)
 	advances = (disc or beam) and (not tg.get("tracked", false) or tg.get("locked", false))
 	_heat = clampf(float(tg.progress) * 0.001, 0.0, 1.0)
 	_lock = 0.0

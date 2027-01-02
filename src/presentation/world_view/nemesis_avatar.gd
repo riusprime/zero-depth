@@ -30,6 +30,7 @@ const OWNER_PLAYS := {
 	&"card_cast": {"anim": &"cast", "strike": 1.0, "recover": 1.2},
 	&"shadow_cross": {"anim": &"slash", "strike": 0.7, "recover": 0.833},
 	&"shadow_return": {"anim": &"cast", "strike": 1.0, "recover": 1.2},
+	&"crown_recall": {"anim": &"cast", "strike": 1.0, "recover": 1.2},
 	&"rise": {"anim": &"form"},
 }
 ## The file's dash, in its seconds: it is in its pose at DASH_IN, holds it until DASH_HELD and is out at

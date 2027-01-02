@@ -90,6 +90,10 @@ const LOOKS := {
 	WorldReader.KIND_BREAKER: [Mark.STONE, Mark.SLAM, Color("#ffc35b"), 0.49],
 	WorldReader.KIND_RIFT_HUNTER: [Mark.GLIDE, Mark.SWIPE, Color("#d395ff"), 0.83],
 	WorldReader.KIND_CONDUIT: [Mark.GLIDE, Mark.CAST, Color("#87f2eb"), 1.48],
+	WorldReader.KIND_IRON_DUELIST: [Mark.STEEL, Mark.SWIPE, Color("#fc8052"), 1.04],
+	WorldReader.KIND_RAMPART: [Mark.STONE, Mark.RUSH, Color("#fdb447"), 0.54],
+	WorldReader.KIND_STANDARD_BEARER: [Mark.STEP, Mark.CAST, Color("#58e7b8"), 1.44],
+	WorldReader.KIND_HARPOONER: [Mark.STEEL, Mark.FIRE, Color("#60d6ff"), EliteAvatar.HOOK_START.y],
 	# Bosses already own their impacts. Add weight to the feet and a local
 	# recoil at release, leaving the attack-specific timing and shapes intact.
 	WorldReader.KIND_GATEKEEPER: [Mark.STONE, Mark.BASH, Color("#ffad6d"), 0.55],
@@ -327,7 +331,18 @@ func _attack(reader: WorldReader, i: int, track: Track, state: int, style: Array
 		track.hand = pulse
 	if release and _releases.size() < _release_limit:
 		var front := Vector2.from_angle(SimPlane.yaw_of(reader.actor_facing(i)))
-		_emit(track, style, style[1], front, reader.actor_id(i), true)
+		var mark: Mark = style[1]
+		if (
+			kind == WorldReader.KIND_IRON_DUELIST
+			and reader.elite_attack(i) == WorldReader.ELITE_ABILITY
+		):
+			mark = Mark.RUSH
+		elif (
+			kind == WorldReader.KIND_STANDARD_BEARER
+			and reader.elite_attack(i) == WorldReader.ELITE_BASIC
+		):
+			mark = Mark.SLAM
+		_emit(track, style, mark, front, reader.actor_id(i), true)
 
 
 func _travel(
@@ -398,6 +413,9 @@ func _emit(
 # Read the actual articulated barrel only on the release, never every crowd
 # frame. Native avatars expose this in facing space without leaving the batch.
 func _barrel(id: int, b: Beat) -> Vector3:
+	if b.kind == WorldReader.KIND_HARPOONER:
+		var tip := EliteAvatar.HOOK_START
+		return b.front * tip.x + Vector3.UP * tip.y + b.front.cross(Vector3.UP) * tip.z
 	var root := _actors.actor_node(id)
 	if root != null and root.has_meta(&"enemy_avatar"):
 		var avatar: AvatarBase = root.get_meta(&"enemy_avatar")
