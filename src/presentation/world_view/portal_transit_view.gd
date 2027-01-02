@@ -64,6 +64,7 @@ const STEP_THUD := 0.4
 const STEP_GROW_TO := 0.3
 const STEP_FROM := 0.26
 const STEP_TO := 0.66
+const CALM_LANDING_AT := 0.3
 const STEP_BACK := 0.9
 const STEP_COLLAPSE_FROM := 0.66
 const COLLAPSE_FROM := 0.62
@@ -169,6 +170,13 @@ func _init() -> void:
 func setup(p_actors: ActorViews, p_gate: PortalGate) -> void:
 	_actors = p_actors
 	_gate = p_gate
+
+
+## The share of the arrival at which the hero reaches the platform.
+static func arrival_landing_at(on_altar: bool, reduced_motion: bool) -> float:
+	if on_altar:
+		return CALM_LANDING_AT if reduced_motion else AltarStage.arrival().pop_at
+	return STEP_FROM if reduced_motion else STEP_TO
 
 
 ## Reads the transit after a tick and poses the hero and the effects for it.
@@ -340,8 +348,8 @@ func _land(avatar: Node3D) -> void:
 		_set_light(0.0)
 		_set_tint(FloorReceiver.CORE, 0.22 * (1.0 - q))
 		if avatar != null:
-			_pose(avatar, Vector3.ZERO, 1.0, q >= 0.3)
-		landed = q >= 0.3
+			_pose(avatar, Vector3.ZERO, 1.0, q >= CALM_LANDING_AT)
+		landed = q >= CALM_LANDING_AT
 		return
 	_step_out(avatar, q, foot)
 
@@ -362,8 +370,8 @@ func _land_first(avatar: Node3D, q: float) -> void:
 		_set_light(0.0)
 		_set_tint(l.core, 0.18 * (1.0 - q))
 		if avatar != null:
-			_pose(avatar, Vector3.ZERO, 1.0, q >= 0.3)
-		landed = q >= 0.3
+			_pose(avatar, Vector3.ZERO, 1.0, q >= CALM_LANDING_AT)
+		landed = q >= CALM_LANDING_AT
 		return
 	var u := clampf((q - pop) / l.pop_span, 0.0, 1.0)
 	var beam := altar.energy * (1.0 - smoothstep(0.0, 0.46, u))

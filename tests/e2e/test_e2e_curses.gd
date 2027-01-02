@@ -67,7 +67,11 @@ func test_take_a_cursed_chest_card_and_feel_its_trade_off() -> void:
 	assert_eq(pick.slot(0).card.title_text(), tr(t.name_key), "the card is the curse")
 	assert_eq(pick.slot(0).card.tier_text(), "%s · %s" % [tr("UI_CARD_CURSE"), tr("RARITY_RARE")])
 	assert_false(pick.slot(0).card.desc_text().is_empty(), "its face says the upside")
-	assert_true(pick.slot(0).curse_text().begins_with(tr(t.name_key)), "the drawback under it")
+	assert_eq(
+		pick.slot(0).curse_text(),
+		CurseLook.sentence(pick, WorldReader.new(w), curse),
+		"the drawback on the card"
+	)
 	assert_eq(pick.slot(0).family(), &"curse", "the curse frame")
 	assert_eq(pick.slot(1).curse_text(), "", "the others are clean")
 	await _pad_tap(e, JOY_BUTTON_A)

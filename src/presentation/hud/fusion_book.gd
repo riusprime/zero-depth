@@ -9,11 +9,13 @@ const DIM := Color("#9398B6")
 const PAGE := Vector2(1440, 900)
 const LIST := Rect2(36, 166, 664, 600)
 const PITCH := 60.0
+const VISIBLE_ROWS := 10
 const BACK := Rect2(830, 791, 176, 54)
 const ACTION := Rect2(1056, 791, 304, 54)
 const CX := 1080.0
 const CORE := Vector2(CX, 251)
 
+var first_row := 0
 var _rows: Array[Dictionary] = []
 var _icons := {}
 var _focus := 0
@@ -39,6 +41,7 @@ func _init() -> void:
 
 func load_book(rows: Array[Dictionary]) -> void:
 	_rows = rows
+	first_row = 0
 	_ready_count = 0
 	_over_back = false
 	_over_action = false
@@ -59,6 +62,7 @@ func close_book() -> void:
 
 func select(index: int, side: int, first: StringName, confirm: bool) -> void:
 	_focus = index
+	first_row = clampi(first_row, maxi(0, index - VISIBLE_ROWS + 1), index)
 	_side = side
 	_first = first
 	_confirm = confirm
@@ -117,9 +121,15 @@ func _index() -> void:
 		tr("FUSION_READY_ONE") if _ready_count == 1 else tr("FUSION_READY") % _ready_count
 	)
 	_line(available, Vector2(558, 146), 250, 18, GOLD, false, HORIZONTAL_ALIGNMENT_RIGHT)
-	for k in _rows.size():
+	if _rows.size() > VISIBLE_ROWS:
+		var track := LIST.size.y
+		var handle := track * VISIBLE_ROWS / _rows.size()
+		var top := LIST.position.y + first_row * track / _rows.size()
+		draw_rect(Rect2(LIST.end.x + 3, LIST.position.y, 3, track), Color(A.LINE, 0.3))
+		draw_rect(Rect2(LIST.end.x + 3, top, 3, handle), GOLD)
+	for k in range(first_row, mini(_rows.size(), first_row + VISIBLE_ROWS)):
 		var row := _rows[k]
-		var y := LIST.position.y + (k + 0.5) * PITCH
+		var y := LIST.position.y + (k - first_row + 0.5) * PITCH
 		var active := k == _focus
 		var ready: bool = row.reason == &""
 		var pinned: bool = _first in [&"", row.primary.id, row.secondary.id]

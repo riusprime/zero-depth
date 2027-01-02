@@ -5,6 +5,21 @@ const P := WorkshopParts.Part
 const FLIGHT := 23
 const SLOTS := [P.GUN_DRONE, P.MEDIC, P.BOMBER]
 const RANGE := 6.5
+const BURST := 3
+const ROUND_GAP := 4
+const GUN_PERIOD := 53
+const BOMB_PERIOD := 114
+
+
+static func _bomb_period(w: World) -> int:
+	# A drone commits to one airborne payload at a time.
+	return maxi(FLIGHT + 1, Stats.auto_period(w, BOMB_PERIOD))
+
+
+static func _stagger(w: World, kind: int, slot: int) -> int:
+	if slot == 0:
+		return 0
+	return _bomb_period(w) / 2 if kind == P.BOMBER else slot * Stats.auto_period(w, 15)
 
 
 static func step(w, rig) -> void:
@@ -29,7 +44,7 @@ static func step(w, rig) -> void:
 						"kind": kind,
 						"pos": at,
 						"aim": w.aim_angle,
-						"next": now + j * (57 if kind == P.BOMBER else 15),
+						"next": now + _stagger(w, kind, j),
 						"launch": at,
 						"goal": at,
 						"fired": -1000,
@@ -114,14 +129,20 @@ static func _attack(w, rig, d: Dictionary) -> void:
 	d.fired = w.tick
 	if d.kind == P.BOMBER:
 		d.due = w.tick + FLIGHT
-		d.next = w.tick + maxi(FLIGHT + 1, Stats.auto_period(w, 114))
+		d.next = w.tick + _bomb_period(w)
 		rig.upgrades.note(P.BOMBER, w.tick)
 		w.warm(1)
 		return
 	if d.rounds == 0:
-		d.rounds = 3
+		d.rounds = BURST
 		rig.upgrades.note(P.GUN_DRONE, w.tick)
 		w.warm(1)
 	w.strike(prey, 3, d.pos, w.take_root(), P.GUN_DRONE, true)
 	d.rounds -= 1
-	d.next = w.tick + (4 if d.rounds > 0 else maxi(4, Stats.auto_period(w, 53) - 8))
+	# Haste shortens the gaps inside a burst too. Deduct them from the
+	# first-to-first period so the same bonus is never counted twice.
+	var gap := Stats.auto_period(w, ROUND_GAP)
+	if d.rounds > 0:
+		d.next = w.tick + gap
+	else:
+		d.next = w.tick + maxi(gap, Stats.auto_period(w, GUN_PERIOD) - (BURST - 1) * gap)

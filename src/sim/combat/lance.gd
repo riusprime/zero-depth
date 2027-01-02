@@ -14,7 +14,8 @@ extends RefCounted
 ##   charging drops the charge (GunForms.hold).
 ## - The ball: the Gun's own bolt (Attacks._bolts: the orb's speed, life and look), `pierce` PIERCE_ALL so it passes
 ##   every enemy (each hit once: ProjectileMoves.pierce leaves it past the body), ended only by a wall or its range.
-##   Its radius grows with the charge: × 1 on a tap to × GROW_PERMILLE at full (size_permille), the hit as wide.
+##   Its radius grows with the charge: × 1 on a tap to × GROW_PERMILLE at full (size_permille).
+##   NativeShots gives it a small extra margin against bodies only.
 ## - Elements: each enemy the ball crosses takes a full hit of its spec (statuses, On Hit, On Kill), as a piercing
 ##   bolt's; On End where it stops. Twin: GunForms' lanes (2 side by side at Lv 1–4, 3 fanned at Lv 5), at Twin's share.
 ## - Caps: the balls are projectiles (ShotCap's 12 a volley and 40 a second hold as for any shot).

@@ -88,6 +88,7 @@ var _d_live := PackedByteArray()
 var _d_shape := PackedInt32Array()
 var _d_slot := PackedInt32Array()
 var _d_n := PackedInt32Array()
+var _d_scale := PackedFloat32Array()
 var _d_pos := PackedVector3Array()
 var _d_turn := PackedFloat32Array()
 var _d_age := PackedFloat64Array()
@@ -191,6 +192,7 @@ func prepare() -> void:
 	_d_shape.resize(DROP_CAP)
 	_d_slot.resize(DROP_CAP)
 	_d_n.resize(DROP_CAP)
+	_d_scale.resize(DROP_CAP)
 	_d_pos.resize(DROP_CAP)
 	_d_turn.resize(DROP_CAP)
 	_d_age.resize(DROP_CAP)
@@ -299,6 +301,9 @@ func _sync_drops(reader: WorldReader, taken: PackedVector2Array) -> void:
 				continue  # More drops than the batches hold: this one is not drawn
 			_drops[seqs[k]] = g
 		_d_pos[g] = SimPlane.to_3d(at[k])
+		# Once the four-gem cluster is full, grow the crystal and outline together.
+		# Reuse the same batch slot even when a horde keeps feeding this pile.
+		_d_scale[g] = 1.0 + 0.6 * smoothstep(8.0, 40.0, float(amounts[k]))
 	for seq: int in _drops.keys():
 		if live.has(seq):
 			continue
@@ -351,6 +356,8 @@ func _free_drop(g: int) -> void:
 ## it: a headless run keeps no instance data to read back).
 func drawn_transform(g: int) -> Transform3D:
 	var b := Basis.from_euler(Vector3(0, _d_turn[g], 0))
+	if _d_scale[g] > 1.0:
+		b = b.scaled(Vector3.ONE * _d_scale[g])
 	if _d_live[g] != 2:
 		return Transform3D(b, _d_pos[g])
 	var t := minf(1.0, _d_age[g] / PULL_S)
@@ -391,7 +398,7 @@ func _draw_drops() -> void:
 			_glows.multimesh.reset_instance_physics_interpolation(g)
 		top[shape] = maxi(top[shape], slot + 1)
 		glow_top = g + 1
-		reach = reach.grow(DROP_REACH)
+		reach = reach.grow(DROP_REACH * _d_scale[g])
 		var box := _shape_box[shape]
 		_shape_box[shape] = reach if box.size == Vector3.ZERO else box.merge(reach)
 	_show(_glows, glow_top)

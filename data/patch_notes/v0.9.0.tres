@@ -51,14 +51,14 @@ Your Gun's shot now has a **Form**: Orbs, Laser, Bomb, Void, Lance, Scatter, Gla
   portal.
 - Charge, Boomerang and Explosive are retired.
 
-### Wand slots
-- Each wand holds one Form, one Pattern (Twin, Halo, Ring or Backfire), two Secondaries (Spiral and Swirl among them)
+### Build slots
+- Each build holds one Form, one Pattern (Twin, Halo, Ring or Backfire), two Secondaries (Spiral and Swirl among them)
   and two Elements.
 - A new Form or Pattern card says what it replaces, and the old one burns. A full Secondary or Element slot opens the
   Swap panel.
 - **Twin and Spread are one card:** two shots side by side, three fanned at level 5.
 - Legendary Power and Haste are weaker (+32.5 % and +23.4 %).
-- Runs saved in v0.8.0 still load; an over-full wand is trimmed.
+- Runs saved in v0.8.0 still load. Extra cards are removed from builds that exceed the slot limit.
 
 ## World
 - **Lockdowns:** 1–2 rooms a floor where bars seal the doors for a short fight. The exits always open within 90 s.
@@ -129,14 +129,14 @@ Oleada o Fuegos fatuos.
   portal profundo púrpura.
 - Carga, Bumerán y Explosivo se retiran.
 
-### Huecos de la varita
-- Cada varita lleva una Forma, un Patrón (Gemelo, Halo, Anillo o Tiro Trasero), dos Secundarias (entre ellas
+### Huecos de la construcción
+- Cada construcción lleva una Forma, un Patrón (Gemelo, Halo, Anillo o Tiro Trasero), dos Secundarias (entre ellas
   Espiral y Remolino) y dos Elementos.
 - Una carta nueva de Forma o Patrón dice a cuál sustituye, y la vieja se quema. Si el hueco de Secundaria o Elemento
   está lleno, se abre el panel de Cambio.
 - **Gemelo y Abanico son una sola carta:** dos disparos en paralelo, tres en abanico a nivel 5.
 - Poder y Presteza legendarios son más débiles (+32,5 % y +23,4 %).
-- Las partidas guardadas en v0.8.0 siguen cargando; una varita demasiado llena se recorta.
+- Las partidas guardadas en v0.8.0 siguen cargando. Se retiran las cartas que superen el límite de huecos.
 
 ## Mundo
 - **Bloqueos:** 1–2 salas por piso en las que unas rejas sellan las puertas para un combate corto. Las salidas

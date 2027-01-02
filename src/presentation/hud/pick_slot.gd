@@ -3,8 +3,8 @@ extends VBoxContainer
 ## One card of the 3-card pick and of the shop's stock (a carved stone tablet, StoneCard, in
 ## place of v0.5.5 A4's crystal frames). The card wears its family's colour (CardFrames; a cursed offer the curse
 ## violet, an epic card the epic gold) on its title and inlay groove, its element's colour on the icon's inlay ring,
-## the rarity on the carved gem and the rarity words; under it the card's number key and, on a cursed offer, the
-## curse's line. The rarity also reads as the ember glow under the tablet (and a gold rim on epic and legendary). The
+## the rarity on the carved gem and the rarity words. A cursed offer shows its drawback beside the benefit.
+## The rarity also reads as the ember glow under the tablet (and a gold rim on epic and legendary). The
 ## focused card lifts, its glow grows and its lower edge lights up. A mouse click or hover reports itself; the panel
 ## decides what happens.
 ## v0.9.0 AS; AS2 (G2 AS = B, "ribbon + pips"): a Form, Pattern, Secondary or Element card names its
@@ -36,10 +36,6 @@ var focused := false
 var rare := false
 ## 0 common, 1 rare, 2 epic, 3 an ability card, 4 a legendary card (TIERS).
 var tier := 0
-var _key := Label.new()
-## A cursed card's mark and line, under the card (hidden on a clean card).
-var _curse := HBoxContainer.new()
-var _curse_text := Label.new()
 var _face := {}
 ## The ribbon's burn (the replaced card burning).
 var _old_burn: ShaderMaterial
@@ -49,17 +45,8 @@ func _init(p_index: int, p_scale: float = PICK_SCALE) -> void:
 	index = p_index
 	name = "PickSlot%d" % (p_index + 1)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	# W3-S14: the slot number sits below the tilted, glowing card, not on its edge
-	add_theme_constant_override("separation", 20)
 	card = StoneCard.new(p_scale, true)  # The Astral card (the owner's frame and icon)
 	add_child(card)
-	_key.text = str(p_index + 1)
-	_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_key.add_theme_font_size_override("font_size", HudStyle.MIN_LABEL)  # 15 read ~10 px at 720p
-	_key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_key.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_key)
-	_build_curse(p_scale)
 	gui_input.connect(_on_gui_input)
 	mouse_entered.connect(func() -> void: hovered.emit(index))
 	_apply()
@@ -90,17 +77,8 @@ func show_card(face: Dictionary) -> void:
 	_render()
 
 
-## Marks the card cursed with `line` (CurseLook.line), or clean with "". A cursed card wears the curse
-## colour.
-func show_curse(line: String) -> void:
-	_curse_text.text = line
-	_curse.visible = not line.is_empty()
-	if not _face.is_empty():
-		_render()
-
-
 func curse_text() -> String:
-	return _curse_text.text if _curse.visible else ""
+	return card.curse_text()
 
 
 ## The card's family (CardFrames.family) and its colour id (CardFrames.frame_of).
@@ -134,7 +112,8 @@ func panel_box() -> StoneBox:
 
 func _render() -> void:
 	var id: StringName = _face.get("id", &"")
-	var fam := CardFrames.family(id, int(_face.get("type", -1)), tier, _curse.visible)
+	var curse: String = _face.get("curse_line", "")
+	var fam := CardFrames.family(id, int(_face.get("type", -1)), tier, not curse.is_empty())
 	card.show_face(
 		id,
 		_face.get("title", ""),
@@ -150,6 +129,7 @@ func _render() -> void:
 	card.show_pair(_face.get("pair_ids", []))  # The pair it would make, as its corner mark
 	card.show_gain(_face.get("gain", {}))  # What gets better, old → new
 	card.show_form_line(_face.get("form_line", ""), _face.get("form_color", Color.WHITE))  # v0.9.5 TX
+	card.show_curse_line(curse)
 	_show_slot_line()
 	_apply()
 
@@ -198,33 +178,8 @@ func replaced_burning() -> bool:
 	return _old_burn != null
 
 
-func _build_curse(s: float) -> void:
-	_curse.name = "Curse"
-	_curse.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_curse.alignment = BoxContainer.ALIGNMENT_CENTER
-	_curse.add_theme_constant_override("separation", 6)
-	var mark := CardMark.new(12.0)
-	mark.color = CurseLook.COLOR
-	_curse.add_child(mark)
-	_curse_text.add_theme_font_size_override("font_size", HudStyle.MIN_LABEL)  # v0.10.5 W3-O20 (was 14)
-	_curse_text.add_theme_color_override("font_color", CurseLook.COLOR.lerp(Color.WHITE, 0.3))
-	_curse_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_curse_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_curse_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_curse_text.custom_minimum_size = Vector2(StoneCard.SIZE.x * s - 30.0, 0)
-	_curse.add_child(_curse_text)
-	_curse.visible = false
-	add_child(_curse)
-
-
-## Shows or hides the number key under the card (the Swap panel's single card has none).
-func set_key_visible(v: bool) -> void:
-	_key.visible = v
-
-
 func _apply() -> void:
 	card.set_focused(focused)
-	_key.add_theme_color_override("font_color", Color(1, 1, 1, 0.95 if focused else 0.5))
 
 
 func _on_gui_input(event: InputEvent) -> void:

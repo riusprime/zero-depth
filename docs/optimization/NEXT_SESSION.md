@@ -1,8 +1,21 @@
 # Zero Depth · Next session
 
-Use this as the next session’s prompt. It proposes a new authorization for the three low-risk changes only.
+## Windows verification for v0.15.2
 
----
+Continue [PR #24](https://github.com/riusprime/zero-depth/pull/24) on `feature/optimization`. S03, S17 and S04 are implemented. S01 ended with the Market textures unchanged. The [integration results](../../graphify-out/RESOURCE_INVESTIGATION.md#v0152-integration) cover the Power Beacon and Hanging Market. Preserve the earlier v0.15.1 results as history.
+
+1. Compare `main` at `44a990d88` with the integrated PR on the same Windows x64 Vulkan desktop. Record each exact revision and [build matching Boost exports](../boost/README.md#how-to-export) with the six-patch template, native DLL, baked poses and both archives (596 base and 348 art groups). Use [disposable profiles](../boost/PLAYTESTS.md#verify-without-using-personal-data) and leave personal launchers and saves alone.
+2. Follow the [Windows capture procedure](../../graphify-out/RESOURCE_INVESTIGATION.md#windows-capture-still-required). Record regular Boost and Play Safe as separate series. Match seed, input, cache state, graphics, sound and frame cap. Alternate the two builds in both orders. Record at least three pairs per condition with [measure.py](measure.py). Compare the combined PR with v0.15.2. An individual optimization needs its own predecessor and original controls.
+3. Check the beacon before, during and after defense, toggle reduced motion and watch the other pedestal. Check Market crystals around scenery, walls and minimap across two portals and two death/restarts. Include a busy fight, Continue and the final arena. Report frame pacing, memory, sound, physical input and visible response. Keep missing evidence pending.
+
+Keep speculative loading off. No further optimizations, merge, publishing or deployment are part of this verification.
+
+## Archived v0.15.1 implementation prompt
+
+The steps below describe the completed Mac work and its original branch. Use the Windows verification above for the current PR.
+
+<details>
+<summary>Original implementation scope and measurement method</summary>
 
 Work in `/Users/alex/workspace/zero_depth` on the ongoing `feature/macos-native` branch. My goal is lower memory, CPU, GPU and energy use throughout play with graphics and performance preserved or improved. About 33 seconds to start on Mac is fine.
 
@@ -49,3 +62,5 @@ Inspect raw logs and captures independently. Require a paired median improvement
 Update the tracker, plan and affected dependencies. Use `PASS RUN_ID evidence` or `FAIL RUN_ID evidence` in the right target slots. Both passes must name the same trial. Leave untested slots pending. Recheck the plain English report, numeric comparisons, anchors, links and graph. Preserve the custom Godot extraction and semantic relationships. Refresh only changed relationships. Use a fresh commit agent for one verified implementation at a time. Verify each SHA and parent. Exclude unrelated edits, raw traces, profiles and build output. Never make an empty commit.
 
 After each decision give me a short, plain English report. Lead with what the player gains or loses. Show before → after, amount and percent where meaningful, total change from the original, graphics, sound, responsiveness, confidence and missing checks. Say “no proven gain” when appropriate. Include the evidence path, decision and any commit SHA. Move to the next listed plan only from a verified build or an unchanged baseline. Stop after S04.
+
+</details>

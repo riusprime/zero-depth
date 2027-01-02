@@ -88,15 +88,13 @@ func test_every_deep_floor_has_the_deep_event_and_no_normal_floor_does() -> void
 			)
 
 
-func test_the_deep_event_offers_its_two_choices() -> void:
+func test_the_deep_event_offers_one_clear_pact() -> void:
 	var w := _deep(71)
 	var k := _room_of_event(w, &"whispering_deep")
 	assert_gte(k, 0)
 	var t := w.ev.events[w.ev.event[k]]
 	assert_true(t.deep_only)
-	assert_eq(t.choice_count(), 2)
+	assert_eq(t.choice_count(), 1)
 	assert_eq(t.curse[0], Events.CURSE_RANDOM, "listen: an epic card for a curse")
 	assert_eq(t.reward[0], Events.Reward.STAT_EPIC)
-	assert_eq(t.cost[1], Events.Cost.HP, "bleed: HP for a mod")
-	assert_eq(t.reward[1], Events.Reward.MOD)
 	assert_eq(tr(t.name_key), "Whispering Deep")

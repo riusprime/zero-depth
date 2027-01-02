@@ -45,7 +45,6 @@ import subprocess
 import tempfile
 
 import numpy as np
-import xatlas
 from PIL import Image
 from scipy.spatial import cKDTree
 
@@ -463,7 +462,8 @@ def pad4(b, fill=b"\0"):
     return b + fill * ((4 - len(b) % 4) % 4)
 
 
-def write_glb(path, name, nodes, jpeg, materials):
+def write_glb(path, name, nodes, jpeg, materials, *,
+              generator="zero-depth scripts/assets/mi_prep.py (from the owner's Tripo file)"):
     """nodes: [(node name, translation, [(material index, positions, normals, uvs, indices)])]."""
     blob = b""
     views, accs, meshes, gnodes = [], [], [], []
@@ -498,7 +498,7 @@ def write_glb(path, name, nodes, jpeg, materials):
     views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(jpeg)})
     blob = pad4(blob + jpeg)
     gltf = {
-        "asset": {"version": "2.0", "generator": "zero-depth scripts/assets/mi_prep.py (from the owner's Tripo file)"},
+        "asset": {"version": "2.0", "generator": generator},
         "scene": 0,
         "scenes": [{"nodes": [len(gnodes)]}],
         "nodes": gnodes + [{"name": name, "children": list(range(len(gnodes)))}],
@@ -530,6 +530,8 @@ def material(name, emissive=None):
 
 
 def prepare(rid):
+    import xatlas  # Only the unwrapping pass needs this, not write_glb.
+
     role, folder, height, yaw = SPECS[rid]
     budget, tex_px = BUDGET[role]
     src_path = os.path.join(SRC, rid + ".glb")

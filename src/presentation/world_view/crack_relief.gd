@@ -53,11 +53,16 @@ static func build(model: PropRig, base := SLATE) -> void:
 		var b: Vector2 = BREAK[i + 1]
 		var mid := Y * a.y + Z * a.x
 		var tip := Y * b.y + Z * b.x
-		var r := 0.024 if i in [3, 5, 6, 8, 11] else 0.015
-		# A shallow mineral vein inside the split, recessed from the edge.
+		var r := 0.033 if i in [3, 5, 6, 8, 11] else 0.021
+		# Bring the mineral up to the chipped bevel so a steep camera still
+		# sees the line. A broken vein runs over the coping in both directions.
 		for s: float in [-1.0, 1.0]:
-			throat.taper(mid + X * s * 0.423, tip + X * s * 0.423, r, 0.022, DARK)
-	throat.taper(Y * 2.985 - X * 0.435, Y * 2.985 + X * 0.435, 0.022, 0.015, DARK)
+			throat.taper(mid + X * s * 0.451, tip + X * s * 0.451, r, 0.028, DARK)
+	var lip := Y * 2.994
+	var joint := lip - X * 0.11 + Z * 0.085
+	throat.taper(lip - X * 0.45, joint, 0.034, 0.023, DARK)
+	throat.taper(joint, lip + X * 0.45, 0.023, 0.031, DARK)
+	throat.taper(joint, lip + X * 0.1 + Z * 0.33, 0.021, 0.005, DARK)
 	var light := model.pivot("Vein", release, _extinguish)
 	model.piece(throat, light, SEAM)
 
@@ -76,7 +81,7 @@ static func _block(
 			# Some blocks have lost a corner. The two cuts leave a hairline
 			# aperture on straight faces and a chipped hollow at each turn.
 			var chip := 0.055 if (i == 1 and (row + side) % 3 == 0) else 0.0
-			var z := fault.x + (0.023 + chip) * side
+			var z := fault.x + (0.034 + chip) * side
 			zone.append(Vector2(z, clampf(fault.y, bottom, top)))
 		zone.append(Vector2(edge - side * 0.008, top))
 		zone.append(Vector2(edge - side * 0.008, bottom))

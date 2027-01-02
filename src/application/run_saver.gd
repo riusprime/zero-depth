@@ -276,7 +276,9 @@ static func is_usable(payload: Dictionary) -> bool:
 		return false
 	var r: Dictionary = payload["run"]
 	var challenge: Variant = r.get("challenge_id", "")
-	if challenge not in ["", "overdrive", "double_edge", "last_breath"]:
+	if typeof(challenge) != TYPE_STRING:
+		return false
+	if challenge != "" and not ChallengeRules.IDS.has(StringName(challenge)):
 		return false
 	if challenge != "" and (r.get("loop") != 1 or r.get("loop_floors") != 0):
 		return false

@@ -156,10 +156,12 @@ func sync(reader: WorldReader) -> void:
 	if not reader.shot_fired() or reader.player_dead():
 		return
 	var tick := reader.tick()
-	var dir := Kin.dir(reader.aim_angle())
+	var heading := LatchedReader.shot_heading(reader)
+	var dir := Kin.dir(heading)
 	var right := Vector2(dir.y, -dir.x)
-	var at := SimPlane.to_3d(reader.player_pos() + dir * MUZZLE_M + right * HAND_M, HEIGHT)
-	var yaw := SimPlane.yaw_of(reader.aim_angle())
+	var origin := LatchedReader.shot_origin(reader)
+	var at := SimPlane.to_3d(origin + dir * MUZZLE_M + right * HAND_M, HEIGHT)
+	var yaw := SimPlane.yaw_of(heading)
 	if _live >= 0 and _slots[_live]["live"] and tick - int(_slots[_live]["tick"]) < MERGE_TICKS:
 		var s := _slots[_live]
 		s["spark_age"] = 0.0  # the spark re-lights where this shot leaves; the swirl keeps turning

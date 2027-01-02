@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"three_of_a_kind"
+name_key = &"ACH_THREE_OF_A_KIND_NAME"
+desc_key = &"ACH_THREE_OF_A_KIND_DESC"
+glyph = &"core"
+group = &"challenges"
+order = 30
+stat = &"challenge:three_of_a_kind"
+target = 1

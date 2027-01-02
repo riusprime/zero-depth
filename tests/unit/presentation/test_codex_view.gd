@@ -181,3 +181,97 @@ func test_it_fits_1080p_in_english_and_spanish() -> void:
 					break
 		v.get_parent().queue_free()
 		await wait_physics_frames(1)
+
+
+func test_one_stage_shows_all_models_and_conceals_unseen_entries() -> void:
+	var store := CodexStore.new(ProfileStore.new(""))
+	var v := _view(store)
+	await wait_process_frames(2)
+	v.open(&"enemies")
+	var stage := v.preview
+	assert_true(stage.visible)
+	assert_true(stage.locked)
+	assert_null(stage.subject)
+	assert_null(stage.viewport, "locked entries never instantiate a model")
+	for t in v.tiles:
+		assert_null(t.picture.portrait, "unseen entries do not load a portrait")
+	assert_false(stage.is_processing(), "an unknown model never turns")
+	assert_eq(v.counts_label.text, "")
+	var viewport: SubViewport
+	v.open(&"cards")
+	for page: StringName in [&"enemies", &"bosses"]:
+		for e: Dictionary in v.catalog.entries(page):
+			store.unlock(page, e.id)
+		v.open(page)
+		for t in v.tiles:
+			t.grab_focus()
+			assert_not_null(t.picture.portrait, String(t.entry.id))
+			assert_eq(t.picture.portrait.get_size(), Vector2(260, 200))
+			if stage.subject == null:
+				assert_same(stage._portrait, t.picture.portrait, "correct art while loading")
+				await wait_until(func() -> bool: return stage.subject != null, 10.0)
+			assert_not_null(stage.subject, "%s has a live model" % t.entry.id)
+			if stage.subject == null:
+				continue
+			if viewport == null:
+				viewport = stage.viewport
+			assert_same(stage.viewport, viewport, "one viewport for the whole catalog")
+			assert_false(stage.locked)
+			assert_eq(stage._picture.self_modulate, Color.WHITE)
+			assert_true(stage._bounds.has_volume(), "%s has visible geometry" % t.entry.id)
+			assert_true(stage.is_processing())
+			assert_false(v.emblem.is_visible_in_tree())
+			var actor := stage.subject.get_child(0)
+			if page == &"enemies" and "_rise" in actor:
+				assert_eq(actor.get("_rise"), 1.0, "%s has fully risen" % t.entry.id)
+			if t.entry.id == &"nemesis":
+				assert_true(actor is NemesisAvatar)
+				assert_false((actor as NemesisAvatar).weapon.visible)
+				assert_almost_eq(stage.subject.position.x, 0.0, 0.001)
+				assert_almost_eq(stage.subject.position.z, 0.0, 0.001)
+	v.open(&"biomes")
+	assert_null(stage.subject)
+	assert_eq(viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
+	assert_true(stage._scenery.is_empty(), "a hidden biome discloses no art")
+	for t in v.tiles:
+		assert_null(t.picture.portrait)
+	v.open(&"cards")
+	for e: Dictionary in v.catalog.entries(&"biomes"):
+		store.unlock(&"biomes", e.id)
+	v.open(&"biomes")
+	for t in v.tiles:
+		t.grab_focus()
+		assert_false(stage._scenery.is_empty(), "%s has scenery" % t.entry.id)
+		assert_same(stage._scenery[0], t.picture.portrait)
+		assert_gte(t.picture.portrait.get_width(), 1100)
+	v.open(&"cards")
+	assert_false(stage.visible)
+	assert_true(stage._scenery.is_empty())
+	await wait_process_frames(2)
+
+
+func test_a_boss_load_cannot_overwrite_a_different_or_locked_exhibit() -> void:
+	var catalog := CodexCatalog.build(SharedContent.repo())
+	var stage := CodexView.Exhibit.new()
+	add_child_autofree(stage)
+	var bosses := catalog.entries(&"bosses")
+	var enemy: Dictionary = catalog.entries(&"enemies")[0]
+	stage.show_entry(bosses[0], false)
+	await wait_process_frames(2)
+	stage.show_entry(bosses[1], false)
+	stage.show_entry(enemy, false)
+	var selected := stage.subject
+	if stage._work.active():
+		await wait_until(func() -> bool: return not stage._work.active(), 10.0)
+	assert_same(stage.subject, selected)
+	assert_eq(stage._turntable.get_child_count(), 1)
+	stage.show_entry(bosses[0], false)
+	await wait_process_frames(2)
+	stage.show_entry(bosses[0], true)
+	if stage._work.active():
+		await wait_until(func() -> bool: return not stage._work.active(), 10.0)
+	assert_null(stage.subject)
+	assert_null(stage._portrait)
+	assert_false(stage._picture.visible)
+	assert_false(stage.is_processing())
+	assert_eq(stage.viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)

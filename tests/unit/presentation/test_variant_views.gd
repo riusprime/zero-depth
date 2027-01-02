@@ -29,7 +29,20 @@ func test_variants_share_the_base_rig_but_keep_their_own_baked_colours() -> void
 		var base := VatBake.mesh_for(pairs[v], Color.TRANSPARENT, 0.0, Color.BLACK)
 		var vs := mesh.surface_get_arrays(0)
 		var bs := base.surface_get_arrays(0)
-		assert_eq(vs[Mesh.ARRAY_VERTEX].size(), bs[Mesh.ARRAY_VERTEX].size())
+		var fittings := 0
+		if v == WorldReader.KIND_RUBBLE_WARDEN:
+			# Its rigid vault fittings are baked with the body. The removable crust is separate.
+			var reference := VatBake.reference_of(v, tint, 0.0)
+			for part: MeshInstance3D in reference.find_children(
+				"Fitting_*", "MeshInstance3D", true, false
+			):
+				for surface in part.mesh.get_surface_count():
+					fittings += part.mesh.surface_get_array_len(surface)
+			reference.free()
+			assert_gt(fittings, 0, "Rubble Warden fittings are present")
+		assert_eq(
+			vs[Mesh.ARRAY_VERTEX].size(), bs[Mesh.ARRAY_VERTEX].size() + fittings, "rig %d" % v
+		)
 		assert_true(vs[Mesh.ARRAY_CUSTOM0] != bs[Mesh.ARRAY_CUSTOM0], "unique palette %d" % v)
 		assert_true(VariantLooks.is_variant(v))
 		assert_ne(VariantLooks.cast(v, Color(0, 0, 0, 0)).a, 0.0, "kind %d: its biome's cast" % v)

@@ -23,7 +23,7 @@ import power_layers
 import sound_layers
 from form_sounds import ORB_REPEATS
 
-GENERATOR_VERSION = 14
+GENERATOR_VERSION = 15
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
@@ -52,6 +52,32 @@ def rng_for(sound_id):
 
 def n_of(seconds):
     return int(round(seconds * RATE))
+
+
+def s_platform_land(r):
+    """Brief stone-and-air attack with a small resonant tail."""
+    t = np.arange(n_of(.32)) / RATE
+    fall = 88 * t + 2.25 * (1 - np.exp(-72 * t))
+    thud = np.exp(-25 * t) * (np.sin(2*np.pi*fall) + .28*np.sin(4*np.pi*fall))
+    air = loop_noise(r, len(t), 440, 3400, .45) * .68 * np.exp(-57*t)
+    ring = .24 * np.exp(-14*t) * (np.sin(2*np.pi*570*t) + .36*np.sin(2*np.pi*920*t))
+    edge = np.sin(np.pi / 2 * np.minimum(1, t / .006)) ** 2
+    edge *= np.clip((t[-1] - t) / .028, 0, 1)
+    return (thud + air + ring) * edge
+
+
+def s_sentry_fire(r):
+    """A light descending laser chirp without a low impact or a long tail."""
+    t = np.arange(n_of(.096)) / RATE
+    phase = 2*np.pi*(510*t + 28*(1 - np.exp(-43*t)))
+    whistle = np.sin(phase) + .17*np.sin(2*phase) * np.exp(-43*t)
+    air = .14 * loop_noise(r, len(t), 940, 4200, .25) * np.exp(-68*t)
+    edge = np.sin(np.pi / 2 * np.minimum(1, t / .006)) ** 2
+    edge *= np.clip((t[-1] - t) / .013, 0, 1)
+    return (whistle * np.exp(-44*t) + air) * edge
+
+
+SYNTH_ONESHOTS = {"platform_land": s_platform_land, "sentry_fire": s_sentry_fire}
 
 
 def s_prism_ray(r):
@@ -238,6 +264,22 @@ def s_prox_abyss(r):
     return fold_field(r, 2.77, near=True)
 
 
+def s_prox_timed_door(r):
+    """A bright pair of pulses over a quiet, continuous guide tone."""
+    n = n_of(1.0)
+    guide = .095 * loop_sine(n, 918) * (1 + .26*loop_sine(n, 4))
+    guide += .06 * loop_noise(r, n, 850, 1720, .6)
+    for at, f, level_db in ((.035, 1130, -1.0), (.265, 1520, -3.0)):
+        t = np.arange(n_of(.26)) / RATE
+        env = np.sin(np.pi/2*np.minimum(1, t/.029))**2 * np.exp(-17*t)
+        env *= np.clip((t[-1]-t)/.035, 0, 1)
+        p = 2*np.pi*f*t
+        note = np.sin(p + .29*np.exp(-10*t)*np.sin(.74*p)) + .16*np.sin(2*p)
+        start = n_of(at)
+        guide[start:start+len(t)] += 10**(level_db/20) * env * note
+    return guide
+
+
 def s_prox_crossing(r):
     """A gentle rising pair of bell tones, submerged in a spinning current."""
     seconds = 2.84
@@ -333,6 +375,7 @@ SFX_LOOPS = [
     ("heat_hiss", s_heat_hiss),
     ("prox_crossing", s_prox_crossing),
     ("prox_abyss", s_prox_abyss),
+    ("prox_timed_door", s_prox_timed_door),
     *abyss_beds.LOOPS,
 ]
 
@@ -429,15 +472,27 @@ def wav_bytes(pcm, loop=False):
 
 def render_all():
     out = []
-    for sid in sound_layers.CUES:
+    for sid in [*sound_layers.CUES, *SYNTH_ONESHOTS]:
         count = 3 if sid in sound_layers.MULTI else 1
         for i in range(count + ORB_REPEATS.get(sid, 0)):
             key = sid if i == 0 else f"{sid}_{i+1}"
-            x = sound_layers.render(sid, rng_for("foley_" + key), i)
+            if sid in SYNTH_ONESHOTS:
+                x = SYNTH_ONESHOTS[sid](rng_for(sid))
+            else:
+                x = sound_layers.render(sid, rng_for("foley_" + key), i)
+            if sid == "arrival_altar":
+                # The original foley peaks near 0.1 s and has nearly faded
+                # by the altar's 2.3 s reveal. Keep it as a lead-in to the hit.
+                landing = sound_layers.level(s_platform_land(rng_for("platform_land")))
+                x = .29 * sound_layers.level(x)
+                start = n_of(2.29)
+                x[start:start+len(landing)] += landing
             # Match the loudest 40 ms of rapid repeats without amplifying
             # individual transients past the peak ceiling.
-            x = sound_layers.level(x) * SFX_PEAK
-            if sid in sound_layers.MULTI or sid in encounter_layers.TRACKS or sid in power_layers.CUES or sid in abyss_layers.CUES:
+            if sid not in sound_layers.SOFT:
+                x = sound_layers.level(x) * SFX_PEAK
+            if sid not in sound_layers.SOFT and (sid in sound_layers.MULTI or sid in encounter_layers.TRACKS
+                                                  or sid in power_layers.CUES or sid in abyss_layers.CUES):
                 power = np.cumsum(np.r_[0., x * x])
                 width = n_of(.04)
                 hot = np.sqrt(np.max(power[width:] - power[:-width]) / width)

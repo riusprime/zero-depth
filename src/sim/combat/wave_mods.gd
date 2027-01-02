@@ -47,7 +47,7 @@ const F_NOFOLLOW := 4
 const F_SMALL := 8
 const F_SPLIT := 16
 const F_HELD := 32
-const ROWS_MAX := 64
+const ROWS_MAX := 256
 const HZ := 60
 ## The wave row's numbers (units in the names; data/wand/attack_slots.tres carries the same).
 const DEFAULTS := {
@@ -71,7 +71,7 @@ const DEFAULTS := {
 	"mine_hold_ms": 1500,
 	"spiral_mm": 800,
 	"spiral_ms": 1000,
-	"live_max": 8,
+	"live_max": 128,
 }
 
 

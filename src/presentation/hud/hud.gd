@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 ## Health and weapon slots at the left. Abilities and spell timers at the right.
-## Hold the map to inspect inventory, combinations, powers and stats.
+## Hold the map for the floor, current attack and up to three badges. Pause for details.
 ## The bottom centre still previews nearby cards. Gameplay clicks pass through.
 ## The top group shows floor, biome, time and a danger meter. Below 30% HP the bar and screen edge pulse red.
 ## v0.10.5 W3-O17 (owner, 2026-11-04: "and what about the rest of the UI? it should match the new style"; ASTRAL,
@@ -21,17 +21,16 @@ const BOTTOM_LINE := AbilitySquares.MARGIN_BOTTOM
 const TOP_W := 540.0
 ## Standing this close to a pedestal (m) previews its item.
 const PREVIEW_M := 2.0
-const ROW_ICON := 40.0
+const ROW_ICON := 46.0
 ## Rewards: the shard counter (top right) pulses this long when it grows.
 const SHARD_PULSE_S := 0.3
 const POOR := Color("#FF5A4D")
 ## The gap between the top centre's stacked lines (px).
 const STACK_GAP := 6.0
 
-## A combo's badges sit in a row above the item icons (its unlock is a NoticeTicker line).
-const COMBO_BADGE := 44.0
-## Each badge sits in a small stone plaque this tall (the combo's nearest colour).
-const COMBO_PLAQUE_H := 96.0
+## Keep two complete rows of combo plaques level with the power counters.
+const COMBO_BADGE := 32.0
+const COMBO_PLAQUE_H := 40.0
 ## Run flow: the floor-title card stays this long (s), fading over the last FLOOR_CARD_FADE; the boss
 ## warning shows within BOSS_WARN_M of the boss door, on the near side, until it seals.
 const FLOOR_CARD_SECONDS := 2.6
@@ -62,7 +61,7 @@ var depths_tag := DepthsTag.new()
 var notices := NoticeTicker.new()
 ## The event prompt, status and panel, and threat T with the curses held.
 var events := EventHud.new()
-var constellation := ConstellationPanel.new()  # A new loop's Constellation pick
+var constellation: ConstellationPanel = preload("challenge_panel.gd").new()
 ## The Overrun room's banner (its kills, then what clearing it paid).
 var overrun_hud := OverrunHud.new()
 ## The Lockdown banner (sealed: its formations and enemies left; then the exits open).
@@ -207,13 +206,13 @@ func _init() -> void:
 	add_child(_pick)  # after the loop: the pick takes mouse input
 	add_child(events)  # So do the event panel's cards; a choice is input, like a pick
 	events.panel.picked.connect(_pick.picked.emit)
-	add_child(constellation)  # v0.10.5 W3-P10c
 	add_child(shop)  # So does the shop panel
 	add_child(boss_door)  # v0.8.0 BD
 	add_child(interact)  # v0.9.0 IX
 	add_child(build_hud)  # v0.6.0 MX2
 	build_hud.anchor = _hp_frame
 	add_child(swap)  # Last, over the pick and the shop; its answer is input
+	add_child(constellation)  # Arrival draft and challenge passive swaps, above the shop.
 	add_child(fusion)
 	fusion.picked.connect(_pick.picked.emit)
 	flights.squares = ability_squares  # Where a picked card's icon flies
@@ -411,7 +410,15 @@ func _process(delta: float) -> void:
 	if _floor_card_left > 0.0 and not _landing:  # The card shows once the hero landed
 		_floor_card_left -= delta
 		_floor_card.modulate.a = clampf(_floor_card_left / FLOOR_CARD_FADE, 0.0, 1.0)
-		_floor_card.visible = _floor_card_left > 0.0
+		# A quick map check or offer can open during the floor announcement.
+		# Keep its timer running so it cannot reappear after a long choice.
+		_floor_card.visible = (
+			_floor_card_left > 0.0
+			and not events.panel.visible
+			and not constellation.visible
+			and not minimap.full_map_showing()
+			and not fusion.visible
+		)
 	if _shard_pulse > 0.0:  # P-7: at rest the box keeps scale 1 (the last step of a pulse writes it)
 		_shard_pulse = maxf(0.0, _shard_pulse - delta)
 		_shard_box.scale = Vector2.ONE * (1.0 + 0.25 * _shard_pulse / SHARD_PULSE_S)
@@ -891,7 +898,7 @@ func _sync_pair_badges(reader: WorldReader) -> void:
 		plate.add_theme_stylebox_override(
 			"panel", Plaques.box(Plaques.nearest(col), COMBO_PLAQUE_H)
 		)
-		var col_box := VBoxContainer.new()
+		var col_box := HBoxContainer.new()
 		col_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col_box.alignment = BoxContainer.ALIGNMENT_CENTER
 		var badge := PairMedallion.new(cards[0], cards[1])
@@ -902,6 +909,7 @@ func _sync_pair_badges(reader: WorldReader) -> void:
 		lv.name = "Level"
 		lv.text = tr("UI_WAND_LEVEL") % reader.pair_level(x)
 		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lv.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		col_box.add_child(lv)
 		plate.add_child(col_box)
 		_combos.add_child(plate)

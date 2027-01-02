@@ -23,7 +23,7 @@ script = ExtResource("2_op")
 op = 0
 stage = 3
 field = &"void_tick_seconds"
-value = 0.4
+value = 0.3
 
 [sub_resource type="Resource" id="Op_4"]
 script = ExtResource("2_op")
@@ -51,14 +51,14 @@ script = ExtResource("2_op")
 op = 0
 stage = 5
 field = &"speed_mps"
-value = 9.72
+value = 5.4
 
 [sub_resource type="Resource" id="Op_8"]
 script = ExtResource("2_op")
 op = 0
 stage = 5
 field = &"life_seconds"
-value = 1.1111111
+value = 2.0
 
 [sub_resource type="Resource" id="Op_9"]
 script = ExtResource("2_op")

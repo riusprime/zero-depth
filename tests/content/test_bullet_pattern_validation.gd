@@ -122,14 +122,15 @@ func test_the_lock_rules() -> void:
 
 func test_the_two_fights_follow_the_design() -> void:
 	var repo := ContentRepository.load_all()
-	var signature := {&"gatekeeper": [&"rock_rings", &"rock_rings_4"], &"warlord": [&"shield_wall"]}
-	signature[&"warlord"].append(&"shield_wall_cross")
+	var signature := {
+		&"gatekeeper": [&"rock_rings", &"rock_rings_4", &"shock_lanes_brace"], &"warlord": []
+	}
 	for id: StringName in signature:
 		var def: BossDefinition = repo.get_def(&"bosses", id)
 		assert_eq(def.hp, 1540, "%s: HP x1.25 of 1400, then x0.88 (the 12 %% cut)" % id)
 		for atk in def.attacks:
 			var sig: bool = (signature[id] as Array).has(atk.id)
-			assert_eq(atk.shielded, sig, "%s %s: only the signature is shielded" % [id, atk.id])
+			assert_eq(atk.shielded, sig, "%s %s: only Gatekeeper gets a shell" % [id, atk.id])
 			if atk.move in [&"marks", &"row_lanes", &"flood", &"charge", &"barrage"]:
 				var want := 0.55 if atk.move == &"row_lanes" else 0.8  # v0.9.5 BH2 (B1): the Shock Lanes lock 0.55 s
 				if atk.id == &"lunge_dash":

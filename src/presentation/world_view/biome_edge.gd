@@ -137,7 +137,7 @@ func queue_build(
 			if best == &"" or int(pool[k]) > int(pool[best]):
 				best = k
 		pieces[role] = best
-	var layout := {}
+	var layout := {"has_foundation": underside != null}
 	q.add_next_worker("edge_layout", _layout.bind(look.edge, ground, bounds, seed_value, layout))
 	q.add_next("edge_models", _attach.bind(look.edge, edge_color, pieces, layout))
 
@@ -168,7 +168,7 @@ static func _layout(
 			_box(base, r, -0.8, -0.004)
 		out.bank = base.commit_to_arrays()
 		return
-	if kind == &"water" or kind == &"stars":
+	if kind == &"water" or (kind == &"stars" and not out.get("has_foundation", false)):
 		var snow := kind == &"water"
 		var lip := BANK_LIP if snow else StarVoid.ROCK_LIP
 		var foot := BANK_FOOT if snow else StarVoid.ROCK_FOOT
@@ -236,12 +236,13 @@ func _build_islands(isles: Array, edge_color: Color, pieces: Dictionary) -> void
 
 ## Starfall's starry void (StarVoid's rules and meshes).
 func _build_stars(layout: Dictionary, edge_color: Color, pieces: Dictionary) -> void:
-	underside = MeshInstance3D.new()
-	underside.name = "Underside"
-	underside.mesh = _bank_mesh(layout.bank)
-	underside.material_override = StarVoid.rock_material(edge_color)
-	underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(underside)
+	if underside == null:
+		underside = MeshInstance3D.new()
+		underside.name = "Underside"
+		underside.mesh = _bank_mesh(layout.bank)
+		underside.material_override = StarVoid.rock_material(edge_color)
+		underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(underside)
 	var hang: Array = layout.hang
 	spike_count = hang.size()
 	var spike_model := StarVoid.model_piece(pieces.get(&"void_spike", &""), false)

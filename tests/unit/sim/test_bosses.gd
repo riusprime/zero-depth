@@ -98,7 +98,9 @@ func _telegraph_lead(id: StringName, attack_id: StringName, stand: Vector2) -> A
 	w.actors.max_hp[0] = 100000
 	BossLab.start(w, i, attack_id)
 	var shown := 0
-	for t in 400:
+	var atk := BossAi.attack_of(w, i)
+	# Include the entire warning, even the Gatekeeper's seven-second brace.
+	for t in maxi(400, atk.windup_ticks + atk.active_ticks):
 		var j := w.actors.index_of(aid)
 		var tg := BossAi.telegraph(w, j)
 		if not tg.is_empty() and tg["shape"] != &"ripple":
@@ -194,7 +196,9 @@ func test_phase_two_starts_at_its_gate_with_its_entry_attack() -> void:
 	i = w.actors.index_of(aid)
 	var t := BossAi.table_of(w, i)
 	assert_eq(
-		w.bosses.attack[b], t.attack_index(&"rock_rings_4"), "phase two opens with four rings"
+		w.bosses.attack[b],
+		t.attack_index(&"shock_lanes_brace"),
+		"phase two opens with one long charge"
 	)
 	assert_eq(w.actors.state[i], S.WINDUP)
 

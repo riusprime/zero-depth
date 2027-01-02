@@ -75,8 +75,8 @@ func _running(w: World, i: int, id: StringName, phase: int) -> Array[String]:
 			if BossLens.gazing(w, i):
 				out.append(String(atk.id))
 		&"clockwork_judge":
-			if fs.time_bell_at >= 0 or fs.time_bv_at >= 0:
-				out.append("bell")  # Its cast, its tolls and the Bell's Verdict
+			if fs.time_bell_at >= 0:
+				out.append("bell")  # Includes the outward attack, pause and reversal.
 			if striking:
 				match atk.move:
 					M.ECHO:
@@ -326,6 +326,53 @@ func test_the_gatekeepers_quake_and_shock_lanes_take_turns() -> void:
 	assert_eq([n["overlaps"], n["heavy_in_hold"], n["broken"]], [0, 0, 0])
 	assert_gt(int(n["beats"].get("quake", 0)), 0, "the quake beat comes")
 	assert_gt(int(n["beats"].get("shock_lanes", 0)), 0, "and Shock Lanes")
+
+
+func test_gatekeeper_second_phase_braces_once_then_releases_stone_spikes() -> void:
+	var fight := _fight(&"gatekeeper", 1, 3)
+	var w: World = fight[0]
+	var aid: int = fight[1]
+	var read := WorldReader.new(w)
+	w.actors.invuln[0] = JudgeLab.LONG  # Avoid hit-stop while measuring the warning.
+	w.actors.set_pos(0, Vector2(-2, 0))
+	w.step(InputFrame.new())
+	BossLab.through_gate(w, aid)
+	var shield_ticks := 0
+	var locked_at := Vector2.ZERO
+	var lanes := 0
+	var rings := 0
+	for tick in 60 * 60:
+		var i := w.actors.index_of(aid)
+		if read.boss_shielded(i):
+			shield_ticks += 1
+		if tick < 420:
+			assert_eq(w.actors.state[i], S.WINDUP)
+			assert_eq(w.actors.state_t[i], tick, "The warning never starts over")
+			assert_true(read.boss_invulnerable(i))
+			var tg := BossAi.telegraph(w, i)
+			assert_eq(tg["locked"], tick >= 387, "0.55 s to dodge a fixed line")
+			if tick == 387:
+				locked_at = BossDodge.mark_of(w, i, 0)
+				w.actors.set_pos(0, Vector2(-2, 3))  # Sidestep once the lock flashes.
+			elif tick > 387:
+				assert_eq(BossDodge.mark_of(w, i, 0), locked_at)
+		elif tick == 420:
+			assert_eq(w.actors.state[i], S.ACTIVE)
+			assert_false(read.boss_invulnerable(i), "The shield falls on release")
+			var atk := BossAi.attack_of(w, i)
+			assert_eq(atk.move, M.ROW_LANES)
+			assert_eq(BossDodge.mark_state(atk, 0, tick), 2, "Stone spikes strike at 7 s")
+			assert_eq(BossDodge.mark_of(w, i, 0), locked_at)
+			assert_eq(BossHard.strike_at(atk, 1), 24, "The echo is still 0.4 s later")
+		if w.actors.state[i] == S.WINDUP and w.actors.state_t[i] == 0:
+			if read.boss_attack_id(i) == &"shock_lanes_follow":
+				lanes += 1
+			if read.boss_attack_id(i) == &"rock_rings_open":
+				rings += 1
+		w.step(InputFrame.new())
+	assert_eq(shield_ticks, 7 * SimTick.TICKS_PER_SECOND)
+	assert_gt(rings, 0, "Ranged pressure stays, without another shield")
+	assert_gte(lanes, 2, "Shock Lanes still follows successive quake cycles")
 
 
 func test_the_warlords_javelin_banner_and_duel_take_turns() -> void:

@@ -1,16 +1,6 @@
 extends GutTest
-## v0.8.0 AO (owner O37: "make the order of the attacks be more important … a circle of lightning … 3 attacks make a
-## triple circle … a swirl card … a 'storm'"; docs/roadmap/v0.8.0/evidence/ATTACK_ORDER.md): the order rule. Ring is a
-## SHAPE card (it takes in what is left of it), Spread and Halo are COUNT cards (they multiply what is left of them),
-## Swirl a MOTION card (it moves what is left of it). v0.8.0 N3 (owner O47: "the circle should substitute the fireball
-## not be a circle that spawns where you aim"; evidence/N3_RING_AND_LOADING.md): the Ring is the shot itself, a
-## lightning ring flying the shot's flight that hits and shocks what it passes over. The five orders compile and fight
-## differently; each flies as WandRings says; the caps hold; the old cards' own results don't move. Mechanics only:
-## no bot, no balance (the DPS table is the evidence's). v0.9.0 AS (owner Q3: Twin, Halo, Ring and Backfire are
-## Patterns, one at a time; Spiral and Swirl ride on any of them; "D45's Ring · Spread · Swirl storm goes"): a count
-## can't stand beside the Ring in a legal wand, so the orders left are Ring, Ring · Swirl and Swirl · Ring; the
-## count's pulses, the storm's one-after-another rings and the spinning group are gone (a lab spec with a count still
-## lays that many rings).
+## Ring is a primary form. Exercise the order of its Swirl modifier, the shot
+## patterns it accepts, and the per-cast limits on travel and secondary hits.
 
 const W := preload("res://tests/support/mx4_world.gd")
 const RING := &"gun_ring"
@@ -79,7 +69,7 @@ func test_ring_swirl_and_spread_are_gun_wand_cards_of_their_order_kind() -> void
 		assert_ne(String(tr(key)), String(key), "%s has an en name" % id)
 
 
-func test_ring_alone_is_the_shot_turned_into_a_shocking_ring_with_its_flight() -> void:
+func test_ring_takes_the_shots_flight_and_only_the_equipped_elements() -> void:
 	var plain := _bolt([])
 	var s := _bolt([RING])
 	assert_eq(s.form, AttackSpec.Form.RING, "the shot becomes a ring")
@@ -87,8 +77,11 @@ func test_ring_alone_is_the_shot_turned_into_a_shocking_ring_with_its_flight() -
 	assert_almost_eq(s.radius_m, RADIUS, 1e-5, "the card's radius")
 	assert_eq(s.ring_flight, plain.life_ticks, "N3: it flies the shot's flight")
 	assert_almost_eq(s.speed, plain.speed, 1e-6, "at the shot's speed")
-	assert_true(s.has_status(&"shock"), "it shocks")
-	assert_has(s.elements, "storm", "drawn as lightning")
+	assert_false(s.has_status(&"shock"), "no innate shock")
+	assert_false(s.elements.has("storm"), "no innate lightning visuals")
+	assert_gt(Attacks.bolt_base_damage(s), Attacks.bolt_base_damage(plain))
+	assert_has(_bolt([RING, &"storm_core"]).elements, "storm")
+	assert_has(_bolt([&"ember_core", RING]).elements, "ember")
 	assert_eq(s.ring_share_permille, 1000)
 
 
@@ -231,7 +224,7 @@ func test_the_ring_cap_holds_and_leaves_a_limit_event() -> void:
 	)
 
 
-func test_a_rings_shards_are_capped_split_left_of_the_ring_makes_ring_shards() -> void:
+func test_a_rings_shards_are_capped_bolts_in_either_order() -> void:
 	var a := _bolt([RING, &"split_shot"])
 	var shards := W.hook_of(a, &"split_shot").child
 	assert_eq(shards.form, AttackSpec.Form.BOLT)
@@ -239,10 +232,9 @@ func test_a_rings_shards_are_capped_split_left_of_the_ring_makes_ring_shards() -
 		shards.alive_max, WandRings.RING_CHILD_ALIVE_MAX, "Ring · Split: the ring's shards, capped"
 	)
 	var b := _bolt([&"split_shot", RING])
-	var rings := W.hook_of(b, &"split_shot").child
-	assert_eq(rings.form, AttackSpec.Form.RING, "Split · Ring: the shards become rings too")
-	assert_eq(rings.ring_layout, 1)
-	assert_gt(rings.ring_flight, 0, "flying the shards' flight")
+	var child := W.hook_of(b, &"split_shot").child
+	assert_eq(child.form, AttackSpec.Form.BOLT, "Ring only shapes the primary attack")
+	assert_eq(child.alive_max, WandRings.RING_CHILD_ALIVE_MAX)
 	assert_eq(
 		_bolt([&"split_shot"]).hooks[0].child.alive_max, 0, "a plain Split's shards: no new cap"
 	)

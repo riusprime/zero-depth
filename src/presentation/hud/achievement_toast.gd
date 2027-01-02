@@ -96,7 +96,7 @@ func _next() -> void:
 	visible = not _current.is_empty()
 	if _current.is_empty():
 		return
-	icon.show_glyph(_current["glyph"], true)
+	icon.show_glyph(_current["glyph"], true, false, _current)
 	_word()
 	modulate.a = 0.0
 

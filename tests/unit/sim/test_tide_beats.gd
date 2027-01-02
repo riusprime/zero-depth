@@ -255,6 +255,7 @@ func test_the_push_throws_4_m_and_pops_the_shots_near_where_it_sets_you_down() -
 	)
 	var p := w.player_pos()
 	var boss := w.actors.ids[_i(w, aid)]
+	assert_eq(TideLab.take_lost(w), w.actors.max_hp[0] / 10, "one unprotected surge")
 	var put := func(at: Vector2, team: int) -> void:
 		w.projectiles.add(w.take_id(), boss, team, p + at, Vector2.ZERO, 0.3, 600, 10)
 	put.call(Vector2(1.0, 0.0), ActorStore.TEAM_ENEMY)

@@ -336,7 +336,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 </div></header>
 <main class="wrap">
  <div class="hero">
-  <div><div class="kicker">v0.15.1 · Godot 4.8 · Original game at 4db5a65b4</div>
+  <div><div class="kicker">v0.15.2 integration · Godot 4.8 · v0.15.1 baseline at 4db5a65b4</div>
   <h1>Resource optimization</h1>
   <p>Use less memory, processing time and energy from the first room to the final boss. Keep graphics and performance at least as good. A 33-second start on Mac is fine.</p></div>
   <div class="stats"><div><b id="total">37</b><span>Individual plans</span></div><div><b id="verified">0</b><span>Fully verified</span></div></div>
@@ -368,7 +368,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
      <p>In all ten comparisons, the game used <b>about 3 GiB more memory</b> with the graphics archive on. Turning it off delayed the first movement update from <b>33.0 to 46.8 seconds</b> on a fresh start. We don’t yet know how much we can save while keeping the same performance.</p>
      <p><b>Smoothness</b> · With the archive, the fresh route averaged 60 updates per second at the test limit. The slowest 1% averaged 55 updates per second. We still need to check displayed FPS and heavy combat.</p>
      <p><b>Quality</b> · Walls were visible and solid after two portals and two forced restarts. An old warning returned after Continue. We still need to check speaker output and the delay between input and visible movement.</p>
-     <p><b>Windows</b> · Boost and Play Safe still need separate v0.15.1 tests. Earlier results belong to a different build.</p>
+     <p><b>Windows</b> · Boost and Play Safe still need separate v0.15.2 tests. Earlier results belong to a different build.</p>
     </div>
    </div>
    <details id="memoryDetail"><summary>See all ten room comparisons and how we measured them</summary>
@@ -390,10 +390,10 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   <p class="receipt">Mac Metal v0.15.1 · 208c1dc2a · Apple M5 Pro, 64 GiB · 720p · TAA · sound on · 60 FPS test limit</p>
  </section>
  <div class="handoff">
-  <div><h2>Windows checks pending</h2><p>S03, S17 and S04 passed on Mac. Resume with separate Boost and Play Safe comparisons on matched Windows builds.</p></div>
+  <div><h2>Windows checks pending</h2><p>Compare the integrated PR with v0.15.2 on Windows. Test Boost and Play Safe separately with matching exports and private profiles.</p></div>
   <div class="reportActions"><a href="NEXT_SESSION.md">Read the full prompt ↗</a><button type="button" id="copyPrompt">Copy starter prompt</button></div>
   <div id="promptFallback" hidden><label for="promptText">Copy this text into a new session</label>
-   <textarea id="promptText" rows="4" readonly>In /Users/alex/workspace/zero_depth, read AGENTS.md and follow docs/optimization/NEXT_SESSION.md. I authorize low-risk S03, S17 and S04 only, in that order, one at a time, with targeted tests, documentation and local commits. Measure each baseline before editing. Report the gains and trade-offs in plain English against the previous verified build and the original. Preserve graphics, performance and gameplay. No speculative loading, wider changes or publishing.</textarea>
+   <textarea id="promptText" rows="4" readonly>Read AGENTS.md and the Windows verification section of docs/optimization/NEXT_SESSION.md. Compare PR #24 on feature/optimization with v0.15.2 in regular Boost and Play Safe separately. Use private test profiles. Record matched controls, gains, trade-offs and missing checks in the tracker. Leave game code and assets unchanged. No speculative loading, merge, publishing or deployment.</textarea>
   </div>
   <span id="copyStatus" role="status"></span>
  </div>
@@ -448,7 +448,8 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   </div>
  </section>
  <section class="observed" id="observed" aria-label="Current verification">
-  <h2>Verification results <span>v0.15.1 · Windows checks pending</span></h2>
+  <h2>Verification results <span>v0.15.1 measurements · v0.15.2 integration</span></h2>
+  <article><a href="../../graphify-out/RESOURCE_INVESTIGATION.md#v0152-integration">v0.15.2</a><p><b>The completed Power Beacon still shimmers.</b> Reduced motion stops it. All 14 Metal captures and six room geometry checks matched v0.15.2. The Market uses placement data until its crystals are built, then releases it during play.</p></article>
   <article><a href="sdlc_planner-s01-shared-textures.html#integration">S01 · Review</a><p><b>No asset change.</b> Two extra texture files use 11.58 MiB on disk. The three models still need separate images under the current art workflow. No memory or speed gain was measured. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md#s01-market-textures">See the source and import checks</a>.</p></article>
   <article><button type="button" data-reading="S04-d-first-trial">S04 · Metal</button><p><b>Ordinary floors skip one final boss setup.</b> This saved 0.54–1.15 ms of worker CPU per build compared with S17 and avoided a temporary allocation of about 141 KiB. No proven change to loading speed. The old pauses in Loop and two boss phases remain. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md#s04-final-boss-setup">See timings and arena checks</a>.</p></article>
   <article><button type="button" data-reading="S17-df60-both-trial">S17 · Metal</button><p><b>Both spent pedestals stopped repeating 420 material updates per second at 60 FPS.</b> At 120 FPS they skipped about 840. The active Drone and altar kept animating. No proven change in overall CPU or energy use. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md#s17-completed-pedestals">See the timing and quality checks</a>.</p></article>
@@ -456,7 +457,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   <article><button type="button" data-reading="S00-visible60">S00 · Metal</button><p><b>Movement visible by 34.651 s</b> from launch. After selection, the cover cleared at 6.059 s and movement appeared by 10.124 s. Three prepared 60 FPS trials with sound, sampled about every 0.1 s. Check the <button type="button" data-reading="S00-boss60">boss resume</button> during the fade.</p></article>
   <article><button type="button" data-reading="S00-cfg-60">Frame cap</button><p>The 60 FPS comparison gives each mode the same 16.67 ms frame budget. <a href="../../src/presentation/menus/options_menu.gd">Options → Display → Frame cap</a> offers 30, 60, 120, 144 and Off. The <button type="button" data-reading="S00-default">first-run cap is off</button> and this build starts with VSync off. Separate 720p quiet-room tests recorded 60.0, <button type="button" data-reading="S00-cfg-120">120.0</button> and <button type="button" data-reading="S00-cfg-off">342.9 uncapped</button> updates/s. Simulation stays at 60 Hz. Displayed FPS remains unverified.</p></article>
   <article><button type="button" data-reading="M01-fresh-Dplus">M01 · Metal</button><p><b>33.018 s to a movement tick with the prepared pair.</b> Two fresh launches per mode. With identical compiled stages, the matching archive brought movement forward by about 14 s and added 6.54–6.94 GiB to peak resident memory across fresh and return trials. One separate C probe crashed before title. Quitting after preparation leaked objects in A and D+. Retain defaults. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md">Read the evidence</a>, <button type="button" data-reading="M01-return-Dplus">compare return launches</button> or <button type="button" data-reading="M01-late-Dplus">check the three late gates</button>.</p></article>
-  <article><button type="button" data-windows="boost">W01 · Boost</button><p><b>Both Windows modes need a v0.15.1 capture.</b> All nine patched files match the template manifest. The two archives contain 900 verified shader groups. The 7.075 s fresh gate median belongs to v0.15.0 at 60 FPS. <button type="button" data-windows="safe">Check Play Safe separately</button>.</p></article>
+  <article><button type="button" data-windows="boost">W01 · Boost</button><p><b>Both Windows modes need a v0.15.2 capture.</b> All nine patched files match the template manifest. The two archives contain 944 verified shader groups. The 7.075 s fresh gate median belongs to v0.15.0 at 60 FPS. <button type="button" data-windows="safe">Check Play Safe separately</button>.</p></article>
  </section>
  <section id="baseline" class="bench" aria-label="Recorded performance baselines">
   <div class="benchbar">
@@ -55949,7 +55950,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   ],
   "why": "Find which work delays input after a Windows gate. The 7.075 s fresh and 7.017 s returning medians at 60 FPS come from v0.15.0 run6.",
   "failure": "A run label can precede simulation ticks. The hidden route can stop timing a floor before control returns. It skips normal first-run graphics.",
-  "perf": "No v0.15.1 release timings yet. Verify the x64 player and measure separate input, overlap, control and presentation times for regular Boost and Play Safe.",
+  "perf": "No v0.15.2 release timings yet. Verify the x64 player and measure separate input, overlap, control and presentation times for regular Boost and Play Safe.",
   "quality": "Both modes need a visible Windows run with audio, clear and crowded wall contact after two gates and two restarts, then a saved fight with a readable warning.",
   "source": [
    "src/app/perf_recorder.gd",
@@ -56049,7 +56050,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "tuning / sim"
   ],
   "area": "Baseline",
-  "reason": "Capture v0.15.1 on Windows before making Windows decisions. Boost and Play Safe each need their own control."
+  "reason": "Capture v0.15.2 on Windows before making Windows decisions. Boost and Play Safe each need their own control."
  },
  {
   "id": "S03",
@@ -60226,13 +60227,13 @@ function windowsEvidence(area,plan,active){
  const safe=target.value==='safe',mode=safe?'Play Safe':'Regular Boost';
  const card=el(area,'section','','windowsEvidence');
  const title=el(card,'div','','winHead');
- el(title,'h3',mode+' · v0.15.1');
+ el(title,'h3',mode+' · v0.15.2');
  button(title,'View '+(safe?'regular Boost':'Play Safe'),'runJump',()=>comparePlan('W01',safe?'boost':'safe'));
  const status=el(card,'p');
  el(status,'b','Windows capture pending. ');
  status.append(safe?
   'Use the same six-patch export with safe threading. The earlier Safe evidence covers a menu visit and an isolated graphics probe. Neither supplies a portal time.':
-  'The earlier regular player used 887 shader groups. The current archives retain all 887 and add 13. The player, release DLL and game pack still need verification on Windows.');
+  'The v0.15.0 measurements used 887 shader groups. The v0.15.2 archives contain 944. The player, release DLL and game pack still need verification on Windows.');
  const links=el(card,'div','','linkshelf');
  link(links,'Evidence and open checks','../../graphify-out/RESOURCE_INVESTIGATION.md#w01-windows-verification');
  link(links,'Template manifest','../boost/engine/godot-template.json');

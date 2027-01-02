@@ -148,6 +148,7 @@ func setup(p_profile: ProfileStore) -> void:
 ## A floor starts: its sounds come from `reader` from now on, and its biome's loop fades in.
 func attach(reader: WorldReader, biome: StringName) -> void:
 	finish_warm()
+	proximity.silence()
 	_reader = reader
 	_fold_fight = false
 	if _listener != null:
@@ -163,7 +164,8 @@ func attach(reader: WorldReader, biome: StringName) -> void:
 		_heart_voices()
 	music.floor_music(biome, reader)
 	set_ambience(biome)
-	play(&"floor_enter")
+	if not reader.floor_receiver() or not reader.arriving():
+		play(&"floor_enter")
 
 
 ## Waits for every cue's sound still loading (a floor's build, behind its cover).
@@ -198,6 +200,9 @@ func hold(id: StringName, on: bool, gain_db := 0.0, pitch := 1.0) -> void:
 	var cue: AudioCueDefinition = cues.get(id)
 	if cue == null:
 		return
+	if _held.size() >= AudioVoicePool.MAX_ACTIVE:
+		return
+	_pool.make_room(_now, _held.size())
 	p = _held_player(id)
 	p.stream = _bank.looped_stream(id, cue)
 	p.stream_paused = false
@@ -351,6 +356,20 @@ func play(
 	var policy := _door_mixer if bus == &"BossDoor" else mixer
 	if not policy.allows(cue, _now):
 		return false
+	var count := _pool.busy(_now) + _held.size()
+	var priority := (
+		cue.duck
+		or cue.bus != &"sfx"
+		or bus != &""
+		or cue.voice_key() == &"warnings"
+		or id in [&"player_death", &"hit_taken"]
+	)
+	if count >= AudioVoicePool.MAX_ACTIVE - 1 and not priority:
+		return false
+	if count >= AudioVoicePool.MAX_ACTIVE:
+		if _held.size() >= AudioVoicePool.MAX_ACTIVE:
+			return false
+		_pool.make_room(_now, _held.size())
 	var stream := _bank.next_take(id, cue, policy.is_repeat(cue, _now))
 	var ps := pitch * (1.0 + _rng.randf_range(-cue.pitch_jitter, cue.pitch_jitter))
 	var seconds := (stream.get_length() / ps) if stream != null else 0.5
@@ -400,7 +419,7 @@ func voice_pool_size() -> int:
 
 
 func voices_busy() -> int:
-	return _pool.busy(_now)
+	return _pool.busy(_now) + _held.size()
 
 
 ## Fades the biome loop `biome` in (and the current one out) over AMBIENCE_FADE_S; &"" fades to silence.

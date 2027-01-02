@@ -40,7 +40,7 @@ func test_the_panel_opens_waits_and_leave_keeps_the_event() -> void:
 	assert_eq(w.ev.roll_card.slice(0, 2), cards, "reopening shows the same cards")
 
 
-func test_unstable_core_trades_hp_or_a_curse_for_an_epic_stat_card() -> void:
+func test_unstable_core_trades_hp_for_one_epic_stat_card() -> void:
 	var w := _world(&"unstable_core")
 	EventLab.open(w)
 	var code := w.ev.roll_card[0]
@@ -57,17 +57,7 @@ func test_unstable_core_trades_hp_or_a_curse_for_an_epic_stat_card() -> void:
 	if stat != Stats.Stat.MAX_HP and stat != Stats.Stat.GLASS_CANNON:
 		assert_eq(hp - w.actors.hp[0], max_hp * 250 / 1000, "25 % of max HP")
 	assert_true(w.curses_owned.is_empty(), "no curse on that choice")
-	var v := _world(&"unstable_core")
-	EventLab.open(v)
-	var curse := v.ev.roll_curse[1]
-	assert_gte(curse, 0, "Embrace shows its curse before you take it")
-	assert_true(
-		v.ev.curses[curse].is_trade_off(),
-		"v0.10.5 O1: no plain curse is left, so the random price is drawn from the trade-offs"
-	)
-	EventLab.pick(v, 2)
-	assert_eq(v.curses_owned, PackedInt32Array([curse]), "Embrace takes the curse")
-	assert_eq(Curses.threat(v), 1, "T rises by 1")
+	assert_eq(Events.table(w, 0).choice_count(), 1)
 
 
 func test_echo_mirror_needs_a_raised_stat_and_repeats_it_with_a_curse() -> void:
@@ -89,8 +79,49 @@ func test_echo_mirror_needs_a_raised_stat_and_repeats_it_with_a_curse() -> void:
 	EventLab.open(u)
 	var hp := u.actors.hp[0]
 	EventLab.pick(u, 2)
-	assert_eq(u.shards, 30, "Shatter pays 30 shards on floor 1")
-	assert_eq(hp - u.actors.hp[0], u.actors.max_hp[0] / 10, "for 10 % HP")
+	assert_eq(u.shards, 0, "there is no hidden second offer")
+	assert_eq(hp, u.actors.hp[0])
+
+
+func test_spiral_only_appears_at_an_altar_and_cleanses_both_halves() -> void:
+	var w := EventLab.world(SEED, 1, &"gun")
+	var spiral := EventLab.curse_index(w, &"wound_spiral")
+	assert_eq(w.ev.curses[spiral].weight, 0, "ordinary curse rolls skip this pact")
+	for i in w.item_tables.size():
+		if w.item_tables[i].id == &"gun_spiral":
+			assert_false(ItemPool.usable(w, i), "no Spiral cards in new drafts")
+	var before := Modifiers.bolt(w)
+	assert_eq(before.spiral, 0)
+	EventLab.set_event(w, &"wound_spiral")
+	EventLab.open(w)
+	assert_eq(Events.table(w, 0).choice_count(), 1)
+	assert_eq(Events.block(w, 0, 0), Events.OK)
+	EventLab.pick(w, 1)
+	assert_true(w.curses_owned.has(spiral))
+	assert_gt(Modifiers.bolt(w).spiral, 0)
+	assert_eq(Curses.shot_damage(w, 100), 135)
+	assert_true(Curses.cleanse(w))
+	assert_eq(Modifiers.bolt(w).spiral, 0)
+	assert_eq(Curses.shot_damage(w, 100), 100)
+	var blade := _world(&"wound_spiral")
+	EventLab.open(blade)
+	assert_ne(Events.block(blade, 0, 0), Events.OK, "a pure melee run cannot take Spiral")
+
+
+func test_new_floors_only_draw_the_two_devices_and_single_pacts() -> void:
+	var w := EventLab.world(SEED, 1, &"gun")
+	var kinds := {}
+	for draw in 40:
+		var index := Events.draw_event(w, PackedInt32Array(), Events.POOL_COMMON)
+		assert_gte(index, 0)
+		kinds[w.ev.events[index].id] = true
+		var pact := Events.draw_event(w, PackedInt32Array(), Events.POOL_CURSE)
+		assert_gte(pact, 0)
+		assert_true(w.ev.events[pact].curse_room)
+		assert_eq(w.ev.events[pact].choice_count(), 1)
+	assert_eq(kinds.size(), 2)
+	assert_true(kinds.has(&"unstable_core"))
+	assert_true(kinds.has(&"wandering_drone"))
 
 
 func test_scrap_heap_buys_or_digs_up_a_mod() -> void:
@@ -156,9 +187,50 @@ func test_wandering_drone_pays_once_you_held_the_ring_for_20_seconds() -> void:
 	EventLab.idle(w, 20 * 60 - 1)
 	assert_eq(w.shards, 0, "not yet")
 	EventLab.idle(w, 2)
-	assert_eq(w.shards, 45, "45 shards on floor 1")
+	var power := Offers.power_of(w.ev.roll_card[0])
+	assert_gte(power, 0)
+	assert_eq(RunPowers.copies(w, power), 1)
+	assert_eq(w.shards, 0)
+	EventLab.idle(w, 12)
+	assert_eq(RunPowers.copies(w, power), 1)
 	assert_eq(w.ev.state[0], Events.State.DONE)
 	assert_eq(Events.spawn_haste(w), 0)
+
+
+func test_beacon_reserves_the_last_rank_and_pays_the_preview_exactly_once() -> void:
+	var w := _world(&"wandering_drone")
+	EventLab.open(w)
+	var power := Offers.power_of(w.ev.roll_card[0])
+	for rank in RunPowers.CAP[power] - 1:
+		assert_true(RunPowers.take(w, power))
+	EventLab.pick(w, 1)
+	assert_eq(w.ev.defend, 0)
+	assert_false(RunPowers.can_take(w, power))
+	assert_false(RunPowers.take(w, power))
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	Events.advance(w)
+	assert_eq(w.ev.defend, -1)
+	assert_eq(RunPowers.copies(w, power), RunPowers.CAP[power])
+	var counts := w.power_counts.duplicate()
+	Events.advance(w)
+	assert_eq(w.power_counts, counts)
+
+
+func test_beacon_honours_the_accepted_power_after_a_form_change() -> void:
+	var w := EventLab.world(SEED, 1, &"gun")
+	EventLab.set_event(w, &"wandering_drone")
+	EventLab.open(w)
+	var power := RunPowers.Kind.NEEDLES
+	w.ev.roll_card[0] = Offers.power_code(power)
+	assert_true(RunPowers.can_take(w, power))
+	EventLab.pick(w, 1)
+	w.slot_table = WandCompiler.slots(EventLab.repo(), w.item_tables)
+	assert_true(BuildSlots.take(w, Mx4World.item(w, &"gun_wave")))
+	assert_false(RunPowers.can_take(w, power))
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	Events.advance(w)
+	assert_eq(RunPowers.copies(w, power), 1)
+	assert_eq(w.ev.state[0], Events.State.DONE)
 
 
 func test_cleansing_font_lifts_the_latest_curse() -> void:

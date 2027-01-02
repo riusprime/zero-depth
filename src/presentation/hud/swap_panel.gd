@@ -99,7 +99,6 @@ func _init() -> void:
 	_card = PickSlot.new(0, 0.8)
 	_card.name = "SwapCard"
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP  # Drag it onto a slot to insert it there
-	_card.set_key_visible(false)  # The incoming card has no number key here
 	_card.gui_input.connect(_on_card_input)
 	card_box.add_child(_card)
 	col.add_child(card_box)
@@ -167,7 +166,7 @@ func _make_skip() -> void:
 ## Opens, refreshes or closes from the sim's state.
 func sync(reader: WorldReader) -> void:
 	_reader = reader
-	if _closed(reader.swapping()):
+	if _closed(reader.swapping() and not reader.challenge_swap()):
 		return
 	var b := reader.build()
 	var code := int(b["swap_code"])
@@ -228,6 +227,8 @@ func choices() -> Array[int]:
 
 func _allowed(k: int) -> bool:
 	if k < 0 or k >= _count:
+		return false
+	if _reader.challenge_reserved_slot() == int(_wand["cards"][k].get("category", 0)):
 		return false
 	return _only == 0 or int((_wand["cards"][k] as Dictionary).get("slot", 0)) == _only
 
@@ -464,6 +465,8 @@ func _carry_toggle() -> void:
 
 
 func _start_place(at: int = -1) -> void:
+	if _reader.challenge_reserved_slot() >= 0:
+		return  # The form slot cannot be evicted to create a fourth modifier slot.
 	if (_mode != Mode.CHOOSE and _mode != Mode.PLACE) or _only != 0:  # A limited Swap only replaces
 		return
 	_mode = Mode.PLACE

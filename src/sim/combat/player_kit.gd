@@ -236,7 +236,7 @@ static func _fire_bolt(w: World, charge: int = 1000) -> void:
 	dmg = Curses.shot_damage(w, dmg)  # Heavy Hands' every 4th shot
 	FireRhythm.on_shot(w)  # Rapid Fire's ramp
 	var tags := SimEvent.TAG_PROJECTILE | Heat.bolt_tags(w) | Abilities.bolt_tags(w)  # Hot, Pulse Gun L3
-	var ctx := AttackContext.make(w.player_pos(), w.aim_angle, dmg, 0, tags, &"")
+	var ctx := AttackContext.make(w.player_pos(), Curses.shot_angle(w, spec), dmg, 0, tags, &"")
 	if charge != 1000:
 		ctx.damage = maxi(1, dmg * charge / 1000)
 		ctx.base_damage = ctx.damage

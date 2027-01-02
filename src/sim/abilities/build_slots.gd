@@ -79,6 +79,11 @@ static func level_at(w: World, s: int) -> int:
 ## me choose"): always when its Secondary or Element category is full (AttackSlots.choices: the swap is limited to
 ## those slots), full wand or not.
 static func needs_swap(w: World, code: int) -> bool:
+	if w.challenge_id == &"three_of_a_kind":
+		if Offers.type_of(code) == Offers.POWER:
+			return ChallengeRules.power_swap(w, code)
+		if ChallengeRules.is_form(w, code):
+			return false
 	if not is_modifier(w, code) or held(w, code):
 		return false
 	if AttackSlots.choice_category(w, code) != AttackSlots.FREE:
@@ -89,8 +94,12 @@ static func needs_swap(w: World, code: int) -> bool:
 ## Slot `s` is a legal swap answer for `code`: a held slot, and one of its category's when the choice is
 ## limited (AttackSlots.choices).
 static func can_replace(w: World, code: int, s: int) -> bool:
+	if ChallengeRules.power_swap(w, code):
+		return s >= 0 and s < ChallengeRules.powers(w).size()
 	if s < 0 or s >= w.mod_slots.size():
 		return false
+	if w.challenge_id == &"three_of_a_kind" and ChallengeRules.is_form(w, w.mod_slots[s]):
+		return ChallengeRules.is_form(w, code)
 	var only := AttackSlots.choices(w, code)
 	return only.is_empty() or only.has(s)
 
@@ -151,6 +160,10 @@ static func drop(w: World, s: int) -> void:
 ## its slot, whatever `replace` says (the pick card said so: Offers.info "replaces"). a Secondary or
 ## Element card at its limit needs `replace` to be one of its category's slots (can_replace).
 static func take(w: World, code: int, replace: int = -1) -> bool:
+	if w.challenge_id == &"overdrive" and ChallengeRules.blocked(w, code):
+		return false
+	if ChallengeRules.power_swap(w, code):
+		return ChallengeRules.replace_power(w, code, replace)
 	if not w.fusions.is_empty():
 		if Fusions.embedded(w, code):
 			return false

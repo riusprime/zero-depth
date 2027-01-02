@@ -3,7 +3,7 @@ extends GutTest
 
 
 func after_each() -> void:
-	for a in [&"shoot", &"primary", &"dash", &"vent", &"move_down"]:
+	for a in [&"shoot", &"primary", &"dash", &"vent", &"move_down", &"map"]:
 		Input.action_release(a)
 
 
@@ -34,6 +34,15 @@ func test_markings_follow_input_and_return_on_restart() -> void:
 	await e.start_from_menu()
 	var marks := main.view.get_node("GroundControls") as GroundControls
 	assert_true(marks.visible)
+	assert_true(main.view.stage.floor_material.get_shader_parameter(&"carved"))
+	Input.action_press(&"map")
+	await e.frames(2)
+	assert_true(main._hud.minimap.full_map_showing())
+	assert_false(main.view.stage.floor_material.get_shader_parameter(&"carved"))
+	marks.refresh()
+	assert_false(main.view.stage.floor_material.get_shader_parameter(&"carved"))
+	Input.action_release(&"map")
+	await e.frames(2)
 	assert_true(main.view.stage.floor_material.get_shader_parameter(&"carved"))
 	assert_eq(marks.attack, &"primary")
 	assert_eq(marks.keys.slice(0, 4), PackedStringArray(["W", "A", "S", "D"]))

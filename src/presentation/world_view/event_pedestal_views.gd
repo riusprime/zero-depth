@@ -15,7 +15,7 @@ extends Node3D
 
 const GLOW := Color("#B98CFF")
 const FIGHT := Color("#FF5A4D")
-const GUARD := Color("#3FD9F2")
+const GUARD := Color("#ffb447")
 const ELITE := Color("#F2C14E")
 const STONE := Color("#3A3F4C")
 const STONE_TOP := Color("#545B6A")
@@ -38,10 +38,18 @@ const CURSE_LIGHT_ENERGY := 0.8
 const CURSE_LIGHT_RANGE := 2.4
 const CURSE_PULSE := 0.25
 const RING_SEGMENTS := 48
+const BEACON := preload("res://assets/models/devices/power_beacon.glb")
+const CHARGE := preload("res://src/presentation/world_view/beacon_charge.gdshader")
+const CRYSTAL := preload("res://src/presentation/world_view/beacon_crystal.gdshader")
 
 ## The curse room's dressing (null on a floor without one); the altar draws the owner's model.
 var curse_room: CurseRoomView
 var curse_uses_model := false
+var _crystals: Dictionary[int, ShaderMaterial] = {}
+var _charge := ShaderMaterial.new()
+var _sparks: Array[MeshInstance3D] = []
+var _power := 0.0
+var _radius := 0.0
 var _reader: WorldReader
 var _curse_k := -1
 var _roots: Array[Node3D] = []
@@ -50,8 +58,7 @@ var _glyph_mats: Array[StandardMaterial3D] = []
 var _lights: Array[OmniLight3D] = []
 var _done_applied: Array[bool] = []
 var _ring: MeshInstance3D
-var _ring_fill: MeshInstance3D
-var _ring_mat := StandardMaterial3D.new()
+var _ring_fill: Node3D
 var _fill_mat := StandardMaterial3D.new()
 var _crowns: Array[MeshInstance3D] = []
 var _crown_mat := StandardMaterial3D.new()
@@ -61,12 +68,11 @@ var _t := 0.0
 
 func _init() -> void:
 	name = "EventPedestals"
-	for m: StandardMaterial3D in [_ring_mat, _fill_mat, _crown_mat]:
+	for m: StandardMaterial3D in [_fill_mat, _crown_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.no_depth_test = false
-	_ring_mat.albedo_color = Color(GUARD, 0.35)
 	_fill_mat.albedo_color = Color(GUARD, 0.8)
 	_crown_mat.albedo_color = Color.WHITE
 	_crown_mat.vertex_color_use_as_albedo = true
@@ -88,15 +94,24 @@ func setup(reader: WorldReader) -> void:
 		add_child(curse_room)
 		curse_room.setup(reader)
 	_ring = MeshInstance3D.new()
-	_ring.material_override = _ring_mat
+	_charge.shader = CHARGE
+	_ring.material_override = _charge
+	var field := PlaneMesh.new()
+	field.size = Vector2.ONE * 2.24
+	_ring.mesh = field
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
-	_ring_fill = MeshInstance3D.new()
-	_ring_fill.material_override = _fill_mat
-	_ring_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring_fill = Node3D.new()
 	_ring_fill.visible = false
 	add_child(_ring_fill)
+	# Raised facets at the perimeter stay visible across steps and uneven ground.
+	var prism := RewardViews.bipyramid(4, 0.054, 0.13, 0.09)
+	for i in 24:
+		var spark := _mesh(prism, _fill_mat)
+		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ring_fill.add_child(spark)
+		_sparks.append(spark)
 
 
 func pedestal_count() -> int:
@@ -138,22 +153,43 @@ func _process(delta: float) -> void:
 	if _reader == null:
 		return
 	_t += delta
+	if _ring.visible:
+		var t := 0.0 if ViewPrefs.reduced_motion else _t
+		_charge.set_shader_parameter("clock", t)
+		for i in _sparks.size():
+			var u := float(i) / _sparks.size()
+			var a := u * TAU
+			var spark := _sparks[i]
+			spark.visible = u <= _power
+			if spark.visible:
+				var wave := sin(3.0 * t - a * 4.0)
+				spark.position = Vector3(sin(a) * _radius, 0.17 + 0.055 * wave, -cos(a) * _radius)
+				spark.rotation.y = t + a
+				spark.scale = Vector3.ONE * (1.0 if i % 3 == 0 else 0.6)
 	for k in _roots.size():
 		var state := _reader.event_state(k)
+		# A spent Power Beacon still shimmers and responds to reduced motion.
+		var crystal := _crystals[k] if _crystals.has(k) else null
+		if crystal != null:
+			crystal.set_shader_parameter("clock", 0.0 if ViewPrefs.reduced_motion else _t)
 		var done := state == WorldReader.EVENT_DONE
 		if done and _done_applied[k]:
 			continue
-		var c := GLOW
+		var c := GUARD
 		var energy := GLYPH_ENERGY
 		var turn := 0.9
-		match state:
-			WorldReader.EVENT_ACTIVE:
-				c = GUARD  # A defence (the Ambush Cache's fight is gone)
-				energy = GLYPH_ENERGY * (1.0 + 0.6 * absf(sin(_t * 5.0)))
-				turn = 2.4
-			WorldReader.EVENT_DONE:
+		if state == WorldReader.EVENT_ACTIVE:
+			energy = GLYPH_ENERGY * (1.0 + 0.6 * absf(sin(_t * 5.0)))
+			turn = 2.4
+		else:
+			if _reader.event_choice_cost(k, 0) != WorldReader.EVENT_COST_DEFEND:
+				c = GLOW
+			if done:
 				energy = 0.15
 				turn = 0.0
+		if crystal != null:
+			crystal.set_shader_parameter("energy", energy / GLYPH_ENERGY)
+			crystal.set_shader_parameter("progress", _power if _reader.event_defend() == k else 0.0)
 		var m := _glyph_mats[k]
 		m.albedo_color = c
 		m.emission = c
@@ -166,9 +202,7 @@ func _process(delta: float) -> void:
 			_lights[k].light_color = CURSE_LIGHT if state == WorldReader.EVENT_READY else c
 			_lights[k].light_energy = CURSE_LIGHT_ENERGY * pulse * energy / GLYPH_ENERGY
 		_glyphs[k].rotation.y += turn * delta
-		_glyphs[k].position.y = (
-			GLYPH_Y + (sin(_t * 2.0 + k) * 0.06 if not done else -0.2)
-		)
+		_glyphs[k].position.y = GLYPH_Y + (sin(_t * 2.0 + k) * 0.06 if not done else -0.2)
 		_done_applied[k] = done
 
 
@@ -176,6 +210,31 @@ func _process(delta: float) -> void:
 func make_pedestal(k: int) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Pedestal%d" % k
+	if _reader.event_choice_cost(k, 0) == WorldReader.EVENT_COST_DEFEND:
+		var beacon := BEACON.instantiate() as Node3D
+		beacon.name = "PowerBeacon"
+		beacon.scale = Vector3.ONE * 2.15
+		beacon.position.y = 1.07
+		n.add_child(beacon)
+		var jewel := ShaderMaterial.new()
+		jewel.shader = CRYSTAL
+		_crystals[k] = jewel
+		for part: MeshInstance3D in beacon.find_children("*", "MeshInstance3D", true, false):
+			# Reuse all three PBR maps. Only the cut stone and its inlays change hue.
+			var source := part.get_active_material(0) as BaseMaterial3D
+			if source != null:
+				jewel.set_shader_parameter("paint", source.albedo_texture)
+				jewel.set_shader_parameter("grain", source.normal_texture)
+				jewel.set_shader_parameter("surface", source.roughness_texture)
+				part.material_override = jewel
+		var orbit := _glyph_node(n)
+		for j in 3:
+			var gem := _mesh(RewardViews.bipyramid(4, 0.052, 0.13, 0.08), _glyph_mats[k])
+			gem.position = Vector3(0.78, 0.05, 0).rotated(Vector3.UP, j * TAU / 3.0)
+			gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			orbit.add_child(gem)
+		_add_light(n, 4.5)
+		return n
 	var stone := _stone(STONE)
 	var top := _stone(STONE_TOP)
 	n.add_child(_mesh(RewardViews.prism(6, 0.9, 0.82, 0.16, 0.0, 0.0, 21 + k), stone))
@@ -294,9 +353,14 @@ func _sync_ring(reader: WorldReader) -> void:
 		return
 	var at := SimPlane.to_3d(reader.event_pos(k), 0.04)
 	var r := reader.event_defend_radius_m()
-	_ring.mesh = arc_mesh(r, 0.12, 1.0)
+	_radius = r
+	_power = reader.event_defend_progress()
+	_ring.scale = Vector3(r, 1, r)
+	_charge.set_shader_parameter("progress", _power)
+	_charge.set_shader_parameter(
+		"inside", reader.player_pos().distance_to(reader.event_pos(k)) <= r
+	)
 	_ring.position = at
-	_ring_fill.mesh = arc_mesh(r, 0.22, reader.event_defend_progress())
 	_ring_fill.position = at + Vector3(0, 0.01, 0)
 
 

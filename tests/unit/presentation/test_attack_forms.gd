@@ -66,7 +66,15 @@ func test_the_form_numbers_are_the_sims() -> void:
 
 func test_every_layer_is_light_or_lit_matter() -> void:
 	for id: StringName in _view.pools:
-		var m := _view.pool(id).material_override as StandardMaterial3D
+		var material := _view.pool(id).material_override
+		if id == &"ember_bed":
+			# The floor fire mixes its coals, moving flame and sparks in one shader.
+			assert_true(material is ShaderMaterial)
+			if material is ShaderMaterial:
+				assert_eq(material.shader, AttackFormView.EmberBed.SHADER)
+				assert_true(_view.pool(id).multimesh.use_colors)
+			continue
+		var m := material as StandardMaterial3D
 		if id == &"lob_body":
 			assert_eq(m.shading_mode, BaseMaterial3D.SHADING_MODE_PER_PIXEL, "the bomb is lit")
 			continue

@@ -281,7 +281,19 @@ func test_a_snapshot_of_another_floor_is_refused() -> void:
 	assert_ne(WorldSnapshot.apply(SaveLab.floor_world(5, 1), {}), "")
 
 
-## A snapshot that lacks a field this build writes is refused, naming the field: no field is ever defaulted.
+func test_a_run_before_spiral_keeps_its_straight_ring_paths() -> void:
+	var original := SaveLab.floor_world(5, 1)
+	var snap := WorldSnapshot.take(original)
+	var abilities: Dictionary = snap["world"][&"ab"]
+	assert_true(abilities.erase(&"ring_curve"))
+	var base := SaveLab.floor_world(5, 1)
+	base.ab.ring_curve = PackedInt32Array([3])
+	assert_eq(WorldSnapshot.apply(base, snap), "")
+	assert_true(base.ab.ring_curve.is_empty())
+	assert_eq(base.state_hash(), original.state_hash())
+
+
+## Fields without an explicit migration must still be present.
 func test_a_snapshot_missing_a_field_is_refused_by_name() -> void:
 	var snap := WorldSnapshot.take(SaveLab.floor_world(5, 1))
 	(snap["world"] as Dictionary).erase(&"shard_drops")

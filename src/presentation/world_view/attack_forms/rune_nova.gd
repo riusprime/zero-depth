@@ -12,9 +12,11 @@ var pulse := OmniLight3D.new()
 var seals: Array[MeshInstance3D] = []
 var flights: Array[MeshInstance3D] = []
 var _live := 0
+var _glyphs: Texture2D
 
 
 func setup(glyphs: Texture2D, capacity: int) -> void:
+	_glyphs = glyphs
 	pulse.visible = false
 	pulse.shadow_enabled = false
 	pulse.light_specular = 0.25
@@ -72,6 +74,9 @@ static func _air_mesh() -> ArrayMesh:
 
 
 func trim(count: int) -> void:
+	while seals.size() < count:
+		seals.append(_layer(seals[0].mesh, FLOOR_SHADER, _glyphs, 1))
+		flights.append(_layer(flights[0].mesh, AIR_SHADER, _glyphs, 2))
 	if count == _live:
 		return
 	if count == 0:

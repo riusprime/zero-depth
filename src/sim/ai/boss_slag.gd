@@ -87,7 +87,13 @@ static func _drop(w: World, i: int, f: BossForgeTable) -> void:
 	var bs := w.bosses
 	var fs := w.boss_fight
 	var h := BossAi.table_of(w, i).hazard
-	if f.drop_ticks <= 0 or h == null or w.player_dead() or w.actors.state[i] == BossAi.GATE:
+	if (
+		f.drop_ticks <= 0
+		or h == null
+		or w.player_dead()
+		or w.actors.state[i] == BossAi.GATE
+		or fs.fg_over_from >= 0
+	):
 		return
 	if fs.fg_drop_at >= 0 and w.tick - fs.fg_drop_at < f.drop_ticks:
 		return
@@ -111,6 +117,20 @@ static func _drop(w: World, i: int, f: BossForgeTable) -> void:
 		var off := p - c
 		if Kin.length(off) > keep:
 			p = c + off / maxf(Kin.length(off), 0.001) * keep
+	# A live slab has only one second left to start another Overpressure. Never
+	# interpret that as permission to put the next pool on the player's refuge.
+	if touches_slab(w, id, p, h.radius_m):
+		var towards := Kin.angle_of(BossLava.room_centre(w, i) - p)
+		for angle: int in [0, 512, -512, 1024, -1024, 1536, -1536, 2048]:
+			var spot := p + Kin.dir(towards + angle) * (h.radius_m * 2.0 + margin * 2.0)
+			if (
+				not touches_slab(w, id, spot, h.radius_m)
+				and not _melted_at(w, spot, ahead, margin)
+				and not BossHazard.in_doorway(w, spot, h.radius_m)
+				and Kin.length(spot - w.actors.pos(i)) > w.actors.radius[i] + margin
+			):
+				p = spot
+				break
 	fs.fg_drop_at = w.tick
 	if BossHazard.place(w, i, p):
 		BossForge.event(w, i, SLAG_DROP, p).amount = bs.hz_id[bs.hz_id.size() - 1]
@@ -172,6 +192,17 @@ static func slab_centre(bs: BossFightStore, k: int) -> Vector2:
 	return Vector2(bs.slab_x[k], bs.slab_y[k])
 
 
+## Keep the full raised surface clear, including the edge where the player can stand.
+static func touches_slab(w: World, id: int, p: Vector2, radius: float) -> bool:
+	var fs := w.boss_fight
+	for k in fs.slab_id.size():
+		if fs.slab_boss[k] != id or fs.slab_broke[k] != 0 or fs.slab_until[k] <= w.tick:
+			continue
+		if Kin.length(slab_centre(fs, k) - p) <= fs.slab_r[k] + radius:
+			return true
+	return false
+
+
 ## The whole slab p stands on (its centre inside it; the oldest first), or -1.
 static func slab_under(w: World, p: Vector2) -> int:
 	var bs := w.boss_fight
@@ -187,12 +218,46 @@ static func safe_slabs(w: World, ahead: int) -> PackedInt32Array:
 	var bs := w.boss_fight
 	var out := PackedInt32Array()
 	for k in bs.slab_id.size():
-		if bs.slab_broke[k] != 0 or bs.slab_until[k] < w.tick + ahead:
+		if bs.slab_broke[k] != 0 or bs.slab_until[k] <= w.tick + ahead:
 			continue
 		if _melted_at(w, slab_centre(bs, k), ahead, w.player.radius_m):
 			continue
+		if _covered(w, slab_centre(bs, k), ahead):
+			continue
 		out.append(k)
 	return out
+
+
+## A pool or lane already on the ground can outlive the one which formed a slab.
+## Even an unarmed pool counts if it will light during the cast or burn.
+static func _covered(w: World, at: Vector2, ahead: int) -> bool:
+	var bs := w.bosses
+	for k in bs.hz_x.size():
+		if bs.hz_kind[k] != HazardTable.Kind.DAMAGE or bs.hz_arm[k] > w.tick + ahead:
+			continue
+		if Kin.length(Vector2(bs.hz_x[k], bs.hz_y[k]) - at) <= bs.hz_r[k] + w.player.radius_m:
+			return true
+	for k in bs.lava_x.size():
+		if BossLava.lava_rect(bs, k).grow(w.player.radius_m).has_point(at):
+			return true
+	return false
+
+
+## A fresh cast needs a reachable refuge. Keep 0.3 s for the cue and movement startup.
+## Once committed the platform stays marked even if the hero deliberately moves away.
+static func _cast_slabs(w: World, i: int, f: BossForgeTable) -> PackedInt32Array:
+	var safe := safe_slabs(w, f.over_cast_ticks + f.over_ticks)
+	var walk := BossTide.run_speed(w) * maxi(1, f.over_cast_ticks - 18)
+	for j in range(safe.size() - 1, -1, -1):
+		var k := safe[j]
+		var c := slab_centre(w.boss_fight, k)
+		var room := w.boss_fight.slab_r[k] - w.player.radius_m
+		if (
+			Kin.length(w.player_pos() - c) > walk + room
+			or Kin.length(w.actors.pos(i) - c) < w.actors.radius[i] + w.player.radius_m
+		):
+			safe.remove_at(j)
+	return safe
 
 
 ## True when p (grown by `margin`) is on a meltdown's melt `ahead` ticks from now, or outside the boss room (an
@@ -250,7 +315,7 @@ static func _overpressure(w: World, i: int, f: BossForgeTable, phase: int) -> vo
 	if bs.fg_over_from < 0:
 		if beat or w.tick < bs.fg_over_due or w.actors.state[i] == BossAi.GATE:
 			return  # A rhythm's Overpressure begins as its beat (begin_over)
-		var safe := safe_slabs(w, f.over_cast_ticks + f.over_ticks)
+		var safe := _cast_slabs(w, i, f)
 		if safe.is_empty():
 			return  # It waits for a slab: never a burn with nowhere to stand
 		_begin(w, i, f, safe)
@@ -259,7 +324,11 @@ static func _overpressure(w: World, i: int, f: BossForgeTable, phase: int) -> vo
 		_hold_melt(w, i)
 	var burn_at := bs.fg_over_from + f.over_cast_ticks
 	var s := w.tick - burn_at
-	_point(w, safe_slabs(w, maxi(0, f.over_ticks - maxi(0, s))))
+	var usable := safe_slabs(w, maxi(0, f.over_ticks - s))
+	if usable.is_empty():
+		_end(w, i)
+		return
+	_point(w, usable)
 	if s < 0:
 		return
 	if bs.fg_over_step < 0:  # The burn begins (on a later tick when a hit's freeze held this one)
@@ -293,7 +362,7 @@ static func begin_over(w: World, i: int, phase: int, waited_out: bool) -> int:
 	var f := BossAi.table_of(w, i).forge
 	if f == null or phase < f.over_phase or bs.fg_over_from >= 0:
 		return BossBeatKinds.PASSED
-	var safe := safe_slabs(w, f.over_cast_ticks + f.over_ticks)
+	var safe := _cast_slabs(w, i, f)
 	if bs.fg_boss != w.actors.ids[i] or safe.is_empty() or _melt_glows(w, i):
 		return BossBeatKinds.PASSED if waited_out else BossBeatKinds.NOT_YET
 	if w.actors.state[i] == BossAi.GATE:

@@ -1,9 +1,6 @@
 extends GutTest
-## The Clockwork Judge's Bell is fair and readable in the real game. Through main.tscn with real input only
-## (Input.parse_input_event): backtick opens the dev panel, clicks turn on God, pick the Judge and summon it, backtick
-## closes it. In its second phase (its HP set by a labelled test helper) the Bell is cast on its rhythm: a ring round
-## the hero closes as the toll nears and a marker lies on the floor where the toll will throw the hero, the same spot
-## for the whole wait (JudgeRewindViews, from WorldReader.boss_time); the toll throws the hero onto that marker.
+## Summon the real Judge from the developer HUD and observe phase two's opening
+## hand. Verify a single pivot, visible pause and reversal with no player snap.
 
 
 func _summon(e: E2e, main: Main, id: StringName) -> int:
@@ -27,7 +24,7 @@ func _summon(e: E2e, main: Main, id: StringName) -> int:
 	return reader.actor_id(reader.boss_index())
 
 
-func test_the_bell_shows_a_closing_ring_and_where_you_land() -> void:
+func test_the_bell_reverses_the_hand_without_teleporting_the_player() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
 	await e.start_from_menu()
@@ -43,49 +40,35 @@ func test_the_bell_shows_a_closing_ring_and_where_you_land() -> void:
 	var t := BossAi.table_of(w, j)
 	w.actors.hp[j] = t.phase_threshold[1] * w.actors.max_hp[j] / 1000 - 1
 	var view: JudgeRewindViews = main.view.judge_rewind
-	var land := Vector2.INF
-	var radii: Array[float] = []
+	var pivot := Vector2.INF
+	var frames := 0
 	var steady := true
-	var on_hero := true
-	var marked := 0
-	var cast_frames := 0
-	var rim := false
-	var thrown := false
-	var landed := Vector2.INF
-	for k in 60 * 60:
+	var paused := false
+	var returned := false
+	var opened := false
+	for k in 60 * 45:
 		var a := TAU * float(k) / 240.0
 		e.stick_toward(Vector2(cos(a), sin(a)))
 		await e.frames(1)
 		if w.actors.index_of(bid) < 0:
 			break
 		var st := reader.boss_time()
-		if int(st.get("bell", -1)) >= 0 and st.has("land"):
-			if land == Vector2.INF:
-				land = st["land"]
-			steady = steady and (st["land"] as Vector2) == land
+		if st.get("pattern", &"") == &"second_verdict":
+			if pivot == Vector2.INF:
+				pivot = st["pivot"]
+			steady = steady and st["pivot"] == pivot
 			if view.bell_shown():
-				radii.append(view.bell_radius())
-				on_hero = on_hero and view.bell_position().distance_to(w.player_pos()) < 0.6
-			cast_frames += 1
-			if view.land_shown() and view.land_position().distance_to(land) < 0.01:
-				marked += 1
-			rim = rim or view.land_pack_held()
-		elif land != Vector2.INF:
-			var snaps := JudgeLab.effects(w, BossRewind.SNAP)
-			if not snaps.is_empty():
-				thrown = true
-				landed = snaps[-1].pos
-				break
+				frames += 1
+			paused = paused or bool(st["frozen"])
+			opened = opened or view.hand_open()
+			if paused and not st["frozen"] and st["reverse"]:
+				returned = true
+		elif returned:
+			break
 	e.stick_toward(Vector2.ZERO)
-	assert_ne(land, Vector2.INF, "the Bell was cast")
-	assert_gt(radii.size(), 30, "its ring showed through the cast")
-	if radii.size() > 1:
-		assert_lt(radii[-1], radii[0] - 1.0, "closing as the toll nears")
-	assert_true(on_hero, "the ring is on the hero")
-	assert_gte(
-		marked, cast_frames - 2, "the marker lies where the hero will land, every frame of the cast"
-	)
-	assert_true(rim, "the pack's rim held on it")
-	assert_true(steady, "the same spot for the whole wait")
-	assert_true(thrown, "the toll threw the hero")
-	assert_eq(landed, land, "onto the marker")
+	assert_gt(frames, 30)
+	assert_true(steady)
+	assert_true(paused)
+	assert_true(opened)
+	assert_true(returned)
+	assert_true(JudgeLab.effects(w, BossRewind.SNAP).is_empty())

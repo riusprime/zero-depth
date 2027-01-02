@@ -2,12 +2,13 @@ extends GutTest
 ## v0.12.5 removed obstructions from boss rooms. Pin the new whole-floor walls and play for
 ## each hall biome, then check the arch geometry and traversal independently.
 const TICKS := 300
-## Per biome: [run seed (its second floor lays a hall), sha256 of its walls' keys, state hash after TICKS of FightBot].
+## Per biome: seed, wall hash, FightBot hash, optional hash before the pact pool changed.
 const FLOORS := {
 	&"ruins":
 	[
 		5,
 		"241138a5179c56c0dbb371c8680e68e9c57523c1cfd9633b193c0c4930f776be",
+		"e0d71c7f967c8fe60b8befa3df56a88426c42a9e8a8977d2378cee0057262a46",
 		"33db5c5eebe12690c9a233d0d8e4f513e2141f2a4d4a89ee5366e1667aba37ed"
 	],
 	&"starfall":
@@ -44,6 +45,7 @@ const OPEN_GATES := {
 	&"ruins":
 	[
 		"369bd0464c88d8e212ef62f67b5693fa0eccb02216168220aae7f81ac744d0cd",
+		"750e30bdf7210647af31cce1270ea214437c4875162dd50e110d5f5edb1ed4bb",
 		"3d9134ea844facb436626967fee4ee33aa1ec61999d550bd52d890a96e37782e"
 	],
 	&"starfall":
@@ -91,6 +93,14 @@ func _assert_hall(w: World, want: Array, label: String) -> Vector2:
 		w.step(SaveLab.frame(w, bot))
 	assert_eq(walls, want[0], "%s: the same walls" % label)
 	assert_eq(w.state_hash(), want[1], "%s: the same play" % label)
+	if want.size() == 3:
+		# Only the two unvisited rooms changed for seed 5. Confirm the full
+		# original hash as well, including AI state, RNG and every collider.
+		assert_eq(w.ev.event, PackedInt32Array([6, 10]))
+		assert_eq(w.events_seen, PackedInt32Array([6]))
+		w.ev.event = PackedInt32Array([1, 6])
+		w.events_seen = PackedInt32Array([1])
+		assert_eq(w.state_hash(), want[2], "%s: historical events" % label)
 	return w.player_pos()
 
 

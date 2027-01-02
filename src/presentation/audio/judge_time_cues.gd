@@ -3,8 +3,8 @@ extends RefCounted
 ## The sounds of the Clockwork Judge's time mechanics, from its STATUS_APPLY events (AudioEvents asks; EI-07). No
 ## sound was recorded for them, so each borrows a cue that exists, pitched apart from its first use:
 ## - the Time Wave landing: the echo's chime, low;
-## - the Bell (a cast or a later toll's wait beginning): the Judge's clock and bell;
-## - the hero thrown back to the copy: the blink's arrival, lower;
+## - the Bell's cast uses the Judge's clock and bell,
+## - the attack reversing uses a low blink arrival,
 ## - the Judge's own return: the blink's departure, lower;
 ## - a Bell's Verdict dropping: the ordinary Verdict's slam;
 ## - an hour orb taken (its own event kind): the item pickup, higher.
@@ -16,7 +16,7 @@ const ORB_PITCH := 1.3
 const CUES := {
 	&"time_wave": [&"boss_judge_echo", 0.6, false],
 	&"judge_bell": [&"boss_judge_echo", 0.84, false],
-	&"judge_rewind": [&"blink_in", 0.8, true],
+	&"judge_reverse": [&"blink_in", 0.8, false],
 	&"judge_return": [&"blink_out", 0.7, true],
 	&"judge_bell_verdict": [&"judge_gavel", 1.0, true],
 }

@@ -14,6 +14,8 @@ var effect_id := &""
 ## 0 for a root attack; a hook's child launches at depth + 1 with half the proc coefficient (100 → 50 → 25).
 var depth := 0
 var proc_pct := 100
+## Only the travelling Void's own aura can pull in the remains of its victim.
+var sink_id := -1
 ## An arc's combo step (its reach), -1 for none.
 var step := -1
 ## The actor a hook's beam leaves out (the one just hit), -1 for none.

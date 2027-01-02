@@ -112,6 +112,13 @@ static func build_modifiers_of(w: World, codes: PackedInt32Array) -> Array[Modif
 			if LootPacing.category(w, code) != LootPacing.Category.ELEMENT:
 				over = CardLevels.overlevel_now(w, code)
 			var to := form if AttackSlots.category(w, code) == AttackSlots.FORM else out
+			# Forms lead the primary shot. Keep Swirl's left/right reading on the new Ring form.
+			if w.item_tables[code].id == &"gun_ring":
+				for i in out.size():
+					if out[i].id == &"gun_swirl":
+						form.append(out[i])
+						out.remove_at(i)
+						break
 			for m in w.item_tables[code].modifiers:
 				var extra := (
 					CardLevels.overlevels(w, code) if over > 1000 or m.id == &"gun_twin" else 0
@@ -190,6 +197,7 @@ static func compile_for(w: World, mods: Array[ModifierTable]) -> AttackBook:
 		b.add(BladeForms.settle(wand.spec(base_step(w, k)), wand.max_depth))  # Finisher+'s carry
 	BladeWave.compile(w, b, wand.max_depth)  # The finisher's slash wave, carrying its payload
 	var shot := wand.spec(base_bolt(w))
+	Curses.bend_shots(w, shot)
 	if not w.fusions.is_empty():
 		LiveRail.tune(w, shot)
 	b.add(shot)

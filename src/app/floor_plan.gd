@@ -92,6 +92,10 @@ static func of_profile(
 	)
 	plan.challenge_id = challenge
 	plan.locked_challenge_cards = Rewards.locked(profile if challenge == &"" else null)
+	# Snapshot the worn reward with the other run-start entitlements, never on a trial.
+	if challenge == &"" and Wardrobe.robe_of(profile) == &"trinity":
+		if profile.section("unlocks").get("robes", []).has("trinity"):
+			plan.locked_challenge_cards.append(&"robe_trinity")
 	plan.lock_portal_forms = not MetaProgress.portal_travelled(profile)  # v0.9.0 MP
 	plan.collected = CollectibleBook.found_ids(profile)  # Found once per profile
 	plan.heart_room = RunicStone.knows_final(profile)  # The hidden room under the throne
@@ -189,6 +193,7 @@ func _build_world() -> void:
 		w.set_boss_tables(bosses)  # Bosses, scaled for the floor like the enemies.
 	w.locked_items = MetaProgress.locked_items(run.locked_cards, w.item_tables)  # Before any draw
 	w.reward_powers = Rewards.available(run.locked_cards)
+	w.trinity_robe = run.challenge_id == &"" and run.locked_cards.has(&"robe_trinity")
 	w.wand_table = WandCompiler.for_run(repo, run.table)  # 4 → 8 over five floors
 	w.blade_table = BladeCompiler.from_repo(repo)  # The Blade pool's runner numbers
 	w.slot_table = WandCompiler.slots(repo, w.item_tables)  # Slot limits, caps, compatibility
@@ -217,6 +222,12 @@ func _build_world() -> void:
 		w.refresh_forms(true)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))  # v0.3.0 L18
 	EventCompiler.setup(w, repo)  # Event rooms and curses, after the carry and the heat
+	if w.challenge_id != &"" and resume.is_empty():
+		ChallengeRules.enter(w, run.final_fight)
+		if w.challenge_id in [&"glass_arsenal", &"reshuffle", &"overdrive"]:
+			Abilities.start_floor(w)
+			if w is Roster.Hero:
+				w.refresh_forms(true)
 	if arena_def == null:
 		# A pre-shrine snapshot must regenerate its original collision and navigation.
 		var forge: Dictionary = resume.get("world", {}).get("world", {}).get(&"forge", {})
@@ -244,6 +255,17 @@ func _build_world() -> void:
 		err = WorldSnapshot.apply(w, resume["world"])
 		if err != "":
 			return
+		# Older saves can contain an awakened dais inside the Void.
+		if run.is_void() and w.boss_flow != null:
+			w.boss_flow.routes = false
+			if w.purple != null:
+				if w.purple.entry >= 0 and w.purple.entry < w.interactables.enabled.size():
+					w.interactables.enabled[w.purple.entry] = 0
+				w.purple = null
+		if w.challenge_id == &"overdrive":
+			ChallengeLoadout.basic_only(w)
+			if w is Roster.Hero:
+				w.refresh_forms()
 	world = w
 
 

@@ -9,6 +9,7 @@ extends MultiMeshInstance3D
 ## closest to its end gives way to the new one.
 const CAPACITY := 1024
 const LIFE := 0.5
+const SWALLOW := 0.26
 const GRAVITY := 9.8
 const SPIN := Vector3(4, 3, 2)
 
@@ -17,6 +18,7 @@ var _vel: Array[Vector3] = []
 var _rot: Array[Vector3] = []
 var _size: Array[float] = []
 var _left: Array[float] = []
+var _sink: Array[int] = []
 
 
 func _init(p_material: Material) -> void:
@@ -42,7 +44,7 @@ func count() -> int:
 
 
 ## Throws one cube of edge `size` from `at` with velocity `vel`; it is drawn from the next `step`.
-func throw(at: Vector3, vel: Vector3, size: float) -> void:
+func throw(at: Vector3, vel: Vector3, size: float, sink := -1) -> void:
 	var i := _pos.size()
 	if i >= CAPACITY:
 		i = _left.find(_left.min())
@@ -52,20 +54,32 @@ func throw(at: Vector3, vel: Vector3, size: float) -> void:
 		_rot.append(Vector3.ZERO)
 		_size.append(size)
 		_left.append(LIFE)
+		_sink.append(sink)
 	_pos[i] = at
 	_vel[i] = vel
 	_rot[i] = Vector3.ZERO
 	_size[i] = size
-	_left[i] = LIFE
+	_sink[i] = sink
+	_left[i] = SWALLOW if sink >= 0 else LIFE
 
 
 ## Moves every piece on by `delta` seconds; a pool with nothing flying does nothing.
-func step(delta: float) -> void:
+func step(delta: float, sinks: Dictionary = {}) -> void:
 	if _pos.is_empty():
 		return
 	for k in range(_pos.size() - 1, -1, -1):
-		_vel[k].y -= GRAVITY * delta
-		_pos[k] += _vel[k] * delta
+		if _sink[k] >= 0:
+			# Close the gap to the moving core. The first few frames retain some
+			# of the normal burst momentum, then the fragments curl and shrink.
+			var weight := minf(1.0, delta / _left[k])
+			var f := _left[k] / SWALLOW
+			_vel[k] = _vel[k].rotated(Vector3.UP, -delta * 9.0)
+			var center: Vector3 = sinks.get(_sink[k], _pos[k])
+			_pos[k] = (_pos[k] + _vel[k] * (delta * f)).lerp(center, weight)
+			_size[k] *= 1.0 - weight
+		else:
+			_vel[k].y -= GRAVITY * delta
+			_pos[k] += _vel[k] * delta
 		_rot[k] += SPIN * delta
 		_left[k] -= delta
 		if _left[k] <= 0.0 or _pos[k].y < 0.0:
@@ -80,11 +94,13 @@ func _remove(k: int) -> void:
 	_rot[k] = _rot[last]
 	_size[k] = _size[last]
 	_left[k] = _left[last]
+	_sink[k] = _sink[last]
 	_pos.resize(last)
 	_vel.resize(last)
 	_rot.resize(last)
 	_size.resize(last)
 	_left.resize(last)
+	_sink.resize(last)
 
 
 ## Writes the live pieces and shows only that many.

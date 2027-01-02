@@ -606,6 +606,7 @@ func sync(reader: WorldReader) -> void:
 	var vx := reader.projectile_vel_x_column()
 	var vy := reader.projectile_vel_y_column()
 	var radii := reader.projectile_radius_column()
+	var dark := reader.shade_dark()
 	for i in ids.size():
 		var key := StringName(looks[i]) if i < looks.size() else &""
 		if key == &"":
@@ -618,11 +619,16 @@ func sync(reader: WorldReader) -> void:
 			key = DIM_DARK_LOOK
 		var id := ids[i]
 		var p := Vector2(xs[i], ys[i])
+		var masked := dark and reader.projectile_team(i) == WorldReader.TEAM_ENEMY
+		if masked and not reader.shade_lit(p):
+			continue  # Exclude the whole effect before native batching, trails and lights.
 		_now[id] = p
 		_vel[id] = Vector2(vx[i], vy[i])
 		_radius[id] = radii[i]
 		var was: Variant = latched.projectile_pos_before(id) if latched != null else null
-		if was != null:
+		if masked and not reader.shade_lit(_before.get(id, p) if was == null else was):
+			_before[id] = p  # Never interpolate a newly revealed shot from the dark.
+		elif was != null:
 			_before[id] = was  # Drawn between the last two ticks, not from the last sync
 		elif not _before.has(id):
 			_before[id] = p  # a new ball appears where it spawned
@@ -695,6 +701,8 @@ func _sync_lobs(reader: WorldReader) -> void:
 		var key := StringName(tg.get("look", &""))
 		var p := float(tg["progress"]) / 1000.0
 		var at := (tg["from"] as Vector2).lerp(tg["to"], p)
+		if reader.shade_dark() and not reader.shade_lit(at):
+			continue
 		var list: Array = _lobs.get(key, [])
 		list.append(SimPlane.to_3d(at, HEIGHT + LOB_RISE * 4.0 * p * (1.0 - p)))
 		_lobs[key] = list

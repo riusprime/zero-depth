@@ -59,6 +59,9 @@ func _draw(key: StringName, variant: int) -> void:
 			_ivy(variant)
 		&"inlay":
 			_inlay()
+		&"basin_step":
+			block(Vector3(0, .35, 0), Vector3(1., .70, 1.), STONE, Color("#bd906f"))
+			block(Vector3(0, .82, 0), Vector3(.98, .36, .98), TINT, Color("#deb48e"))
 		&"seed":
 			_seed()
 		&"root":

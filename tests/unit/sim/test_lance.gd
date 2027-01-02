@@ -104,7 +104,7 @@ func test_damage_grows_linearly_from_a_tap_to_full() -> void:
 		assert_eq(_dealt(w, 1), [1, c[1]], "%d ticks held: %d" % c)
 
 
-func test_the_ball_grows_with_the_charge_and_its_hit_is_as_wide() -> void:
+func test_the_ball_grows_with_the_charge_and_its_hit_scales_with_it() -> void:
 	var orb_r := Modifiers.bolt(W.world(&"gun")).radius_m
 	var radii := []
 	for held: int in [1, 36, 72]:
@@ -131,6 +131,17 @@ func test_the_ball_grows_with_the_charge_and_its_hit_is_as_wide() -> void:
 	var full := _world([], [Vector2(4.0, off)])
 	_charge_release(full, 72, FLY)
 	assert_eq(_dealt(full, 1)[0], 1, "the full ball's wider hit reaches it")
+
+
+func test_lance_forgives_a_small_body_graze_but_keeps_its_wall_clearance() -> void:
+	var radius := Modifiers.bolt(W.world(&"gun")).radius_m * 2.0
+	var edge := radius + 0.35
+	var w := _world([], [Vector2(4.0, edge + 0.03), Vector2(6.0, edge + 0.05)])
+	# The ball clears the wall by 1 cm on the way to the two dummies.
+	w.add_wall_now(Obb.make(Vector2(2.5, -radius - 0.21), Vector2(0.2, 0.2), 0))
+	_charge_release(w, 72, FLY)
+	assert_eq(_dealt(w, 1)[0], 1, "three centimetres beyond the ball still counts")
+	assert_eq(_dealt(w, 2)[0], 0, "five centimetres beyond the ball misses")
 
 
 func test_the_ball_pierces_every_enemy_once_and_a_wall_stops_it() -> void:

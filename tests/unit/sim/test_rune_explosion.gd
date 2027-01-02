@@ -220,7 +220,7 @@ func test_a_snapshot_mid_burst_plays_on_the_same() -> void:
 	assert_eq(c.actors.hp[1], a.actors.hp[1], "the same damage taken")
 
 
-func test_the_row_allows_twin_the_nine_rune_cards_and_the_five_elements_only() -> void:
+func test_the_row_allows_twin_the_rune_cards_and_the_five_elements_only() -> void:
 	var row: AttackFormRow = null
 	var slots: AttackSlotsDefinition = W.repo().get_def(&"wand", &"attack_slots")
 	for f in slots.forms:
@@ -230,7 +230,6 @@ func test_the_row_allows_twin_the_nine_rune_cards_and_the_five_elements_only() -
 	assert_eq(row.card, RUNE)
 	var want: Array[StringName] = [
 		&"gun_twin",
-		&"gun_ring",
 		&"gun_ricochet",
 		&"gun_homing",
 		&"gun_echo",

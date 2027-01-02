@@ -1,7 +1,8 @@
 # Looping sounds: proximity and held (placeholders)
 
-Four looping sounds play on their own voices as the hero comes near their source. Each is loudest at the source and
-silent 12 m away, with loudness `(1 - d / 12 m)^2`. At most 5 sound at once, and 2 of a kind (the nearest first).
+Looping sounds play on their own voices as the hero comes near their source. Loudness follows `(1 - d / range)^2`
+within each cue's range. At most five sound at once. The timed door guide takes precedence, then the nearest
+sources play, up to two of a kind.
 The files below are synthesised placeholders (`scripts/audio/generate_sfx.py`). To replace one, drop a `.wav` or
 `.ogg` of the same name in `res://assets/audio/override/` (or `user://audio_override/`); it is looped over its whole
 length, so make it seamless, mono, and about 2 s. Level is set per cue in `data/audio/cues/<id>.tres` (`volume_db`,
@@ -13,6 +14,7 @@ length, so make it seamless, mono, and about 2 s. Level is set per cue in `data/
 | `prox_chest` | a chest, altar or legendary reward | `assets/audio/sfx/prox_chest.wav` | a low, warm hum |
 | `prox_crack` | the cracked wall, until it breaks | `assets/audio/sfx/prox_crack.wav` | a stone rumble, a slow grind |
 | `prox_enemy` | a living enemy | `assets/audio/sfx/prox_enemy.wav` | a low growl |
+| `prox_timed_door` | the two-switch door, until the hero enters or the timer runs out | `assets/audio/sfx/prox_timed_door.wav` | a high pair of pulses at the doorway, within range of both switches |
 
 ## Held loops
 

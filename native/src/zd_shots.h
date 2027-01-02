@@ -29,6 +29,7 @@ struct ShotsScratch {
 	static constexpr uint8_t MODE_PLAIN = 0;
 	static constexpr uint8_t MODE_WALLS_ONLY = 1;
 	static constexpr uint8_t MODE_CROSS_WALLS = 2;
+	static constexpr uint8_t MODE_LANCE = 4;
 
 	BodyGrid grid;
 	std::vector<int> cand;

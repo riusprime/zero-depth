@@ -5,11 +5,11 @@ extends RefCounted
 
 ## The numbers (content, kept by the snapshot as loadout).
 var table: AffinityTable
-## A5 Guardian: the wards left on this floor (refilled when the next floor is built) and the tick the last one broke
+## Guardian wards recharge on a sealed arena clear or a new floor. The tick the last one broke
 ## (-1: none yet).
 var ward := 0
 var ward_tick := -1
-## A2 Storm: the tick the current dash began and the enemies (actor ids) it has shocked.
+## Ember and Storm share the current dash tick and its grazed actor ids.
 var dash_tick := -1
 var dash_shocked := PackedInt32Array()
 ## Counts the presentation and the tests read: the dash shocks given and the poison jumps made on this floor.

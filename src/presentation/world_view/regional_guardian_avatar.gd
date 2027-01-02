@@ -61,12 +61,17 @@ func _action_clip(by_move: StringName) -> StringName:
 
 
 func _owner_plays() -> Dictionary:
-	# These three casts already include the shield pose. If we overlay the
-	# generic hold afterwards, it completely masks the moving limbs.
+	# Later attacks reuse the rig's own five-lane gestures or bell strike.
+	# BossAnimator maps the gesture to each attack's windup, strike and recovery.
 	var plays := {}
-	if _profile[0] == &"boss_tollmaster":
-		# Use the bell's two-arm strike with a short windup for the ranged peal.
-		plays[&"bell_peal"] = {"anim": &"resonance"}
+	match model_id():
+		&"boss_graftheart":
+			plays[&"root_bloom"] = {"anim": &"root_fork"}
+		&"boss_tollmaster":
+			plays[&"bell_peal"] = {"anim": &"resonance"}
+		&"boss_silk_leviathan":
+			plays[&"silk_chord"] = {"anim": &"crosswind"}
+	# These casts include the shield pose. A second hold would mask the moving limbs.
 	for cast in COUNTER_CASTS:
 		plays[StringName(String(cast) + BossAnimator.SHIELDED_SUFFIX)] = {"anim": cast}
 	return plays

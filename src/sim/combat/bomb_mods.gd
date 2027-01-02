@@ -52,7 +52,7 @@ const KIND_MASK := 7
 const SEC := 8
 ## The kinds by name (WorldReader.bomb_rows gives them to the view).
 const KIND_NAMES: Array[StringName] = [&"burst", &"drop", &"mine", &"ring"]
-const ROWS_MAX := 64
+const ROWS_MAX := 256
 const HZ := 60
 ## The wall sweep's radius (m) for a skip, Halo's cross and the bomblets.
 const SKIP_R := 0.12

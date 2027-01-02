@@ -82,6 +82,9 @@ func test_the_pylons_lock_in_and_light_the_purple_altar() -> void:
 	assert_true(v.walls_up, "the walls rose")
 	for w8 in v.walls:
 		assert_true(w8.visible)
+		assert_true(w8.name.begins_with("Portcullis"))
+		assert_gt(w8.get_child_count(), 0, "the sealed room's ironwork")
+		assert_gt(w8.position.y, 0.0, "falling into its sockets")
 	assert_eq(v.walls.size(), reader.approach_light_wall_count())
 	assert_gt(rig.vibration_level(), vib * 0.9, "a thud as they rise")
 
@@ -105,6 +108,7 @@ func test_reduced_motion_lights_without_motion() -> void:
 	assert_true(v.walls_up)
 	for w8 in v.walls:
 		assert_eq(w8.scale.y, 1.0, "no rise: they stand")
+		assert_eq(w8.position.y, 0.0, "closed at once")
 
 
 func test_the_stage_draws_the_causeway_with_its_gap_clear() -> void:
@@ -131,6 +135,13 @@ func test_the_stage_draws_the_causeway_with_its_gap_clear() -> void:
 	var axis := (SimPlane.to_3d(reader.approach_causeway_foot()) - head).normalized()
 	var covered := 0.0
 	var half := reader.approach_causeway_half_width()
+	var apron := stage.get_node("Causeway/CarvedApron") as MeshInstance3D
+	assert_eq(apron.mesh.get_surface_count(), 1)
+	assert_lt(apron.mesh.surface_get_array_index_len(0) / 3, 2500)
+	assert_gt(apron.basis.x.dot(axis), 0.99)
+	assert_lte(apron.mesh.get_aabb().end.y, 0.0, "stonework stays below the player")
+	assert_lt(apron.mesh.get_aabb().position.y, -2.2, "covers the exposed beams")
+	assert_gt(apron.mesh.get_aabb().size.z, half * 2.0)
 	for f in stage.flights:
 		assert_lt(f.basis.x.dot(axis), -0.99, "%s climbs toward the ring" % f.name)
 		assert_lt(f.position.y, 0.0, "%s sits low (the sim is flat)" % f.name)

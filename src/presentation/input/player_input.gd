@@ -13,12 +13,18 @@ enum Device { MOUSE_KEYBOARD, GAMEPAD }
 
 const STICK_AIM_MIN := 0.3
 const STICK_AIM_DIST_M := 4.0
+## After the input map's dead zone. A light tilt can issue a nearby order.
+const ORDER_MIN := 0.14
+const ORDER_DROP := 0.10
+const ORDER_STEADY_DOT := 0.9994  # About two degrees.
 ## The devices whose aim the assist bends.
 const ASSISTED: Array[Device] = [Device.MOUSE_KEYBOARD, Device.GAMEPAD]
 
 var device := Device.MOUSE_KEYBOARD
 ## null: no assist (the hub).
 var assist: AimAssist
+## Set only for a Summoner. Read each tick because a form card changes reach.
+var order_reach: Callable
 var _rig: IsoRig
 var _reader: WorldReader
 var _mouse := Vector2.ZERO
@@ -26,6 +32,7 @@ var _last_aim := Vector2.RIGHT
 var _last_dist := 4.0
 ## The right stick has aimed since the pad took over; until then a pad aim follows the move direction.
 var _stick_aimed := false
+var _order_tilt := 0.0
 
 
 func _init(rig: IsoRig, reader: WorldReader, p_assist: AimAssist = null) -> void:
@@ -51,7 +58,42 @@ func _input(event: InputEvent) -> void:
 	):
 		if device != Device.GAMEPAD:
 			_stick_aimed = false
+			_order_tilt = 0.0
 		device = Device.GAMEPAD
+
+
+## Keep the last marked point when the stick springs back through intermediate
+## values. A deliberate shorter hold settles on the next sample. Turning across
+## the pack is immediate, and tiny changes in the grip cannot swap two targets.
+func _sample_order(stick: Vector2) -> void:
+	var previous := _order_tilt
+	_order_tilt = minf(stick.length(), 1.0)
+	if _order_tilt < ORDER_MIN:
+		return
+	var direction := InputLatch.screen_to_sim(stick).normalized()
+	var alignment := direction.dot(_last_aim.normalized())
+	if _stick_aimed and previous - _order_tilt > ORDER_DROP and alignment > 0.92:
+		return
+	var fraction := smoothstep(ORDER_MIN, 1.0, _order_tilt)
+	var distance := lerpf(0.65, float(order_reach.call()), fraction)
+	if _stick_aimed and alignment >= ORDER_STEADY_DOT and absf(_last_dist - distance) < 0.14:
+		return
+	_last_aim = direction * distance
+	_last_dist = distance
+	_stick_aimed = true
+
+
+func _sample_pad(move: Vector2, stick: Vector2) -> void:
+	if order_reach.is_valid():
+		_sample_order(stick)
+	elif stick.length() >= STICK_AIM_MIN:
+		_last_aim = InputLatch.screen_to_sim(stick)
+		_last_dist = STICK_AIM_DIST_M * minf(stick.length(), 1.0)
+		_stick_aimed = true
+	if not _stick_aimed and move.length() > 0.01:
+		# Until the first stick aim the shot goes where the hero walks.
+		_last_aim = InputLatch.screen_to_sim(move).normalized()
+		_last_dist = STICK_AIM_DIST_M
 
 
 ## [move_screen: Vector2, aim_world: Vector2, aim_dist_m: float], the shape SimDriver.input_source expects.
@@ -59,15 +101,7 @@ func sample() -> Array:
 	var move := Input.get_vector(&"move_left", &"move_right", &"move_down", &"move_up")
 	if device == Device.GAMEPAD:
 		var stick := Input.get_vector(&"aim_left", &"aim_right", &"aim_down", &"aim_up")
-		if stick.length() >= STICK_AIM_MIN:
-			_last_aim = InputLatch.screen_to_sim(stick)
-			_last_dist = STICK_AIM_DIST_M * minf(stick.length(), 1.0)
-			_stick_aimed = true
-		elif not _stick_aimed and move.length() > 0.01:
-			# No stick aim yet, so the shot goes where the hero faces (PlayerBuild.note_facing: the last move
-			# direction, kept when the hero stops). The stick at rest after aiming keeps its last aim.
-			_last_aim = InputLatch.screen_to_sim(move).normalized()
-			_last_dist = STICK_AIM_DIST_M
+		_sample_pad(move, stick)
 	else:
 		var hit: Variant = mouse_world(_mouse)
 		if hit != null:

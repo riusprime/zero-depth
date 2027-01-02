@@ -1,21 +1,8 @@
 class_name PackFx
 extends Node3D
-## The one way the game
-## spawns a pack effect. Each effect is a pooled scene (assets/BinbunVFX/...) named by a short id in
-## data/vfx/pack_fx.tres (PackFxDefinition). Cosmetic only: it reads the sim through the caller's position and
-## decides nothing (EI-03, EI-07).
-## - spawn(id, pos, scale, colors): an idle instance (or a new one) is moved, recoloured, restarted and shown; it goes
-##   back to its pool when its animation ends or after its life.
-## - Caps per family (CAPS, I5), scaled by Effects density (ViewPrefs.effects_density, I9). Past a cap the family's
-##   oldest live instance is reused.
-## - Lights are off on every instance: a family that should glow asks VfxCore for its merged light.
-## - Colours: the table's, or the caller's (`primary`, `secondary`, `tertiary`); an alpha of 0 keeps the scene's. A
-##   beam scene's glow strength is its own unless the caller asks for an `emission` (a float) in the same dictionary.
-## - Pause: while the sim holds (follow() sees no tick for HOLD_S), every live instance's speed_scale is 0.
-## - warm(id): the id once, in front of the camera, for WARM_FRAMES frames, so its shaders compile before the first
-##   fight. v0.10.0 VX-W: once a session (PackFxSessionWarm under a first launch's title; on a later launch the
-##   first floor's load), never one spawn an id on every floor load; the effect scenes are kept for the session, so a
-##   later floor reuses the compiled pipelines.
+## Cosmetic scene pools from data/vfx/pack_fx.tres. Family caps recycle oldest first.
+## Held effects loop until released and follow the simulation pause. Warm each ID
+## under the launch or floor cover once per session, then retain its compiled scenes.
 
 const ProjectileMeshBatch := preload(
 	"res://src/presentation/world_view/vfx/projectile_mesh_batch.gd"
@@ -767,6 +754,14 @@ func _prime_projectile(id: StringName, sample: Node3D, colors: Dictionary, hide:
 		_park(_batches[id])
 
 
+## This shot is already interpolated by its owner's renderer. Reusing the
+## previous tenant's physics history would paint a diagonal through the arena.
+static func frame_pose(pack: PackFx, node: Node3D) -> void:
+	var entry: Dictionary = pack._live_ids[node.get_instance_id()]
+	entry["restore_interpolation"] = node.physics_interpolation_mode
+	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
 ## Called once per projectile after its look and trail length are set.
 static func group_projectile(node: Node3D, colors: Dictionary) -> void:
 	if not batch_projectiles:
@@ -810,6 +805,8 @@ func _release(node: Node3D, later := false) -> void:
 	var entry: Dictionary = _live_ids[iid]
 	if entry.has("batch"):
 		(entry["batch"] as ProjectileMeshBatch).detach(node)
+	if entry.has("restore_interpolation"):
+		node.physics_interpolation_mode = entry["restore_interpolation"]
 	var id: StringName = entry["id"]
 	var fam: StringName = entry["family"]
 	_live_ids.erase(iid)

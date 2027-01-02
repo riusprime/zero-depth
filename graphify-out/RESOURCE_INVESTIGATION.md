@@ -1,6 +1,6 @@
 # Zero Depth · Resource and floor-loading investigation
 
-**v0.15.1 · Godot 4.8 · Apple silicon / Metal and Windows x64 / Vulkan Boost**<br>
+**v0.15.1 investigation · [v0.15.2 integration](#v0152-integration) · Godot 4.8 · Apple silicon / Metal and Windows x64 / Vulkan Boost**<br>
 The original investigation used the [runtime graph](graph.html), local imports and earlier reports. The [verification results](#verification-results) below distinguish subsequent private trials from that research. The [room memory result](#s03-room-memory) covers changes to the game. The archive and loading settings stay the same.
 
 [Trace the graph](#where-the-graph-leads) · [Two-floor loading](#a-rolling-two-floor-window) · [Asset measurements](#file-level-findings) · [Mac](#mac-metal) · [Windows](#windows-boost) · [More opportunities](#more-opportunities) · [Validation](#validation)
@@ -9,7 +9,28 @@ The original investigation used the [runtime graph](graph.html), local imports a
 
 **Keep the current loading behavior.** The [Metal comparison](../docs/optimization/index.html#M01) reached a first movement tick about 14 seconds sooner with the prepared archive than with the same compiled stages alone. Peak resident memory rose by 6.54–6.94 GiB. One separate C probe crashed in a pose worker before title. Other checks exposed failed stage opens under a 256-file limit, uncovered stalls on the source path, a stale alert when resuming combat and 51 detached nodes at Quit. Check those risks before changing defaults. The measured trials used the existing preparation policy. No new lookahead was enabled.
 
-**Keep Windows timings separate by build and mode.** The [W01 checks](#w01-windows-verification) verified the six patches and 900 archive entries. The available gate times describe an earlier 887-group build. Regular Boost and Play Safe both need a matching Windows capture.
+**Keep Windows timings separate by build and mode.** The [W01 checks](#w01-windows-verification) covered 900 archive entries in v0.15.1. The [v0.15.2 checks](#v0152-integration) cover 944. The available gate times describe an earlier 887-group build. Regular Boost and Play Safe both need a matching Windows capture.
+
+### v0.15.2 integration
+
+**Keep both fixes.** Integrating `main` at `44a990d88` into `feature/optimization` at `28dad8123` exposed two visual regressions. The [beacon test](../tests/unit/presentation/test_event_views.gd) caught a frozen crystal when the completed-pedestal shortcut skipped its animation. The [room test](../tests/unit/presentation/test_view_build_queue.gd) caught extra Market crystals where the automatic merge had lost the scenery positions. Both tests failed on the faulty combination.
+
+**Power Beacon.** [The clock](../src/presentation/world_view/event_pedestal_views.gd#L169) still runs after defense, stops under reduced motion and resumes afterward. The final color, energy, progress, glyph and light settings settle once. An active defense uses its guard color directly. All 14 Metal captures at 900 × 620 matched v0.15.2 pixel for pixel. Across 28 sampled states the beacon, ring, sparks, neighboring pedestal and simulation matched, including reload and reuse.
+
+| Power Beacon with Wraith Pact, seed 300, normal motion, 1/60 s step | v0.15.2 | Merge preview using v0.15.2 pedestals | Integrated PR |
+|---|---:|---:|---:|
+| Ready | 2.415 µs | 2.407 µs | 2.263 µs |
+| Defending | 6.715 µs | 6.644 µs | 6.336 µs |
+| Only beacon completed | 2.381 µs | 2.385 µs | 1.415 µs |
+| Both completed | 2.279 µs | 2.270 µs | 0.548 µs |
+
+These are headless Mac timings for one call to `EventPedestalViews._process`. Controls recorded before editing used the same Mac support, patched Godot 4.8, debug extension, M5 Pro and private profiles. The first control omitted S03, S17 and S04. The second kept the automatic room and boss changes. The v0.15.1 builds lack this beacon, so the 426 earlier records remain separate. An initial fix added about 0.07 µs during defense. Removing a redundant color lookup and simplifying the state checks eliminated that cost.
+
+The final comparison used all six launch orders. Each cell is the median of six launch medians, each from five batches of 2,400 calls. With both events complete, time fell **74–76%** against each control across seeds 300 and 301 (Scrap Heap), both motion settings and 1/60 and 1/120 s steps. Separate counters showed six or seven repeated glyph material writes fell to zero while the beacon kept one shader clock write per call. This measures a small part of a frame. Whole-game speed, power, audio and input latency remain unverified on this integration.
+
+**Hanging Market.** [The shard builder](../src/presentation/world_view/stage_view.gd#L723) now sees the original placements until it finishes. On two Market layouts the faulty merge placed 1,124 and 799 crystals. The fix restored the original 977 and 632. Both Market layouts and a Ruins control matched v0.15.2 in both build paths, including cluster data, mesh arrays and simulation state. Gameplay kept zero placement records. Art tools requesting them kept 73, 67 and 576 respectively.
+
+**Windows is still pending.** All six Boost patches applied to the pinned Godot sources. All nine result hashes and the reverse check passed. The two archives preserved all 900 previous entries and added 44 art entries. Four portable packaging tests passed. Three Windows launcher tests were skipped on macOS. The [Windows handoff](../docs/optimization/NEXT_SESSION.md) covers separate Boost and Play Safe runs on a Vulkan desktop. No Windows gameplay was measured.
 
 ### Resource priorities during play
 
@@ -700,8 +721,9 @@ The [bank comparison](../build/macos/verification/W01/archive-comparison.json) c
 | [run6 source](../docs/roadmap/v0.15.0/QA.md#L5) `654572d98` and record `52af4cae8` | 596 | 291 | 887 | 200,376,760 |
 | [Later v0.15.0](../docs/roadmap/v0.15.0/FOLLOW-UP.md#L36) tag `17e180b1c` | 596 | 302 | 898 | 203,138,780 |
 | v0.15.1 `b66e0d138` and `81518c033` | 596 | 304 | 900 | 203,335,992 |
+| v0.15.2 `44a990d88` and integrated PR | 596 | 348 | 944 | 214,580,824 |
 
-The later preview added eleven clustered scene groups. The current banks add one canvas and one clustered scene group. The [export helper](../scripts/export_boost.ps1#L46) can warn and continue on a different template. Check the [actual EXE digest](../scripts/delivery/package_boost.py#L209), loaded release DLL, [pack version and profile](../scripts/delivery/package_boost.py#L125), and extracted [shader and pose bytes](../addons/transition_shaders/plugin.gd#L78) against the current inputs. An export count alone cannot establish inclusion or driver behavior. The older 61 poses and zero group misses do not qualify this pack.
+The later preview added eleven clustered scene groups. The v0.15.1 archives added one canvas and one clustered scene group. The [export helper](../scripts/export_boost.ps1#L46) can warn and continue on a different template. Check the [actual EXE digest](../scripts/delivery/package_boost.py#L209), loaded release DLL, [pack version and profile](../scripts/delivery/package_boost.py#L125), and extracted [shader and pose bytes](../addons/transition_shaders/plugin.gd#L78) against the current inputs. An export count alone cannot establish inclusion or driver behavior. The older 61 poses and zero group misses do not qualify this pack.
 
 The diagnostic route, cover, view queue, simulation driver and recorder match the run6 source checkpoint. The current [floor plan](../src/app/floor_plan.gd#L94) also reads [challenge unlocks](../src/app/challenge_rewards.gd#L26). Match those, the active challenge, locked cards and restart seeds across paired profiles. The added [Mac preparation](../src/app/boot_warm.gd#L25) requires [macOS and Metal](../src/presentation/mac_metal.gd#L10).
 

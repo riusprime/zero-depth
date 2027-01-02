@@ -66,7 +66,7 @@ static func _animal(r) -> void:
 	var coat: Color = r.fur
 	var light: Color = r.light
 	var dark: Color = r.dark
-	var mane := coat.lightened(0.25)
+	var mane := coat.lightened(0.16)
 	var chest := 0.29 if ram else (0.193 if cat else 0.228)
 	var b := Cut.new()
 	b.sweep(
@@ -96,7 +96,19 @@ static func _animal(r) -> void:
 		mane
 	)
 	for side: float in [-1, 1]:
-		var tuft := 0.095 if cat else 0.20
+		# Broad ruff under the swept crest. Keep the legs free at full stride.
+		var tuft := 0.118 if cat else 0.25
+		var cheek := Vector3(0.284, 0.177, side * 0.145)
+		for j in 3:
+			var start := cheek + Vector3(-j * 0.068, 0.063 - j * 0.059, 0)
+			var tip := start + Vector3(-tuft, 0.101 - 0.062 * j, side * (0.09 + 0.023 * j))
+			b.sweep(
+				[start, start.lerp(tip, 0.43) + Vector3.UP * 0.026, tip],
+				[0.088, Vector2(0.084, 0.059), 0.003],
+				mane.lerp(dark, j * 0.32),
+				0.035,
+				6
+			)
 		for i in 3:
 			var pos := Vector3(0.32 - i * 0.099, 0.15 - i * 0.02, side * (0.17 - i * 0.01))
 			b.sweep(
@@ -135,6 +147,7 @@ static func _animal(r) -> void:
 				0.36,
 				6
 			)
+	_binding(b, Vector3(0.423, -0.035, 0), 0.85 if cat else 1.0)
 	r.body = b.finish(r, "Spine", Vector3.UP * 0.49)
 	if ram:
 		var fleece := Cut.new()
@@ -283,6 +296,25 @@ static func _animal(r) -> void:
 		)
 
 
+## A small crescent and drop gem tie the pack to the caster's crown.
+## Model this in the existing torso mesh to keep the joint and draw counts fixed.
+static func _binding(mesh: Cut, at: Vector3, size: float) -> void:
+	var path := []
+	var widths := []
+	for i in 9:
+		var a := lerpf(-2.04, 2.04, i / 8.0)
+		path.append(at + Vector3(0, -cos(a), sin(a)) * 0.093 * size)
+		widths.append((0.004 + 0.027 * sin(PI * i / 8.0)) * size)
+	mesh.sweep(path, widths, Color("#E7A449"), 0.12, 5, Vector3.RIGHT)
+	mesh.gem(
+		at + Vector3.DOWN * 0.143 * size,
+		Vector3(0.038, 0.066, 0.042) * size,
+		Color("#45CDFC"),
+		0.85,
+		4
+	)
+
+
 static func _leg(r, i: int, hip: Vector3, w: float) -> void:
 	var upper := Cut.new()
 	var lower := Cut.new()
@@ -303,7 +335,8 @@ static func _leg(r, i: int, hip: Vector3, w: float) -> void:
 		7,
 		Vector3.RIGHT
 	)
-	lower.band(-0.148, w * 0.59, 0.049, r.light, 1.05, 7)
+	lower.band(-0.142, w * 0.67, 0.053, GOLD if sentry else r.light, 0.38, 7)
+	lower.band(-0.165, w * 0.68, 0.015, r.dark, 0.02, 7)
 	var paws := Cut.new()
 	var pad := w * (1.15 if sentry else 0.81)
 	paws.sweep(
@@ -313,6 +346,14 @@ static func _leg(r, i: int, hip: Vector3, w: float) -> void:
 		0.15,
 		7
 	)
+	if sentry:
+		paws.sweep(
+			[Vector3(-0.09, -0.026, 0), Vector3(0.07, -0.026, 0), Vector3(0.222, -0.028, 0)],
+			[Vector2(0.031, 0.109), Vector2(0.04, 0.162), Vector2(0.027, 0.104)],
+			INK,
+			0,
+			6
+		)
 	var leg := upper.finish(r.body, "Hip%d" % i, hip)
 	var knee := lower.finish(leg, "Knee", Vector3.DOWN * 0.257)
 	r.thighs.append(leg)
@@ -325,7 +366,7 @@ static func _tail(r, index: int, length: float, radius: float) -> void:
 	for k in 3:
 		var piece := Cut.new()
 		var end := Vector3.LEFT * length
-		var wide: float = radius * [0.65, 1.0, 0.81][k]
+		var wide: float = radius * [0.81, 1.35, 1.04][k]
 		piece.sweep(
 			[Vector3.RIGHT * 0.028, end * 0.52, end],
 			[wide * 0.78, wide, 0.002 if k == 2 else radius * 0.78],
@@ -333,6 +374,16 @@ static func _tail(r, index: int, length: float, radius: float) -> void:
 			0.93 if k == 2 else 0.11,
 			7
 		)
+		if r.kind in [FOX, Kind.WOLF, Kind.HOUND] and k != 2:
+			for side: float in [-1, 1]:
+				var cut := Vector3(0.0, wide * 0.51, wide * side * 0.42)
+				piece.sweep(
+					[cut, end * 0.59 + cut * 1.3, end * 1.28 + cut + Vector3.UP * wide],
+					[wide * 0.38, wide * 0.54, 0.002],
+					r.fur.lerp(r.light, 0.22 + 0.14 * k),
+					0.09,
+					5
+				)
 		var start := Vector3(-0.40, 0.10, 0.072 * (1 - index * 2)) if k == 0 else end
 		parent = piece.finish(parent, "Tail%d" % index, start)
 		r.tails.append(parent)
@@ -363,6 +414,7 @@ static func _moth(r) -> void:
 			0.74,
 			5
 		)
+	_binding(thorax, Vector3(0.226, -0.056, 0), 0.67)
 	r.body = thorax.finish(r, "Thorax")
 	for side: float in [-1, 1]:
 		var wing := Cut.new()
@@ -448,6 +500,14 @@ static func _shade(r) -> void:
 			0.67,
 			6
 		)
+	c.sweep(
+		[Vector3(0.21, 0.113, 0), Vector3(0.285, 0.026, 0), Vector3(0.266, -0.134, 0)],
+		[0.032, Vector2(0.042, 0.078), 0.003],
+		BONE,
+		0.03,
+		5
+	)
+	_binding(c, Vector3(0.188, -0.139, 0), 0.92)
 	r.body = c.finish(r, "Cowl")
 	for k in 3:
 		var arm := Cut.new()
@@ -479,10 +539,48 @@ static func _sentinel(r) -> void:
 	)
 	core.gem(Vector3(0.232, 0.076, 0), Vector3(0.11, 0.184, 0.147), GOLD, 0.45, 4)
 	core.gem(Vector3(0.311, 0.076, 0), Vector3(0.072, 0.128, 0.082), Color("#59FFE3"), 1.7, 4)
+	# Hinged cuirass, keystone and a heavy waist set the guardian apart from the beasts.
+	core.band(-0.108, 0.242, 0.116, INK, 0.0, 8)
+	core.band(-0.067, 0.248, 0.048, r.fur, 0.03, 8)
+	for s: float in [-1, 1]:
+		core.sweep(
+			[
+				Vector3(0.18, 0.29, 0.226 * s),
+				Vector3(0.21, 0.118, 0.185 * s),
+				Vector3(0.23, -0.031, 0.052 * s)
+			],
+			[0.064, 0.079, 0.046],
+			r.fur,
+			0.035,
+			5
+		)
+	_binding(core, Vector3(0.282, -0.092, 0), 0.79)
 	r.body = core.finish(r, "Heart", Vector3.UP * 0.49)
 	var helm := Cut.new()
 	helm.band(0.11, 0.208, 0.29, INK, 0.05, 8)
-	helm.band(0.244, 0.25, 0.158, r.fur, 0.14, 8)
+	helm.band(0.22, 0.265, 0.115, r.fur, 0.03, 8)
+	helm.band(0.178, 0.263, 0.039, GOLD, 0.11, 8)
+	helm.band(0.285, 0.197, 0.057, r.dark, 0.04, 8)
+	helm.sweep(
+		[Vector3(0.207, 0.144, -0.112), Vector3(0.226, 0.122, 0), Vector3(0.207, 0.144, 0.112)],
+		[0.013, 0.031, 0.013],
+		Color("#68EDFF"),
+		1.5,
+		6
+	)
+	for i in 5:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 5.0)
+		helm.sweep(
+			[
+				ray * 0.166 + Vector3.UP * 0.241,
+				ray * 0.21 + Vector3.UP * 0.314,
+				ray * 0.227 + Vector3.UP * (0.462 if i == 0 else 0.37)
+			],
+			[0.077, 0.066, 0.003],
+			GOLD if i == 0 else r.fur,
+			0.05,
+			5
+		)
 	helm.gem(Vector3(0.213, 0.238, 0), Vector3(0.082, 0.174, 0.093), GOLD, 0.41, 4)
 	for side: float in [-1, 1]:
 		helm.sweep(
@@ -500,8 +598,8 @@ static func _sentinel(r) -> void:
 			[
 				Vector3(-0.04, 0.166, side * 0.15),
 				Vector3(-0.093, 0.293, side * 0.283),
-				Vector3(-0.068, 0.511, side * 0.353),
-				Vector3(0.069, 0.63, side * 0.296)
+				Vector3(-0.068, 0.37, side * 0.319),
+				Vector3(0.051, 0.432, side * 0.283)
 			],
 			[0.092, 0.075, 0.036, 0.002],
 			GOLD,
@@ -512,7 +610,23 @@ static func _sentinel(r) -> void:
 		fist.gem(Vector3.ZERO, Vector3(0.241, 0.24, 0.201), r.fur, 0.1, 6)
 		fist.band(-0.148, 0.116, 0.26, r.dark)
 		fist.band(-0.226, 0.175, 0.057, r.light, 1.17, 8)
-		fist.band(-0.393, 0.216, 0.291, r.fur, 0.14, 7)
+		fist.band(-0.393, 0.216, 0.291, r.fur, 0.05, 7)
+		fist.band(-0.293, 0.227, 0.065, GOLD, 0.08, 7)
+		fist.band(-0.547, 0.19, 0.068, INK, 0, 7)
+		fist.gem(
+			Vector3(0.04, -0.388, side * 0.202),
+			Vector3(0.069, 0.085, 0.033),
+			Color("#61DBFF"),
+			0.64,
+			4
+		)
+		fist.sweep(
+			[Vector3(-0.138, 0.085, 0), Vector3(0.033, 0.091, 0), Vector3(0.19, 0.082, 0)],
+			[0.114, Vector2(0.159, 0.224), 0.046],
+			GOLD,
+			0.02,
+			5
+		)
 		fist.band(-0.493, 0.225, 0.092, GOLD, 0.072, 7)
 		r.wings.append(
 			fist.finish(r.body, "Gauntlet%d" % r.wings.size(), Vector3(0, 0.223, side * 0.463))
@@ -538,6 +652,15 @@ static func _spider(r) -> void:
 			BONE,
 			0.18,
 			6
+		)
+	_binding(shell, Vector3(0.146, 0.276, 0), 0.89)
+	for side: float in [-1, 1]:
+		shell.gem(
+			Vector3(-0.24, 0.311, 0.134 * side),
+			Vector3(0.095, 0.169, 0.103),
+			r.fur.lerp(r.dark, 0.37),
+			0.10,
+			4
 		)
 	r.body = shell.finish(r, "Brood")
 	for side: float in [-1, 1]:

@@ -1,5 +1,5 @@
 extends RefCounted
-## One surface per hostile dart. The shared yellow edge and dark silhouette
+## One surface per hostile dart. A bright tip and dark silhouette
 ## stay legible on a bright floor even when bloom and particles are disabled.
 const THORN := WorldReader.KIND_THORNBACK
 const GLASS := WorldReader.KIND_GLASSBLOWER
@@ -10,6 +10,13 @@ const MAX_IDLE := 64
 const INK := Color("#281426")
 const FLARE := Color("#fff9a4")
 const AMBER := Color("#ffc11d")
+const TRAILS := {
+	THORN: Color("#ec7922"),
+	GLASS: Color("#42df99"),
+	NEEDLE: Color("#6e9cff"),
+	SENTRY: Color("#FA6637"),
+	WEAVER: Color("#FF68A8"),
+}
 const TRAIL := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -39,7 +46,7 @@ var _pool := {}
 
 
 func make(kind: int) -> Node3D:
-	if kind not in [THORN, GLASS, NEEDLE, SENTRY, WEAVER]:
+	if not TRAILS.has(kind):
 		return null
 	if not _mesh.has(kind):
 		_mesh[kind] = _carve(kind)
@@ -92,22 +99,43 @@ static func _dart(
 		prev = edge
 
 
+## A broken piece of the Glassblower's globe. The flat facets let its
+## indigo, green and polished faces read on the small seven-shot fan.
+static func _shard(st: SurfaceTool) -> void:
+	var ring: Array[Vector3] = [
+		Vector3(-.21, 0, -.048),
+		Vector3(-.078, 0, -.145),
+		Vector3(.105, 0, -.096),
+		Vector3(.227, 0, .018),
+		Vector3(-.042, 0, .145),
+		Vector3(-.184, 0, .088)
+	]
+	var facets: Array[Color] = [
+		Color("#56379e"),
+		Color("#64d7aa"),
+		Color("#f0fff2"),
+		Color("#dafff4"),
+		Color("#3d967e"),
+		Color("#8175eb")
+	]
+	for rim: bool in [true, false]:
+		var scale_f := 1.23 if rim else 1.0
+		var lift := -0.019 if rim else 0.0
+		var peak := Vector3(-.025, lift + .107, -.008)
+		for k in ring.size():
+			st.set_color(INK if rim else facets[k])
+			st.add_vertex(peak)
+			st.add_vertex(ring[k] * scale_f + Vector3.UP * lift)
+			st.add_vertex(ring[(k + 1) % ring.size()] * scale_f + Vector3.UP * lift)
+
+
 static func _carve(kind: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var mat := ShaderMaterial.new()
 	mat.shader = FxTextures.shader(TRAIL)
 	mat.render_priority = 5
-	var hue := (
-		Color("#ec7922")
-		if kind == THORN
-		else (Color("#ff5919") if kind == GLASS else Color("#f4263b"))
-	)
-	if kind == SENTRY:
-		hue = Color("#FA6637")
-	elif kind == WEAVER:
-		hue = Color("#FF68A8")
-	mat.set_shader_parameter(&"trail_color", hue)
+	mat.set_shader_parameter(&"trail_color", TRAILS[kind])
 	mat.set_shader_parameter(&"strand", 0.91 if kind == NEEDLE else (0.6 if kind == THORN else 0.1))
 	# Render the soft tail underneath the silhouette in the same submission.
 	var back := -1.51 if kind == NEEDLE else (-1.16 if kind == THORN else -1.34)
@@ -118,13 +146,15 @@ static func _carve(kind: int) -> ArrayMesh:
 		st.set_uv(uv)
 		st.add_vertex(Vector3(lerpf(back, 0.38, uv.x), 0.0, (uv.y - 0.5) * 0.62))
 	st.set_uv(Vector2(-1, -1))
-	# All four fans use the same dangerous tip, then shed different fragments.
-	var width := 0.124 if kind == GLASS else (0.101 if kind == THORN else 0.082)
-	if kind == WEAVER:
-		width = 0.129
-	var front := 0.31 if kind != GLASS else 0.235
-	_dart(st, Vector3(-0.355, -0.035, 0), Vector3(front + 0.055, -0.035, 0), width * 1.37, INK, INK)
-	_dart(st, Vector3(-0.3, 0, 0), Vector3(front, 0, 0), width, AMBER, FLARE)
+	if kind == GLASS:
+		_shard(st)
+	else:
+		# The Sling Needle keeps its two threads and the ordinary Needle's cold plasma.
+		var width := 0.101 if kind == THORN else (0.129 if kind == WEAVER else 0.082)
+		var base := Color("#8fabff") if kind == NEEDLE else AMBER
+		var point := Color("#e0ebff") if kind == NEEDLE else FLARE
+		_dart(st, Vector3(-.355, -.035, 0), Vector3(.365, -.035, 0), width * 1.37, INK, INK)
+		_dart(st, Vector3(-.3, 0, 0), Vector3(.31, 0, 0), width, base, point)
 	for s in [-1.0, 1.0]:
 		match kind:
 			THORN:
@@ -144,8 +174,8 @@ static func _carve(kind: int) -> ArrayMesh:
 					Vector3(-0.42, 0, 0.10 * s),
 					Vector3(-0.24, 0.028, 0.063 * s),
 					0.045,
-					Color("#ed5050"),
-					AMBER
+					Color("#8a77dc"),
+					Color("#9dffcf")
 				)
 			WEAVER:
 				_dart(
@@ -181,8 +211,8 @@ static func _carve(kind: int) -> ArrayMesh:
 					Vector3(-0.53, 0, 0.048 * s),
 					Vector3(-0.15, 0, 0.026 * s),
 					0.021,
-					Color("#f94159"),
-					AMBER
+					Color("#6786ff"),
+					Color("#c8dcff")
 				)
 	st.set_material(mat)
 	return st.commit()

@@ -80,7 +80,7 @@ static func offer_cap(w: World, at: int, ceiling := -1) -> int:
 static func upgrade(w: World, at: int) -> bool:
 	if level(w, at) >= cap(w, at) or WandLock.off(w, w.fusions[at + PRIMARY]):
 		return false
-	w.fusions[at + UPGRADES] += 1
+	w.fusions[at + UPGRADES] += mini(ChallengeRules.rank_step(w), cap(w, at) - level(w, at))
 	Modifiers.invalidate(w)
 	return true
 
@@ -116,7 +116,7 @@ static func face(w: World, code: int, info: Dictionary) -> Dictionary:
 	info.wand = true
 	info.max_level = cap(w, at)
 	info.held_level = level(w, at)
-	info.level = mini(int(info.held_level) + 1, int(info.max_level))
+	info.level = mini(int(info.held_level) + ChallengeRules.rank_step(w), int(info.max_level))
 	info.base_max = w.fusions[at + PRIMARY_LEVEL] + BASE_UPGRADES
 	info.fusion = read(w, at)
 	return info

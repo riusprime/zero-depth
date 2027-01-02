@@ -142,7 +142,9 @@ func test_longest_recharge_and_every_live_curse_still_allow_both_late_loop_event
 				rooted = i
 			else:
 				assert_true(Curses.add(w, i), String(c.id))
-		assert_eq(w.curses_owned.size(), 6)
+		# The Spiral pact also applies to the all-curses route, even with zero chest weight.
+		assert_eq(w.curses_owned.size(), 7)
+		assert_true(Curses.owned(w, EventLab.curse_index(w, &"wound_spiral")))
 		assert_eq(ItemProcs.dash_cooldown_ticks(w), 618)
 		var hp := w.actors.hp[0]
 		for second in [false, true]:

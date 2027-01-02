@@ -6,6 +6,21 @@ const F := preload("res://tests/support/fusion_lab.gd")
 const W := preload("res://tests/support/mx4_world.gd")
 
 
+func test_wake_has_soft_open_edges_and_a_raised_curl_shared_by_every_cast() -> void:
+	var mesh := GEO.wake()
+	assert_eq(mesh, GEO.wake())
+	assert_gt(mesh.get_aabb().get_volume(), 0.35)
+	var arrays := mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	assert_eq(vertices.size(), colors.size())
+	assert_lt(vertices.size(), 160)
+	assert_gt(colors[4].a, 0.5)
+	for i in colors.size():
+		if i % 3 != 1 or i % 39 >= 36:
+			assert_eq(colors[i].a, 0.0)
+
+
 func test_conductors_and_fractures_are_cached_lit_three_dimensional_meshes() -> void:
 	for id: StringName in [
 		&"rail",
@@ -88,6 +103,30 @@ func test_all_recipes_prepare_only_their_own_pools_and_draw_without_new_allocati
 		[&"briar_bud", &"briar_bloom"],
 		[&"thunderhead", &"thunderbolt"],
 		[&"glass_lance", &"splinter", &"ice_sparks"],
+		[&"iron_wake"],
+		[&"counterweight"],
+		[&"scissor_blades"],
+		[&"blade_halo"],
+		[&"undertow"],
+		[&"outer_edge"],
+		[&"harpoon"],
+		[&"piston"],
+		[&"backswing"],
+		[&"fault_fan"],
+		[&"crosscut"],
+		[&"blade_stitch"],
+		[&"orrery"],
+		[&"crownfall"],
+		[&"starcrusher"],
+		[&"prism_bloom"],
+		[&"afterimage"],
+		[&"relay_sigil"],
+		[&"murmuration"],
+		[&"comet_nest"],
+		[&"twin_reap"],
+		[&"riptide"],
+		[&"fault_star"],
+		[&"fireflies"],
 	]
 	assert_eq(by_recipe.size(), FusionRecipes.ROWS.size())
 	for recipe in by_recipe.size():

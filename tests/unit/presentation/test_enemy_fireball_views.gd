@@ -138,6 +138,43 @@ func test_blue_needle_keeps_the_arc_caster_bolt_for_the_whole_flight() -> void:
 	assert_eq(pack.live_count(&"enemy_shot"), 0)
 
 
+func test_market_volleys_keep_their_own_shape_and_colour_after_the_shooter_leaves() -> void:
+	for kind in [K.SLING_NEEDLE, K.GLASSBLOWER]:
+		var s := _world(kind, Vector2(7, 0))
+		var w: World = s[0]
+		var reader := WorldReader.new(w)
+		var actors := ActorViews.new()
+		add_child_autofree(actors)
+		for i in 300:
+			w.step(InputFrame.new())
+			if reader.projectile_count() > 0:
+				break
+		assert_gt(reader.projectile_count(), 0)
+		if reader.projectile_count() == 0:
+			continue
+		var before := w.state_hash()
+		actors.shots.sync(reader)
+		assert_eq(w.state_hash(), before)
+		var id := reader.projectile_id(0)
+		var shot := actors.projectile_node(id) as MeshInstance3D
+		assert_not_null(shot)
+		if shot == null:
+			continue
+		assert_eq(shot.get_meta(&"regional_kind"), kind)
+		assert_false(shot.has_meta(&"guardian_kind"))
+		var material := shot.mesh.surface_get_material(0) as ShaderMaterial
+		var trail: Color = material.get_shader_parameter(&"trail_color")
+		if kind == K.SLING_NEEDLE:
+			assert_gt(trail.b, trail.r)
+			assert_gt(trail.b, trail.g)
+		else:
+			assert_gt(trail.g, trail.r)
+			assert_gt(trail.g, trail.b)
+		w.actors.remove_sorted(PackedInt32Array([w.actors.index_of(s[1])]))
+		actors.shots.sync(reader)
+		assert_same(actors.projectile_node(id), shot)
+
+
 func test_the_needle_draws_no_lines_on_the_ground() -> void:
 	var s := _world(K.NEEDLE, Vector2(8, 0))
 	var w: World = s[0]

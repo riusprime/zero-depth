@@ -486,7 +486,7 @@ static func info(w: World, code: int) -> Dictionary:
 		"chooses": AttackSlots.choice_category(w, code) != AttackSlots.FREE,
 	}
 	if it.kind == ItemTable.Kind.VAMPIRIC_CORE:
-		info["heal_chance"] = ItemProcs.heal_chance(CardLevels.level_after(w, code)) / 10
+		info["heal_chance"] = ItemProcs.heal_chance(CardLevels.level_after(w, code)) / 10.0
 	return Fusions.face(w, code, info) if not w.fusions.is_empty() else info
 
 

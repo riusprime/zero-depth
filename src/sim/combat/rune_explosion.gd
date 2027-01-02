@@ -91,6 +91,8 @@ static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 		queued = true
 	if first >= 0:
 		RuneMods.on_cast(w, spec, at, base, r)  # Echo's glyph, Mine's trap
+		if not w.fusions.is_empty():
+			RangedFusions.relay(w, ctx, at if fixed else ctx.origin, base, r)
 	return queued
 
 

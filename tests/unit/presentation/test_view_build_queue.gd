@@ -330,7 +330,9 @@ func test_a_view_built_in_slices_is_the_view_built_in_one_call() -> void:
 	var warm := PackFx.warm_mode  # (VX-W: the session warms an id once; both builds must warm the same ids)
 	PackFx.warm_mode = &"load"
 	var repo := ContentRepository.load_all()
-	for c: Array in [[&"ruins", 7, 1], [&"night_rocks", 11, 2]]:
+	# The Market also places crystals, after its district has queued the stalls.
+	var cases := [[&"ruins", 7, 1], [&"night_rocks", 11, 2], [&"hanging_market", 7, 1]]
+	for c: Array in cases:
 		var biome: BiomeDefinition = repo.get_def(&"biomes", c[0])
 		var w := SaveLab.floor_world(c[1], c[2])
 		var reader := WorldReader.new(w)
@@ -354,6 +356,9 @@ func test_a_view_built_in_slices_is_the_view_built_in_one_call() -> void:
 		_assert_dressing(sliced.stage, not request_one)
 		var direct := one.stage.shards
 		var staged := sliced.stage.shards
+		assert_eq(
+			staged.clusters.size(), direct.clusters.size(), "%s: same crystal clusters" % c[0]
+		)
 		assert_eq(staged.room_meshes.keys(), direct.room_meshes.keys())
 		assert_eq(staged.room_fragments.keys(), direct.room_fragments.keys())
 		for room: int in direct.room_meshes:

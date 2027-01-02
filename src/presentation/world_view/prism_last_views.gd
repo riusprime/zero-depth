@@ -16,6 +16,12 @@ extends Node3D
 
 const LANCE := Color(0.72, 0.4, 1.0)
 const LANCE_CORE := Color(0.96, 0.9, 1.0)
+const LANCE_FX := {
+	&"primary": LANCE_CORE,
+	&"secondary": LANCE,
+	&"tertiary": Color(0.34, 0.1, 0.62),
+	&"emission": 1.5,
+}
 ## A facet's crystal: its height (m) and the violet glint's energy at the gather's start and end.
 const FACET_H := 0.75
 const GLINT_FROM := 0.35
@@ -324,7 +330,7 @@ func _strike(
 ) -> void:
 	var packed: Node3D = null
 	if hold != null:
-		packed = hold.hold(["lance", k], BossPackHold.beam_id(LANCE), a, 1.0, {}, false)
+		packed = hold.hold(["lance", k], BossPackHold.beam_id(LANCE), a, 1.0, LANCE_FX, false)
 	if packed != null:
 		BossPackHold.beam_place(packed, a, b, hw)
 	else:
@@ -343,7 +349,7 @@ func _strike(
 	l.light_energy = 3.5
 	if hold != null:
 		var key := ["lance_hit", k, roundi(b.x * 10.0), roundi(b.z * 10.0)]
-		hold.once(key, &"bx_impact_a", b, 1.0)
+		hold.once(key, &"bx_impact_a", b, 1.0, LANCE_FX)
 
 
 func _draw_kneel(now: float, still: bool, hold: BossPackHold) -> void:

@@ -1,8 +1,6 @@
 class_name WorldViewRoot
 extends Node3D
-## The 3D view of one room: stage, actors, the iso camera and occlusion. It reads the sim only through
-## WorldReader (EI-07); the app calls sync() after every tick.
-
+## One room, synced from WorldReader after every simulation tick.
 const LastVolley := preload("abyss/last_volley.gd")
 ## Limit occlusion checks to nearby actors. Distant enemies retain their X-ray silhouettes.
 const OCCLUSION_RADIUS_M := 10.0
@@ -438,6 +436,8 @@ func queue_stage(
 		abyss = preload("abyss/abyss_encounter.gd").mount(q, self, stage)
 		fireballs.abyss_owned = true
 	if not kinds.is_empty():
+		if kinds.has(WorldReader.KIND_FOUNDRY):
+			q.add_surface("forge_drone", ForgePlateViews.prepare_drone.bind(actors, reader))
 		q.add("boss_plan", ShaderWarmup.queue_bosses.bind(q, kinds, bosses))
 		if RenderSwitches.SHADER_WARMUP:
 			BossSignatureViews.queue_materials(q, kinds)

@@ -18,7 +18,7 @@ func _keys() -> Dictionary:
 
 func test_the_definitions_are_scanned_and_valid() -> void:
 	var paths := ContentScanner.scan("res://data/achievements")
-	assert_eq(paths.size(), 65, "36 original, 24 attacks, mastery, flawless and 3 Challenges")
+	assert_eq(paths.size(), 74, "36 original, 24 attacks, mastery, flawless and 12 Challenges")
 	var repo := ContentRepository.load_all()
 	assert_eq(repo.count(&"achievements"), paths.size(), "every file is a definition")
 	for def: AchievementDefinition in repo.all_of(&"achievements"):

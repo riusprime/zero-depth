@@ -328,6 +328,76 @@ func test_shielded_attacks_use_their_variant_or_the_shielded_hold() -> void:
 	# The recovery keeps the attack's clip though the sim's shield is down by then.
 	_drive(g, {"state": WorldReader.STATE_RECOVER, "move": WorldReader.MOVE_PATTERN}, 5, 30)
 	assert_eq(g.animator.action_clip().name, &"pattern_shielded")
+	_check_gatekeeper_brace(false)
+	_check_gatekeeper_brace(true)
+
+
+func _check_gatekeeper_brace(break_pillar: bool) -> void:
+	var w := JudgeLab.world(3)
+	var i := BossLab.ready_boss(w, &"gatekeeper", Vector2(5, 0))
+	var aid := w.actors.ids[i]
+	var table := BossAi.table_of(w, i)
+	w.actors.set_pos(0, Vector2(-2, 0))
+	w.actors.hp[i] = table.phase_threshold[1] * w.actors.max_hp[i] / 1000 - 1
+	w.step(InputFrame.new())
+	BossLab.through_gate(w, aid)
+	# Hold the target still without hit stop. A quake pillar in the lane
+	# interrupts the travelling spikes and replaces recovery with a stagger.
+	w.actors.invuln[0] = 900
+	BossQuake.drop(w, aid)
+	if break_pillar:
+		BossSignatures.add_pillar(
+			w, aid, Vector2(1, 0), table.quake.half_m, BossQuake.UNTIL - w.tick
+		)
+	var reader := WorldReader.new(w)
+	var g := _avatar(GatekeeperAvatar)
+	var times := PackedFloat32Array()
+	var holds := 0
+	var strikes := 0
+	var wrong_clips := 0
+	var shields := 0
+	var timing := reader.boss_attack_ticks(i)
+	assert_eq(timing.x, 420)
+	assert_gt(timing.y, 1, "the wave travels after the impact")
+	assert_gt(timing.z, 0)
+	for tick in timing.x + timing.y + timing.z:
+		i = w.actors.index_of(aid)
+		g.sync(reader, i)
+		g.advance(DT)
+		if reader.actor_state(i) == WorldReader.STATE_STAGGERED:
+			assert_true(break_pillar)
+			assert_false(reader.boss_shielded(i))
+			continue
+		var clip := g.animator.action_clip()
+		if clip == null or clip.name != &"row_lanes_shielded":
+			wrong_clips += 1
+		if g.animator.slot_w[BossAnimator.SHIELD] > 0.0:
+			holds += 1
+		if reader.boss_shielded(i):
+			shields += 1
+		if reader.actor_state(i) == WorldReader.STATE_ACTIVE and reader.actor_state_ticks(i) == 0:
+			strikes += 1
+			assert_eq(tick, 420)
+			assert_false(reader.boss_shielded(i))
+		times.append(g.animator.action_time())
+		w.step(InputFrame.new())
+	assert_eq(wrong_clips, 0, "the dedicated clip spans the windup, strike and recovery")
+	assert_eq(holds, 0, "the generic crossed arms never overlap the raised fist")
+	assert_eq(shields, 420)
+	assert_eq(strikes, 1)
+	assert_almost_eq(times[387], BossClip.STRIKE * 387.0 / 420.0, 0.002)
+	assert_almost_eq(times[420], BossClip.STRIKE, 0.00001)
+	if break_pillar:
+		assert_eq(BossQuake.stuns_of(w, aid), 1)
+		assert_gt(
+			g.animator.slot_w[BossAnimator.STAGGER], 0.9, "the broken pillar interrupts the slam"
+		)
+		assert_eq(g.animator.action_weight(), 0.0, "the brace fades out when staggered")
+	else:
+		assert_almost_eq(times[timing.x + timing.y], BossClip.HOLD_END, 0.00001)
+		assert_gt(times[-1], 0.98, "the clip finishes the recovery")
+	for k in range(1, times.size()):
+		assert_gte(times[k], times[k - 1], "the clip never loops during the brace")
 
 
 func test_the_gate_roars_the_intro_rises_with_the_bar_and_a_hit_flinches() -> void:

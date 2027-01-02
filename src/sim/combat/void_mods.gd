@@ -57,7 +57,7 @@ const F_STOPPED := 8
 const F_ORBITED := 16
 const F_TARGET := 32
 const KIND_NAMES: Array[StringName] = [&"shot", &"spawn", &"ring"]
-const ROWS_MAX := 64
+const ROWS_MAX := 256
 const HZ := 60
 const BOMBLETS := "bomblets:"
 ## The void row's numbers (units in the names; data/wand/attack_slots.tres carries the same).
@@ -93,7 +93,7 @@ const DEFAULTS := {
 	"mine_aura_mm": 2200,
 	"orbit_mm": 2500,
 	"orbit_ms": 1000,
-	"live_max": 10,
+	"live_max": 128,
 }
 
 

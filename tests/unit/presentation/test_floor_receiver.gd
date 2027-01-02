@@ -331,6 +331,32 @@ func test_the_altar_cue_peaks_on_the_pop() -> void:
 	)
 
 
+func test_short_landings_sound_once_when_the_hero_reaches_the_floor() -> void:
+	for case: Array in [
+		[1, true, PortalTransitView.CALM_LANDING_AT],
+		[2, true, PortalTransitView.STEP_FROM],
+		[2, false, PortalTransitView.STEP_TO],
+	]:
+		ViewPrefs.reduced_motion = case[1]
+		var w := _floor(case[0], Routes.Route.NORMAL, case[1])
+		var reader := WorldReader.new(w)
+		var audio := AudioEvents.new()
+		audio.prime(reader)
+		var plays: Array[float] = []
+		while reader.arriving():
+			w.step(InputFrame.new())
+			for cue: Array in audio.collect(reader):
+				if cue[0] == &"platform_land":
+					plays.append(reader.arrival_progress())
+				assert_ne(cue[0], &"arrival_altar", "no second landing sound")
+		assert_eq(plays.size(), 1)
+		if plays.size() == 1:
+			assert_between(plays[0], case[2], case[2] + 1.0 / reader.arrival_ticks())
+		assert_false(
+			audio.collect(reader).any(func(cue: Array) -> bool: return cue[0] == &"platform_land")
+		)
+
+
 ## v0.9.0 PT (owner Q16: "the rest of the floor spawn the same portal that you take at the end of the floor, character
 ## comes out of it and then it vanishes"): a later floor has no receiver; the portal taken (the Deep gate's violet on
 ## a Deep floor) grows behind the hero's spot, the hero steps out of it with a thud, and it collapses into a point.

@@ -109,6 +109,8 @@ static func place(w: World, i: int, c: Vector2) -> bool:
 	if h == null or in_doorway(w, c, h.radius_m):
 		return false
 	var id := w.actors.ids[i]
+	if h.kind == HazardTable.Kind.DAMAGE and BossSlag.touches_slab(w, id, c, h.radius_m):
+		return false
 	if not make_room(w, id, h):
 		return false
 	var bs := w.bosses

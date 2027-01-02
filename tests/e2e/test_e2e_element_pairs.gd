@@ -9,6 +9,7 @@ const W := preload("res://tests/support/mx4_world.gd")
 
 func after_each() -> void:
 	Input.action_release(&"shoot")
+	Input.action_release(&"map")
 	for a in [&"move_up", &"move_down", &"move_left", &"move_right"]:
 		Input.action_release(a)
 
@@ -45,6 +46,9 @@ func test_fire_and_frost_at_level_3_wake_thermal_shock() -> void:
 	var hud: Hud = main.get_node("UI/Hud")
 	assert_true(hud.notices.texts().has(tr("PAIR_THERMAL_SHOCK")), "its name is a ticker line")
 	assert_null(hud.find_child("PairTitle", true, false), "no big centred title any more")
+	e.key(KEY_TAB, true)
+	await e.frames(3)
+	assert_true(hud.minimap.full_map_showing())
 	var badge := hud.find_child("PairBadge0", true, false)
 	assert_not_null(badge, "the pair's HUD badge shows")
 	var medal := badge.find_children("*", "PairMedallion", true, false)
@@ -58,6 +62,7 @@ func test_fire_and_frost_at_level_3_wake_thermal_shock() -> void:
 		"drawn from their new card icons"
 	)
 	assert_eq(badge.find_children("*", "ComboIconView", true, false).size(), 0, "not the old icons")
+	e.key(KEY_TAB, false)
 	# TEST HELPER (labelled): two standing dummies 4 m away on a clear line, 1 m apart across it; the first is burning
 	# and frozen (the statuses are set; the hit is the real bolt).
 	var bomb := load("res://tests/e2e/test_e2e_laser.gd")  # v0.9.5 BR: the Bomb's test went; the same clear_spot

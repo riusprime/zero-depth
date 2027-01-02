@@ -7,14 +7,32 @@ signal resume_pressed(id: StringName)
 signal back_pressed
 
 const ART := {
-	&"overdrive": preload("res://assets/ui/card_icons/icon_attack_speed.png"),
-	&"double_edge": preload("res://assets/ui/card_icons/icon_glass_cannon.png"),
-	&"last_breath": preload("res://assets/ui/card_icons/icon_glass_heart.png")
+	&"overdrive": &"attack_speed",
+	&"double_edge": &"glass_cannon",
+	&"last_breath": &"glass_heart",
+	&"three_of_a_kind": &"const_prism",
+	&"kings_guard": &"bulwark",
+	&"close_quarters": &"close_quarters",
+	&"borrowed_power": &"cooldowns",
+	&"glass_arsenal": &"glass_star",
+	&"stillwater": &"equinox",
+	&"black_ribbon": &"blood_price",
+	&"inheritance": &"city_heart",
+	&"reshuffle": &"dusk_mirror",
 }
 const ACCENTS := {
 	&"overdrive": Color("#cca4ff"),
 	&"double_edge": Color("#ffc478"),
-	&"last_breath": Color("#ff93cc")
+	&"last_breath": Color("#ff93cc"),
+	&"three_of_a_kind": Color("#bdd3ff"),
+	&"kings_guard": Color("#ffd386"),
+	&"close_quarters": Color("#ffb5a6"),
+	&"borrowed_power": Color("#c8b3ff"),
+	&"glass_arsenal": Color("#82def5"),
+	&"stillwater": Color("#8fefda"),
+	&"black_ribbon": Color("#f799b5"),
+	&"inheritance": Color("#efcb8a"),
+	&"reshuffle": Color("#e6bcff"),
 }
 
 var _detail := VBoxContainer.new()
@@ -52,16 +70,30 @@ func _init(
 			var resume := add_button("CHALLENGE_RESUME", resume_pressed.emit.bind(_saved))
 			_row(resume, _saved, true)
 			box.add_child(AstralMenu.LeftRule.new(20.0))
+		var scroll := ScrollContainer.new()
+		scroll.name = "Contracts"
+		scroll.custom_minimum_size = Vector2(AstralMenu.LIST_W + 24, AstralMenu.ROW_H * 6)
+		scroll.follow_focus = true
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.focus_mode = Control.FOCUS_NONE
+		box.add_child(scroll)
+		var contracts := VBoxContainer.new()
+		contracts.add_theme_constant_override("separation", 0)
+		scroll.add_child(contracts)
 		for id in ids:
 			var key := "CHALLENGE_" + String(id).to_upper()
 			var button := add_button(key, start_pressed.emit.bind(id))
+			button.reparent(contracts, false)
+			button.focus_entered.connect(
+				scroll.ensure_control_visible.bind(button), CONNECT_DEFERRED
+			)
 			_row(button, id, false)
 		add_note(tr("CHALLENGE_COUNT") % [done.size(), ids.size()])
 		add_hint("CHALLENGE_FOOTER")
 		if notice != "":
 			add_hint(notice)
 	else:
-		_crest.texture = ART[&"last_breath"]
+		_crest.texture = AstralCardArt.icon(ART[&"last_breath"])
 		_crest.modulate = Color("#98a0bd", 0.62)
 		_condition.text = "CHALLENGE_LOCKED"
 		_title.text = "CHALLENGE_CROWN"
@@ -76,6 +108,10 @@ func _init(
 		var b := _rows[i]
 		b.focus_neighbor_top = b.get_path_to(_rows[maxi(0, i - 1)])
 		b.focus_neighbor_bottom = b.get_path_to(_rows[mini(i + 1, _rows.size() - 1)])
+
+
+func focus_first() -> void:
+	_rows[0].grab_focus()
 
 
 func _row(button: Button, id: StringName, resume: bool) -> void:
@@ -103,7 +139,7 @@ func _build_detail() -> void:
 	panel.add_child(inset)
 	inset.add_child(_detail)
 	_detail.add_theme_constant_override("separation", 13)
-	_crest.custom_minimum_size = Vector2(206, 206)
+	_crest.custom_minimum_size = Vector2(188, 188)
 	_crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -112,7 +148,7 @@ func _build_detail() -> void:
 	_line(_title, 37)
 	AstralUi.title(_title, 37)
 	_line(_rule, 23)
-	_rule.custom_minimum_size.y = 90
+	_rule.custom_minimum_size.y = 132
 	_detail.add_child(AstralChrome.Rule.new(270.0))
 	_line(_state, 17)
 	_line(_prize, 21)
@@ -134,7 +170,7 @@ func _preview(id: StringName, resume: bool) -> void:
 	_condition.add_theme_color_override("font_color", color)
 	_title.text = "CHALLENGE_" + key
 	_rule.text = "CHALLENGE_RULE_" + key
-	_crest.texture = ART[id]
+	_crest.texture = AstralCardArt.icon(ART[id])
 	_state.text = "CHALLENGE_EARNED" if _done.has(id) else "CHALLENGE_FIRST"
 	_state.add_theme_color_override("font_color", color)
 	_prize.text = "CHALLENGE_REWARD_" + key

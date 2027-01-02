@@ -71,6 +71,22 @@ func test_a_shot_that_meets_nothing_is_advanced_and_ends_with_its_life() -> void
 	assert_eq([ev[0], ev[1]], [NativeShots.END, 0], "its life ran out")
 
 
+func test_lance_body_margin_stacks_with_wall_crossing_and_resweeps() -> void:
+	var wall := Obb.make(Vector2(1.0, 0.0), Vector2(0.3, 3.0), 0)
+	var w := _scene([Vector2(3.0, 0.61)], [wall])
+	_shoot(w, Vector2.ZERO, Vector2(4.0, 0.0), 0.1, 30)
+	NativeWorld.sync_walls(w)
+	var crossing := NativeShots.MODE_CROSS_WALLS
+	var plain: PackedFloat32Array = w.native.sweep_one(w.projectiles, w.actors, 0, crossing)
+	assert_eq(int(plain[1]), -1, "an ordinary sweep misses the graze")
+	var big := crossing | NativeShots.MODE_LANCE
+	var hit: PackedFloat32Array = w.native.sweep_one(w.projectiles, w.actors, 0, big)
+	assert_eq(int(hit[1]), 1, "a Big Shot lance crosses the wall and clips the body")
+	var modes := PackedByteArray([big])
+	assert_eq(w.native.sweep_shots(w.projectiles, w.actors, PackedByteArray(), modes), 1)
+	assert_eq(w.native.shot_t()[0], hit[0], "batch and single sweeps agree")
+
+
 ## The contacts' rules through the whole phase (ProjectileContacts on the native sweep's events): a hit hurts the body
 ## and ends the shot; a piercing shot hurts the body and goes on to the next; a bouncing one comes back off the wall;
 ## a shot out of life ends, the others fly on.

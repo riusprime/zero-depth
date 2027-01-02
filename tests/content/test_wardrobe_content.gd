@@ -100,7 +100,8 @@ func test_the_six_robes() -> void:
 			&"turbo",
 			&"garnet",
 			&"vigil",
-			&"firmament"
+			&"firmament",
+			&"trinity"
 		],
 		"R1-R6, MP2's two epic robes, RS2's earned Runic robe and O5a's two loop robes"
 	)

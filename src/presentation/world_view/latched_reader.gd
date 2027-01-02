@@ -40,6 +40,8 @@ static var keep_kinds := true
 ## IDs hidden only after a completed Heart volley. Old and newly fired shots may share a slot.
 var swallowed := {}
 var _shots := 0
+var _shot_heading := 0
+var _shot_origin := Vector2.ZERO
 var _active := {}
 ## What this sync shows (set by `settle`).
 var _shot := false
@@ -88,6 +90,8 @@ func note() -> void:
 	_kind_drop()
 	if super.shot_fired():
 		_shots += 1
+		_shot_heading = super.aim_angle()
+		_shot_origin = super.player_pos()
 	for i in indices_in_state(STATE_ACTIVE):
 		_active[super.actor_id(i)] = true
 	_ticks += 1
@@ -170,6 +174,20 @@ func actor_pos_before(i: int) -> Variant:
 
 func shot_fired() -> bool:
 	return _shot or super.shot_fired()
+
+
+## A render frame can include a firing tick followed by a turn. Keep the muzzle
+## and hand flash with the volley that actually left the weapon.
+static func shot_heading(reader: WorldReader) -> int:
+	if reader is LatchedReader and reader._shot:
+		return reader._shot_heading
+	return reader.aim_angle()
+
+
+static func shot_origin(reader: WorldReader) -> Vector2:
+	if reader is LatchedReader and reader._shot:
+		return reader._shot_origin
+	return reader.player_pos()
 
 
 func actor_state(i: int) -> int:

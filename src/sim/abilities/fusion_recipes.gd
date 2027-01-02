@@ -19,6 +19,30 @@ enum Recipe {
 	BRIAR_TIDE,
 	THUNDERHEAD,
 	GLASS_LANCE,
+	IRON_WAKE,
+	COUNTERWEIGHT,
+	SCISSOR_BLADES,
+	BLADE_HALO,
+	UNDERTOW,
+	OUTER_EDGE,
+	HARPOON,
+	PISTON,
+	BACKSWING,
+	FAULT_FAN,
+	CROSSCUT,
+	BLADE_STITCH,
+	ORRERY,
+	CROWNFALL,
+	STARCRUSHER,
+	PRISM_BLOOM,
+	AFTERIMAGE,
+	RELAY_SIGIL,
+	MURMURATION,
+	COMET_NEST,
+	TWIN_REAP,
+	RIPTIDE,
+	FAULT_STAR,
+	FIREFLIES,
 }
 
 const ROWS := [
@@ -36,6 +60,30 @@ const ROWS := [
 	[&"fusion_briar_tide", &"gun_wave", &"venom_core"],
 	[&"fusion_thunderhead", &"whirl", &"storm_core"],
 	[&"fusion_glass_lance", &"thrust", &"frost_core"],
+	[&"fusion_iron_wake", &"heavy", &"lunge_step"],
+	[&"fusion_counterweight", &"heavy", &"counter"],
+	[&"fusion_scissor_blades", &"blade_storm", &"chain_cut"],
+	[&"fusion_blade_halo", &"blade_storm", &"blade_orbit"],
+	[&"fusion_undertow", &"whirl", &"lunge_step"],
+	[&"fusion_outer_edge", &"whirl", &"heavy"],
+	[&"fusion_harpoon", &"thrust", &"chain_cut"],
+	[&"fusion_piston", &"thrust", &"echo_slash"],
+	[&"fusion_backswing", &"wide_arc", &"echo_slash"],
+	[&"fusion_fault_fan", &"wide_arc", &"fissure"],
+	[&"fusion_crosscut", &"double_slash", &"heavy"],
+	[&"fusion_blade_stitch", &"double_slash", &"flurry"],
+	[&"fusion_orrery", &"gun_ring", &"gun_echo"],
+	[&"fusion_crownfall", &"gun_ring", &"gun_big_shot"],
+	[&"fusion_starcrusher", &"gun_void", &"gun_big_shot"],
+	[&"fusion_prism_bloom", &"gun_laser", &"split_shot"],
+	[&"fusion_afterimage", &"gun_laser", &"gun_echo"],
+	[&"fusion_relay_sigil", &"gun_rune_explosion", &"gun_echo"],
+	[&"fusion_murmuration", &"gun_seekers", &"gun_echo"],
+	[&"fusion_comet_nest", &"gun_seekers", &"gun_big_shot"],
+	[&"fusion_twin_reap", &"gun_glaive", &"split_shot"],
+	[&"fusion_riptide", &"gun_wave", &"gun_echo"],
+	[&"fusion_fault_star", &"gun_lance", &"gun_big_shot"],
+	[&"fusion_fireflies", &"gun_wisps", &"split_shot"],
 ]
 
 
@@ -56,9 +104,7 @@ static func key(recipe: int, suffix := "_NAME") -> StringName:
 
 
 static func gun(recipe: int) -> bool:
-	return (
-		recipe not in [Recipe.EARTHBREAKER, Recipe.ICE_MILL, Recipe.THUNDERHEAD, Recipe.GLASS_LANCE]
-	)
+	return String(primary(recipe)).begins_with("gun_")
 
 
 static func code(w: World, item: StringName) -> int:

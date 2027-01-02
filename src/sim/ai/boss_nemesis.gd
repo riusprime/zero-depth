@@ -225,6 +225,11 @@ static func _next_stance(w: World, t: BossTable) -> void:
 
 ## BossAi.think, as body i's attack ends (back to moving): after a combo it backs off.
 static func after_attack(w: World, i: int, atk: BossAttackTable) -> void:
+	if FallenShadow.is_cast(atk.move) and is_mimic(w, i):
+		w.final_fight.rd_pending = 0
+		w.final_fight.stance = BossTable.STANCE_BACK
+		w.final_fight.stance_t = maxi(1, BossAi.table_of(w, i).stance_ticks)
+		return
 	if is_mimic(w, i) and BossAi.table_of(w, i).reposition != null:
 		w.final_fight.rd_pending = 1  # A dash to a new spot before the next move
 	if atk.move == M.MIMIC_COMBO and is_mimic(w, i):

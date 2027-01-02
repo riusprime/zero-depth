@@ -64,6 +64,8 @@ var _rng := RandomNumberGenerator.new()
 var _fleas := {}
 ## One pool of flying cubes per look, made on its first use and kept for the view's life.
 var _pools := {}
+var _sinks := {}
+var _swallow_left := 0.0
 
 
 func _init(p_actors: ActorViews, p_rig: IsoRig) -> void:
@@ -130,16 +132,24 @@ func sync(reader: WorldReader) -> void:
 						_spark(HitPack.WEAK, e.pos, Color(1.0, 0.92, 0.55), SCALE_WEAK, 6, 0.09)
 			SimEvent.Kind.KILL:
 				if e.target_id != player_id:
+					var sink := -1 if ViewPrefs.reduced_motion else e.sink_id
+					if sink >= 0:
+						_swallow_left = ShardPool.SWALLOW
 					_burst(
 						e.pos,
 						impacts.death_tint(e, ThemePalette.color(&"enemy_body")),
 						SHARDS,
 						0.16,
-						true
+						true,
+						sink
 					)
 					if _fleas.has(e.target_id):  # ENEMIES.md H3: a dead flea leaves a spark (a look)
 						_fleas.erase(e.target_id)
 						_spark(HitPack.WEAK, e.pos, FLEA_SPARK, SCALE_WEAK, 6, 0.09)
+	if _swallow_left > 0.0:
+		_sinks.clear()
+		for shot in reader.void_shots():
+			_sinks[shot.id] = SimPlane.to_3d(shot.pos, SimPlane.CORE_HEIGHT)
 	hurt_blink.sync(reader, actors)
 	_track_fleas(reader)
 	impacts.track(reader)
@@ -216,7 +226,7 @@ func _spark(id: StringName, at: Vector2, c: Color, k: float, n: int, size: float
 ## `lit`: the pieces are debris (a dead enemy's body), shaded by the scene's light like the body they came from;
 ## otherwise they are sparks of light, unshaded. A3 VFX audit: the death pop was unshaded, so its red
 ## chunks glowed at full brightness next to the lit bodies, and stood out of a darker scene as flat stickers.
-func _burst(at: Vector2, c: Color, n: int, size: float, lit: bool = false) -> void:
+func _burst(at: Vector2, c: Color, n: int, size: float, lit: bool = false, sink := -1) -> void:
 	var key := [c, lit]
 	var pool: ShardPool = _pools.get(key)
 	if pool == null:
@@ -235,13 +245,17 @@ func _burst(at: Vector2, c: Color, n: int, size: float, lit: bool = false) -> vo
 		var dir := Vector3(
 			_rng.randf_range(-1, 1), _rng.randf_range(0.6, 1.4), _rng.randf_range(-1, 1)
 		)
-		pool.throw(SimPlane.to_3d(at, 0.4), dir * _rng.randf_range(2.5, 4.5), size)
+		pool.throw(SimPlane.to_3d(at, 0.4), dir * _rng.randf_range(2.5, 4.5), size, sink)
 
 
 func _process(delta: float) -> void:
 	hit_stop.advance(delta)
 	for pool: ShardPool in _pools.values():
-		pool.step(delta)
+		pool.step(delta, _sinks)
+	if _swallow_left > 0:
+		_swallow_left -= delta
+		if _swallow_left <= 0.0:
+			_sinks.clear()
 
 
 ## The Ember Fleas alive now (only on a floor whose critter is the flea: a scan of the actors).

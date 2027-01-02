@@ -72,7 +72,7 @@ func test_every_manifest_font_and_addon_is_listed() -> void:
 
 func test_the_app_icon_is_present() -> void:
 	var path := CreditsView.app_icon_path()
-	assert_eq(path, "res://icon.svg")
+	assert_eq(path, "res://assets/ui/menu/app_icon.png")
 	assert_true(FileAccess.file_exists(path), "the icon file is in the repo")
 	assert_not_null(load(path) as Texture2D, "and loads as a texture")
 

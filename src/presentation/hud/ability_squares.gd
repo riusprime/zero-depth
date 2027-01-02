@@ -39,8 +39,8 @@ const ICON_OF := {
 var pad_active := false
 ## This row's bottom edge above the screen's (CornerStack sets it).
 var bottom_lift := MARGIN_BOTTOM
+var engineer_prompt := preload("res://src/presentation/hud/engineer_prompt.gd").new()
 var _slots: Array[Dictionary] = []
-var _hint := &""
 var _flash := {}
 var _was_cooling := {}
 ## Action -> [the inputs glyph_text read it from (the pad flag, the language, the pad's name, the action's bound
@@ -91,6 +91,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	pad_active = not Input.get_connected_joypads().is_empty()
+	add_child(engineer_prompt)
 	visible = false
 
 
@@ -128,8 +129,6 @@ func _process(delta: float) -> void:
 
 ## Redraws only when a square's look changed (a ready row with no flash draws nothing a tick).
 func sync(reader: WorldReader, practice: Dictionary = {}) -> void:
-	var prior_hint := _hint
-	_hint = &""
 	var was := _slots  # The last sync's row, kept whole: this one is built in a new array (no copy)
 	_slots = []
 	var hero := reader.hero_status() if practice.is_empty() else practice
@@ -186,9 +185,8 @@ func sync(reader: WorldReader, practice: Dictionary = {}) -> void:
 			_flash[id] = FLASH_SECONDS
 		_was_cooling[id] = cooling
 	visible = true
-	if prior_hint != _hint or _slots.size() != was.size():
-		queue_redraw()
 	_update_ink(was)
+	engineer_prompt.sync(reader, hero, slot_of(&"interact").get("glyph", ""))
 
 
 func _update_ink(was: Array[Dictionary]) -> void:
@@ -280,17 +278,6 @@ func _character_slots(hero: Dictionary) -> void:
 		)
 		if available:
 			tool["window"] = hero.tool_window
-			_hint = &"HERO_CRANE_DROP" if hero.crane else &"HERO_BOMB_FIRE"
-		elif hero.feedback in ["HERO_RIG_HIT", "HERO_RIG_WEAR", "HERO_RIG_LOST"]:
-			_hint = StringName(hero.feedback)
-		elif hero.cell_hint:
-			_hint = &"HERO_CELL_FOUND"
-		elif hero.installed:
-			_hint = &"HERO_CELL_ON"
-		elif hero.miss:
-			_hint = &"HERO_CRANE_AIM"
-		elif hero.guide:
-			_hint = &"HERO_CRANE_GUIDE" if hero.crane else &"HERO_BOMB_GUIDE"
 		_slots.append(tool)
 
 
@@ -348,7 +335,7 @@ static func seconds_text(secs: float) -> String:
 
 ## The row's height (CornerStack).
 func row_height() -> float:
-	return SIDE + (36.0 if _hint != &"" else 0.0) if visible and not _slots.is_empty() else 0.0
+	return SIDE if visible and not _slots.is_empty() else 0.0
 
 
 func set_bottom_lift(v: float) -> void:
@@ -361,29 +348,6 @@ func _rect_of(k: int) -> Rect2:
 	var total := _slots.size() * SIDE + maxi(0, _slots.size() - 1) * GAP
 	var x0 := size.x - MARGIN_RIGHT - total
 	return Rect2(Vector2(x0 + k * (SIDE + GAP), size.y - bottom_lift - SIDE), Vector2(SIDE, SIDE))
-
-
-func _draw() -> void:
-	if _hint != &"":
-		var y := _rect_of(0).position.y - 7
-		var w := minf(480.0, size.x - 2 * MARGIN_RIGHT)
-		var right := size.x - MARGIN_RIGHT
-		var color := (
-			Color("#89E9FF") if _hint in [&"HERO_CELL_FOUND", &"HERO_CELL_ON"] else Color("#FFDDA6")
-		)
-		draw_rect(Rect2(right - w, y - 28, w, 28), Color("#101525EE"))
-		draw_line(Vector2(right - w, y - 28), Vector2(right, y - 28), Color(color, 0.55), 1.0)
-		AstralHudParts.serif_text(
-			self,
-			tr(_hint),
-			Vector2(right - w, y - 8),
-			16,
-			color,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			w,
-			0,
-			600
-		)
 
 
 ## The changing part of the slot, in front of its retained plate.
@@ -435,7 +399,7 @@ func _medallion(ink: CanvasItem, r: Rect2, s: Dictionary) -> void:
 		ink.draw_circle(c, rad, Color(HudStyle.A_LINE_HI, FLASH_ALPHA * a))
 		ink.draw_arc(c, rad + 1.0, 0.0, TAU, 72, Color(HudStyle.A_LINE_HI, a), 2.0, true)
 	AstralHudParts.keycap(ink, s["glyph"], Vector2(c.x, r.end.y - 1.0))
-	if int(s["charges"]) > 1:
+	if int(s["charges"]) > 0:
 		var cc := c + Vector2(rad * 0.74, -rad * 0.74)
 		ink.draw_circle(cc, 10.0, Color(HudStyle.A_INK, 0.92))
 		ink.draw_arc(cc, 10.0, 0.0, TAU, 32, HudStyle.A_METAL, 1.0, true)
@@ -507,16 +471,12 @@ func drawn_rect() -> Rect2:
 	for k in _slots.size():
 		var r := _rect_of(k)
 		out = r if k == 0 else out.merge(r)
-	if _hint != &"" and not _slots.is_empty():
-		var w := minf(480.0, size.x - 2 * MARGIN_RIGHT)
-		var top := _rect_of(0).position.y - 35.0
-		out = out.merge(Rect2(size.x - MARGIN_RIGHT - w, top, w, 28.0))
 	return Rect2(out.position + global_position, out.size)
 
 
 ## Blink's charge count is printed in the corner circle only above one.
 func charges_shown(id: StringName) -> bool:
-	return int(slot_of(id).get("charges", 0)) > 1
+	return int(slot_of(id).get("charges", 0)) > 0
 
 
 ## Translate a binding's symbol to the same artwork used on its card.

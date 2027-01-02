@@ -4,6 +4,8 @@ extends GutTest
 ## Headless runs on the Dummy audio driver: these tests assert the cue ids the director chose, never what is heard.
 
 const OVERRIDE_DIR := "user://audio_override"
+const Hero := preload("res://src/app/character_trial/hero_world.gd")
+const Fixtures := preload("res://src/app/character_trial/machines.gd")
 
 var _nodes_added := 0
 
@@ -40,6 +42,54 @@ func test_every_cue_loads_its_shipped_stream() -> void:
 	assert_gt(d.cues.size(), 40, "the cue table loads from data/audio/cues")
 	for id: StringName in d.cues:
 		assert_not_null(d.stream_for(id), "%s has a stream" % id)
+
+
+func test_sentry_shot_is_short_and_repeated_turrets_share_a_quieter_voice() -> void:
+	var d := _director()
+	var w := Hero.new(5, PlayerTable.new())
+	var fixtures := Fixtures.new()
+	add_child_autofree(fixtures)
+	fixtures.world = w
+	fixtures.audio = d
+	fixtures._first_unseen = w.tick
+	var at := Vector2(1.0, 0.0)
+	var sentry := WorkshopDevice.new(at)
+	sentry.manual = true
+	w.machine.aim = at + Vector2.UP * 5.0
+	var stream := d.stream_for(&"sentry_fire")
+	assert_not_null(stream)
+	if stream == null:
+		return
+	assert_almost_eq(stream.get_length(), 0.096, 0.008)
+	w.machine._sentry(w, sentry)
+	w.tick += 1
+	fixtures._one_shots()
+	fixtures._one_shots()
+	assert_eq(d.played_log.count(&"sentry_fire"), 1, "one real shot sounds once")
+	var first := d._pool._panned[0]
+	assert_same(first.stream, stream)
+	assert_eq(first.position, SimPlane.to_3d(at, 0.5))
+	var opening_db := first.volume_db
+
+	d.advance(8.0 / SimTick.TICKS_PER_SECOND)
+	w.tick += 7
+	for i in 4:
+		sentry.pos = at + Vector2(0, i)
+		w.machine._sentry(w, sentry)
+	w.tick += 1
+	fixtures._one_shots()
+	assert_eq(d.played_log.count(&"sentry_fire"), 2, "four simultaneous shots share one cue")
+	assert_eq(d.mixer.active(&"sentry_fire", d._now), 1)
+	var repeat := d._pool._panned[1]
+	assert_same(repeat.stream, stream)
+	assert_lt(repeat.volume_db, opening_db - 4.0, "fast repeats step back in the mix")
+	assert_lt(d.mixer.combat_gain(d.cues[&"sentry_fire"], 1.0, 16.0), -13.0)
+
+	d.advance(1.0)
+	w.flash(at, 0.08, &"rivet", at + Vector2.RIGHT)
+	w.tick += 1
+	fixtures._one_shots()
+	assert_eq(d.played_log.count(&"sentry_fire"), 2, "the bomb's rivet flash keeps its own audio")
 
 
 func test_the_mixer_limits_voices_and_drops_quick_repeats() -> void:
@@ -327,10 +377,12 @@ func test_200_sounds_play_on_the_pool_and_make_no_nodes() -> void:
 		if d.play(ids[k % ids.size()], at):
 			played += 1
 		d.hold(&"laser_loop", k % 50 < 25)
+		assert_lte(d.voices_busy(), 10, "held, local and positional cues share the ten voices")
 		if k % 10 == 9:
 			d.advance(0.04)
 	get_tree().node_added.disconnect(_count_node)
-	assert_gt(played, 100, "most of the plays were allowed")
+	assert_gt(played, 20, "voices turn over as tails expire")
+	assert_lt(played, 200, "the limiter rejects excess sounds")
 	assert_eq(_nodes_added, 0, "no node is made per sound once the director is up")
 	assert_eq(d.voice_pool_size(), size, "the pool keeps its players")
 	assert_lte(d.voices_busy(), size)

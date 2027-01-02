@@ -140,7 +140,8 @@ func _process(delta: float) -> void:
 
 
 func _step(r: Roll, delta: float) -> void:
-	r.t += delta
+	# A long frame on first use must not skip the moving reel altogether.
+	r.t += minf(delta, SPIN_S / STEPS) if r.phase == Phase.SPIN else delta
 	match r.phase:
 		Phase.SPIN:
 			var u := minf(1.0, r.t / SPIN_S)
@@ -274,6 +275,13 @@ func _anchor(r: Roll) -> Vector2:
 	pos.y = clampf(pos.y, above, bounds.y - above)
 	if row > 0:
 		pos.y += (-1 if pos.y > bounds.y * 0.5 else 1) * row * 116.0 * k
+	if not ViewPrefs.reduced_motion:
+		# Rise under the spinning symbol, then carry the result gently through
+		# the reading pause. The lift ends before the flight or failed shake.
+		if r.phase == Phase.SPIN:
+			pos.y += 12.0 * k * (1.0 - smoothstep(0.0, SPIN_S, r.t))
+		elif r.phase == Phase.HOLD:
+			pos.y -= 5.0 * k * sin(PI * minf(1.0, r.t / HOLD_S))
 	return pos
 
 

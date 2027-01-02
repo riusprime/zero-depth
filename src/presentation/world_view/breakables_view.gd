@@ -20,10 +20,11 @@ const WOOD := Color("#7A5634")
 const RED := Color("#8E2B1E")
 const FIRE := Color("#FF8A2A")
 const WALL_H := StageView.EDGE_WALL_HEIGHT * 1.08
-const SHINE_RADIUS_M := 3.5
+const SHINE_RADIUS_M := 5.6
+const SHINE_FULL_M := 2.9
 const SHINE_IN_S := 0.4
 const SHINE_OUT_S := 0.8
-const SHINE_ENERGY := 2.0
+const SHINE_ENERGY := 2.4
 const SHINE_PULSE := 0.3  # +- share of the glow
 const SHINE_PERIOD_S := 2.0
 const SLAB_FADE := 0.7  # the slab's dither when the cutaway picks it (starting value)
@@ -74,7 +75,7 @@ var _seen := PackedByteArray()
 var _fx: Array = []
 var _slab_faded := false
 var _loading := true
-var _slab_center := Vector2.ZERO
+var _slab_face := Vector2.ZERO
 
 
 func setup(reader: WorldReader, stage: StageView, cover: Color) -> void:
@@ -161,12 +162,17 @@ func _draw_wall() -> void:
 
 func _process(delta: float) -> void:
 	if wall != null and not revealed:
-		var near := (
-			_reader.player_pos().distance_squared_to(_slab_center) < SHINE_RADIUS_M * SHINE_RADIUS_M
-		)
-		if near or shine > 0.0:
+		var hero := _reader.player_pos()
+		var distance := hero.distance_to(_slab_face)
+		var target := 0.0
+		# A grazing path through the host room catches the seam. Adjacent rooms
+		# cannot light it through a wall. Astral retains its longer-range signal.
+		if distance < SHINE_RADIUS_M:
+			if _reader.floor_room(_reader.crack_host()).has_point(hero) or _reader.crack_in_reach():
+				target = 1.0 - smoothstep(SHINE_FULL_M, SHINE_RADIUS_M, distance)
+		if target > 0.0 or shine > 0.0:
 			shine = move_toward(
-				shine, 1.0 if near else 0.0, delta / (SHINE_IN_S if near else SHINE_OUT_S)
+				shine, target, delta / (SHINE_IN_S if target > shine else SHINE_OUT_S)
 			)
 			if not ViewPrefs.reduced_motion:
 				_pulse += delta
@@ -204,7 +210,8 @@ func _build_wall(reader: WorldReader, cover: Color) -> void:
 	add_child(root)
 	var width := reader.crack_door_width()
 	var depth := maxf(reader.crack_door_depth(), 0.6) + 0.1
-	_slab_center = reader.crack_door_center()
+	# Measure from the visible face. Door depth varies by layout.
+	_slab_face = SimPlane.to_sim(root.transform * Vector3(-0.5 * depth, 0, 0))
 	var height := 1.5 if reader.heart_room() else WALL_H
 	var base := cover.lightened(0.32) if cover != Color() else STONE
 	if _accent_biome == &"starfall":

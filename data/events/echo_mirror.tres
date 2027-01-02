@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EventDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/content/defs/event_choice_definition.gd" id="1_ch"]
 [ext_resource type="Script" path="res://src/content/defs/event_definition.gd" id="2_ev"]
@@ -12,15 +12,6 @@ reward = &"stat_echo"
 reward_amount = 0
 curse = &"random"
 
-[sub_resource type="Resource" id="C_shatter"]
-script = ExtResource("1_ch")
-label_key = &"EVENT_ECHO_MIRROR_SHATTER"
-cost = &"hp"
-cost_amount = 10
-reward = &"shards"
-reward_amount = 30
-curse = &""
-
 [resource]
 script = ExtResource("2_ev")
 name_key = &"EVENT_ECHO_MIRROR"
@@ -29,5 +20,5 @@ weight = 10
 min_floor = 1
 requires = &"stat_raised"
 curse_room = true
-choices = Array[ExtResource("1_ch")]([SubResource("C_gaze"), SubResource("C_shatter")])
+choices = Array[ExtResource("1_ch")]([SubResource("C_gaze")])
 id = &"echo_mirror"

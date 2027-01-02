@@ -104,7 +104,6 @@ func _cards(parent: Control) -> void:
 		var slot := PickSlot.new(i)
 		slot.clicked.connect(_take)
 		slot.gui_input.connect(_point.bind(i))
-		slot.set_key_visible(false)
 		slot.add_theme_constant_override("separation", 28)
 		_slots.append(slot)
 		_hand.add_child(slot)

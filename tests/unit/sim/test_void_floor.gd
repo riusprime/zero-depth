@@ -40,7 +40,7 @@ func _enter(plan: FloorPlan, route: int) -> void:
 	var b := w.boss_flow
 	b.arrive_left = 0
 	if route == DEEP:
-		assert_not_null(w.purple, "each non-final Void floor offers its own rune puzzle")
+		assert_not_null(w.purple, "a Deep exit requires an eligible floor with a rune puzzle")
 		if w.purple == null:
 			return
 		PurpleRunes.press(w, w.purple.entry)
@@ -57,7 +57,7 @@ func _enter(plan: FloorPlan, route: int) -> void:
 	plan.run.finish_floor(w)
 
 
-func test_consecutive_choices_resume_and_blue_returns_to_the_original_schedule() -> void:
+func test_resuming_the_void_leaves_only_the_exit_to_the_original_schedule() -> void:
 	assert_false(_definition.biomes.has(&"void"))
 	var run := SaveLab.run_state(42, 3)
 	run.routes[2] = DEEP
@@ -98,21 +98,21 @@ func test_consecutive_choices_resume_and_blue_returns_to_the_original_schedule()
 	assert_eq(resumed.biome.id, &"void")
 	assert_eq(resumed.world.state_hash(), third.world.state_hash())
 	assert_eq(resumed.world.state_hash(), _restore(_save(resumed)).world.state_hash())
-	_enter(resumed, DEEP)
+	assert_null(resumed.world.purple)
+	assert_false(WorldReader.new(resumed.world).has_deep_portal())
+	_enter(resumed, NORMAL)
 	var fourth := _floor(resumed.run)
-	assert_eq(fourth.biome.id, &"void")
-	assert_eq(fourth.world.deep_threat, 2)
+	assert_eq(fourth.biome.id, _definition.biomes[order[3]])
+	assert_eq(fourth.world.deep_threat, 1)
 	assert_eq(fourth.world.floor_index, 4)
 	assert_eq(fourth.world.seed_value, run.floor_seed(4))
-	assert_not_null(fourth.world.purple)
-	if fourth.world.purple != null:
-		PurpleRunes.press(fourth.world, fourth.world.purple.entry)
+	assert_null(fourth.world.purple, "the loop's puzzle has already been used")
 	_enter(fourth, NORMAL)
 	var fifth := _floor(fourth.run)
 	assert_eq(fifth.biome.id, normal)
 	assert_eq(fifth.run.biome_order, order)
-	assert_eq(fifth.run.routes, PackedInt32Array([NORMAL, NORMAL, DEEP, DEEP, NORMAL]))
-	assert_eq(fifth.world.deep_threat, 2)
+	assert_eq(fifth.run.routes, PackedInt32Array([NORMAL, NORMAL, DEEP, NORMAL, NORMAL]))
+	assert_eq(fifth.world.deep_threat, 1)
 	assert_false(fifth.world.boss_flow.deep)
 	assert_true(fifth.world.boss_flow.ascension)
 	var restart := FloorPlan.new_run(RunSaver.RUN_ID, 42, &"blade", false)

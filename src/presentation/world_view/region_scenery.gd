@@ -264,13 +264,12 @@ func _align(reader: WorldReader, excluded: PackedInt32Array) -> Dictionary:
 		if kit == null or i >= kit.wall_pieces.size():
 			continue
 		var room := reader.floor_room_of(wall.center)
-		if room < 0 or room in excluded:
-			continue
 		for mesh: MeshInstance3D in kit.wall_pieces[i]:
 			var id: StringName = mesh.get_meta(&"piece", &"")
 			if id == &"dry_basin":
-				_detail(self, &"inlay", Vector3.ZERO).transform = mesh.transform
-			elif key in FOCUS and id == key:
+				# Part of the cover itself, hidden with its room until revealed.
+				_seat_basin(mesh)
+			elif room >= 0 and room not in excluded and key in FOCUS and id == key:
 				_feature(key, mesh.transform)
 				focal[room] = true
 				break
@@ -280,6 +279,26 @@ func _align(reader: WorldReader, excluded: PackedInt32Array) -> Dictionary:
 				Rect2(SimPlane.to_sim(light.position) - Vector2.ONE * .62, Vector2.ONE * 1.24)
 			)
 	return focal
+
+
+## The room builder also uses the octagonal basin on rectangular stretches
+## of cover. Fit its authored proportions to the short side. A low tiled
+## step still shows the full blocking footprint, including its long ends.
+func _seat_basin(basin: MeshInstance3D) -> void:
+	var site := basin.transform
+	var span := site.basis.get_scale()
+	var width := minf(span.x, span.z)
+	var model: Dictionary = KitModels.SPECS[&"dry_basin"]
+	var height := width * float(model.height) / (model.foot as Vector2).x
+	var rise := minf(0.14, absf(span.x - span.z) * 0.3)
+	var axes := site.basis.orthonormalized()
+	basin.basis = axes * Basis.from_scale(Vector3(width, height, width))
+	_detail(basin, &"inlay", Vector3.ZERO)
+	if rise > 0.01:
+		basin.position.y += rise
+		var step := _detail(basin, &"basin_step", Vector3.ZERO)
+		site.basis = axes * Basis.from_scale(Vector3(span.x, rise, span.z))
+		step.transform = basin.transform.affine_inverse() * site
 
 
 func _width(rear: bool) -> float:

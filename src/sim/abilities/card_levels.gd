@@ -214,11 +214,15 @@ static func level_after(w: World, idx: int) -> int:
 			return level(w, idx)
 		var at := Fusions.primary_at(w, idx)
 		if at >= 0:
-			return mini(Fusions.cap(w, at), Fusions.level(w, at) + 1)
+			return mini(Fusions.cap(w, at), Fusions.level(w, at) + ChallengeRules.rank_step(w))
 	if not w.items_owned.has(idx):
 		return 1
 	var held := level(w, idx)
-	return held + 1 if ranks(w, idx) and held < cap(w, idx) else held
+	return (
+		mini(held + ChallengeRules.rank_step(w), cap(w, idx))
+		if ranks(w, idx) and held < cap(w, idx)
+		else held
+	)
 
 
 ## Sets held wand card `idx` to `lvl` (1..cap: W3-P3, overlevels included; the dev panel's TEST HELPER and the labs).

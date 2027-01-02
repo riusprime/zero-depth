@@ -29,11 +29,8 @@ var field_phase := 1
 var field_every_ticks := 420
 var field: ShotFieldTable = null
 var dodge := 0.0
-## The Rewind, from rewind_phase. Both trails keep a point every step_ticks, `points` of them. The pale copy stands
-## where the hero stood trail_ticks ago (late_trail_ticks from late_phase). The Bell: the first cast bell_first_ticks
-## into rewind_phase, then every bell_every_ticks (start to start); bell_cast_ticks later it tolls and the hero is
-## thrown to the copy; from late_phase it tolls late_tolls times, toll_gap_ticks apart. Each toll's own Verdict
-## drops on where the copy stood bell_verdict_ticks after it.
+## The Bell rewinds the Judge's attacks. Only the Judge keeps a position trail for its own return.
+## Legacy trail and toll fields remain readable for previously compiled boss tables.
 var rewind_phase := 1
 var step_ticks := 15
 var points := 26

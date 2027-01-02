@@ -15,6 +15,7 @@ var cast_side := 1
 var _in_combat := false
 var _holding := false
 var _returning := false
+var _throw_angle := -1
 var _cloth := SurfaceTool.new()
 
 
@@ -71,16 +72,18 @@ func play_flourish() -> void:
 	_in_combat = false
 	_holding = false
 	_returning = false
+	_throw_angle = -1
 	gesture = 0.0
 
 
 ## A short command, followed by a held pose while steering or building.
 ## Repeated casts can follow through before the next windup.
-func command(held: bool, pulse: bool, returning: bool) -> void:
+func command(held: bool, pulse: bool, returning: bool, throw_angle := -1) -> void:
 	_in_combat = true
 	_holding = held
 	_returning = returning
-	if pulse and gesture >= 1.46:
+	if pulse and (gesture >= 1.46 or throw_angle >= 0):
+		_throw_angle = throw_angle
 		gesture = 0.0
 		cast_side = -cast_side
 
@@ -97,9 +100,13 @@ func _pose(dt: float) -> void:
 	# While commanding a familiar or placing a glyph, turn the torso to
 	# the aim. Keep the legs free to follow travel and release on a dash.
 	var kit_aim := _face_aim
+	var cursor_yaw := _aim_yaw
 	if _in_combat and not _dashing and (_holding or gesture < 1.46):
 		_face_aim = true
+		if _throw_angle >= 0 and gesture < 1.46:
+			_aim_yaw = SimPlane.yaw_of(_throw_angle)
 	super._pose(dt)
+	_aim_yaw = cursor_yaw
 	_face_aim = kit_aim
 	if torso == null:
 		return

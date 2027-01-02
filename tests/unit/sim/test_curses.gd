@@ -16,6 +16,71 @@ func _world(curses: Array = [], seed_value: int = SEED) -> World:
 	return EventLab.world(seed_value, 1, &"blade", curses)
 
 
+func test_spiral_only_comes_from_a_pact_and_curves_the_actual_shot() -> void:
+	var w := EventLab.world(SEED, 1, &"gun")
+	EventLab.set_event(w, &"wound_spiral")
+	var legacy := Mx4World.item(w, &"gun_spiral")
+	assert_gte(legacy, 0)
+	assert_false(ItemPool.usable(w, legacy))
+	var pact := EventLab.curse_index(w, &"wound_spiral")
+	assert_eq(w.ev.curses[pact].weight, 0)
+	assert_eq(Modifiers.bolt(w).spiral, 0)
+	assert_true(Events._can_bind_spiral(w))
+	EventLab.open(w)
+	assert_eq(Events.block(w, 0, 0), Events.OK)
+	var before := w.mod_slots.duplicate()
+	EventLab.pick(w, 1)
+	assert_eq(w.mod_slots, before)
+	assert_true(Curses.owned(w, pact))
+	assert_false(Events._can_bind_spiral(w))
+	assert_eq(Curses.shot_damage(w, 100), 135)
+	assert_gt(Modifiers.bolt(w).spiral, 0)
+	w.aim_angle = 0
+	PlayerKit._fire_bolt(w)
+	w._apply_spawns()
+	var shots := w.projectiles
+	assert_gt(shots.size(), 0)
+	if shots.size():
+		var k := shots.size() - 1
+		assert_eq(shots.spiral[k], Modifiers.bolt(w).spiral)
+		var original := shots.vel_y[k]
+		GunForms.spiral_turn(w, k)
+		assert_ne(shots.vel_y[k], original)
+	assert_true(Curses.cleanse(w))
+	assert_eq(Modifiers.bolt(w).spiral, 0)
+	assert_eq(Curses.shot_damage(w, 100), 100)
+
+
+func test_spiral_survives_form_changes_and_stays_out_of_melee_and_overdrive() -> void:
+	var w := EventLab.world(SEED, 1, &"gun", [&"wound_spiral"])
+	w.slot_table = WandCompiler.slots(EventLab.repo(), w.item_tables)
+	for form: StringName in [&"gun_wave", &"gun_laser", &"gun_ring"]:
+		assert_true(BuildSlots.take(w, Mx4World.item(w, form)), String(form))
+		assert_eq(w.mod_slots.size(), 1)
+		var spec := Modifiers.bolt(w)
+		if form == &"gun_wave":
+			assert_ne(WaveMods.mask(spec) & WaveMods.SPIRAL, 0)
+		elif form == &"gun_laser":
+			assert_ne(LaserMods.mask(spec) & LaserMods.SPIRAL, 0)
+		else:
+			assert_gt(spec.spiral, 0)
+			PlayerKit._fire_bolt(w)
+			var live := WorldReader.new(w).rings_live()
+			assert_eq(live.size(), 1)
+			if live.is_empty():
+				return
+			var ring := live[0]
+			var place := ModifierAbilities.ring_centre(w, 0, w.tick + 6)
+			assert_eq(WorldReader.ring_place(ring, w.tick + 6)[0], place)
+			assert_gt(place.distance_to(ring.from + ring.vel * 6), 0.1)
+			assert_eq(Curses.shot_angle(w, spec), w.aim_angle)
+		assert_eq(Curses.shot_damage(w, 100), 135)
+	assert_false(Events._can_bind_spiral(_world()))
+	assert_true(Curses.cleanse(w))
+	w.challenge_id = &"overdrive"
+	assert_false(Events._can_bind_spiral(w))
+
+
 func test_the_shipped_curses() -> void:
 	var w := _world()
 	var ids := []
@@ -40,8 +105,9 @@ func test_the_shipped_curses() -> void:
 			"heavy_hands",
 			"rooted",
 			"tunnel_vision",
+			"wound_spiral",
 		],
-		"the seven trade-offs (v0.6.0 CU; v0.9.0 EL: Marked deleted; v0.10.5 O1: the five plain ones deleted)"
+		"the seven general trade-offs and the dedicated Spiral pact"
 	)
 	var plain := []
 	for c in w.ev.curses:

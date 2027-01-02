@@ -250,7 +250,7 @@ func test_bottom_corner_displays_the_action_recast_and_charge() -> void:
 			for hint in ["HERO_RIG_HIT", "HERO_RIG_WEAR", "HERO_RIG_LOST"]:
 				w.say(hint)
 				bar.sync(reader)
-				assert_eq(bar._hint, StringName(hint))
+				assert_eq(bar.engineer_prompt.text, tr(hint))
 				assert_ne(tr(hint), hint)
 		var count := Hero.Hunt.NAMES.size() if id == Roster.SPIRIT else WorkshopParts.NAMES.size()
 		for j in Roster.FORMS + count:

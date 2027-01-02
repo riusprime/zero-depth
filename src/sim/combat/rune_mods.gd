@@ -47,7 +47,7 @@ const KIND_MASK := 15
 ## Row flags (rm_kind): the burst has a fixed centre; the burst starts no follow-ups.
 const F_FIXED := 16
 const F_NOFOLLOW := 32
-const ROWS_MAX := 64
+const ROWS_MAX := 256
 ## All bursts alive (waiting included) never pass this; a follow-up burst past it is dropped.
 const BURSTS_MAX := RuneExplosion.LIVE_MAX
 const HZ := 60

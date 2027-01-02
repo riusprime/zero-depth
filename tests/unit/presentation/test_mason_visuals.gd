@@ -130,6 +130,8 @@ func test_every_form_matches_its_simulation_anchor_and_redrawing_cannot_advance_
 			if not view._devices.is_empty():
 				var device := view._devices[0]
 				assert_eq(device.form, form)
+				assert_true(device.tracks(w.machine.devices[0]))
+				assert_true(device.is_physics_interpolated())
 				assert_lt(
 					device.position.distance_to(SimPlane.to_3d(w.machine.devices[0].pos)), 0.0001
 				)
@@ -144,18 +146,28 @@ func test_all_three_flying_glyphs_follow_their_own_ids_and_only_blast_carries_an
 	view.sync()
 	var pool := view._display._drones._pool
 	assert_eq(pool.size(), 3)
+	assert_true(view._battery.is_physics_interpolated())
+	assert_false(view.is_physics_interpolated())
 	for d in w.machine.drones:
 		var body: Dictionary = pool[d.id]
-		assert_eq(body.leaves.size(), 2)
+		var rig := body.hull as Skeleton3D
+		var count := 4 if d.kind == P.MEDIC else 3
+		assert_eq(rig.get_bone_count(), count)
+		assert_eq((rig.get_node("Focus") as MeshInstance3D).skin.get_bind_count(), count)
 		assert_true(body.hull.has_node("Focus"))
+		assert_true(body.hull.is_physics_interpolated())
+		if body.pod:
+			assert_true(body.pod.is_physics_interpolated())
 		assert_eq(body.pod != null, d.kind == P.BOMBER)
 		assert_almost_eq(body.hull.position.x, d.pos.x, 0.0001)
 	ViewPrefs.reduced_motion = true
 	view.sync()
 	for body: Dictionary in pool.values():
-		for leaf: Node3D in body.leaves:
-			assert_almost_eq(leaf.rotation.x, 0.0, 0.0001)
-			assert_almost_eq(leaf.position.y, 0.0, 0.0001)
+		if body.hull is Skeleton3D:
+			for i in body.hull.get_bone_count():
+				assert_true(
+					(body.hull as Skeleton3D).get_bone_pose(i).is_equal_approx(Transform3D.IDENTITY)
+				)
 
 
 func test_every_mason_card_and_action_has_a_separate_imported_icon() -> void:

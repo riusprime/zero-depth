@@ -54,8 +54,12 @@ static func half_of(w: World, pi: int) -> float:
 static func advance(w: World) -> void:
 	if w.player_dead() or not active(w):
 		return
-	for pi in _shots(w):
-		_band(w, pi)
+	var shots := _shots(w)
+	if shots.is_empty():
+		return
+	var waiting := VoidShots.hit_index(w.mx)
+	for pi in shots:
+		_band(w, pi, waiting)
 
 
 ## The player's Wave shots now (projectile indices, ascending).
@@ -65,13 +69,6 @@ static func _shots(w: World) -> PackedInt32Array:
 		if is_wave_projectile(w, pi):
 			out.append(pi)
 	return out
-
-
-static func _waiting(s: ModifierState, shot: int, foe: int) -> bool:
-	for k in s.void_shot.size():
-		if s.void_shot[k] == shot and s.void_foe[k] == foe:
-			return true
-	return false
 
 
 ## The enemies shot `pi`'s band covers now (actor indices, ascending; pure: the hit and the tests read it).
@@ -107,7 +104,7 @@ static func _walled(w: World, from: Vector2, to: Vector2) -> bool:
 
 
 ## Shot `pi`'s band: every enemy under it that this shot hasn't hit takes its hit (the class doc).
-static func _band(w: World, pi: int) -> void:
+static func _band(w: World, pi: int, waiting: Dictionary[Vector2i, bool]) -> void:
 	var spec := Attacks.projectile_spec(w, pi)
 	var p := w.projectiles
 	var s := w.mx
@@ -116,7 +113,7 @@ static func _band(w: World, pi: int) -> void:
 	var ctx: AttackContext = null
 	for i in covered(w, pi):
 		var aid := w.actors.ids[i]
-		if _waiting(s, sid, aid):
+		if waiting.has(Vector2i(sid, aid)):
 			continue
 		s.void_shot.append(sid)
 		s.void_foe.append(aid)

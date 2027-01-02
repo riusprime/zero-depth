@@ -20,6 +20,7 @@ const PAD := [
 	"X rolls a bomb. Tap to blast. Dash near machines to repair.\nLT blocks shots. Press LT again to ram enemies.",
 ]
 var reader: WorldReader
+var model_label := ""
 var _top: Label
 var _right: Label
 var _skills := AbilitySquares.new()
@@ -159,7 +160,11 @@ func _loadout(w: Trial, pad: bool) -> void:
 	var hint := "LB   Forms" if pad else "Tab   Forms"
 	if w.gauntlet:
 		hint = "Six-wave draft"
-	var form: String = data.FORMS[w.hunt.form if spirit else w.machine.form]
+	var form := model_label
+	if form.is_empty():
+		form = data.FORMS[w.hunt.form if spirit else w.machine.form]
+	else:
+		hint = "LB   Next" if pad else "Tab   Next"
 	var label := _row.get_node("Hint") as Label
 	var status := hint
 	if w.next_wave > 0:
@@ -214,12 +219,20 @@ func sync(w: Trial, paused: bool, best: Dictionary, pad: bool) -> void:
 	if not times.is_empty():
 		var record := times[w.mode]
 		var line := "Six-wave draft" if w.gauntlet else ("LB   Forms" if pad else "Tab   Forms")
+		if not model_label.is_empty():
+			line = model_label
 		_record.text = "%s       /       Best with these parts    %s" % [line, record]
 	_keys.text = (
 		"D-pad    Change kit       •       Back    Change room       •       Y    Retry"
 		if pad
 		else "1    Summoner       2    Workshop       B    Change room"
 	)
+	if not model_label.is_empty():
+		_keys.text = (
+			"D-pad    Models       •       Back    Change room       •       Y    Retry"
+			if pad
+			else "1–9, 0   Models     Tab   All 15       B    Change room"
+		)
 	var verb := "Retry" if finished else ("Resume" if w.tick > 0 else "Start")
 	_prompt.text = ("A    /    " if pad else "Enter    /    ") + verb
 	_prompt.modulate = tint

@@ -106,6 +106,9 @@ var _gain_data := {}
 ## form's colour; hidden for any other card.
 var _form := Label.new()
 var _form_box := Vector2.ZERO
+## A trade-off's drawback, displayed alongside the benefit on the animated face.
+var _curse := Label.new()
+var _curse_box := Vector2.ZERO
 ## The boxes the layout gave the title and the sentence (a Label grows past its box to hold its text, so
 ## the fit is checked against these).
 var _title_box := Vector2.ZERO
@@ -188,6 +191,17 @@ func _init(p_scale: float = 1.0, p_astral: bool = false) -> void:
 	_form.add_theme_constant_override("outline_size", 3)
 	_form.visible = false
 	_root.add_child(_form)
+	_curse.name = "Curse"
+	_curse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_curse.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_curse.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_curse.add_theme_font_override("font", HudStyle.font(false))
+	_curse.add_theme_color_override("font_color", CurseLook.COLOR.lerp(Color.WHITE, 0.48))
+	_curse.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_curse.add_theme_constant_override("outline_size", 3)
+	_curse.add_theme_constant_override("line_spacing", 0)
+	_curse.visible = false
+	_root.add_child(_curse)
 	_root.add_child(ribbon)
 	_role = RoleMark.new(self)
 	_root.add_child(_role)
@@ -337,6 +351,16 @@ func form_text() -> String:
 	return _form.text if _form.visible else ""
 
 
+func show_curse_line(text: String) -> void:
+	_curse.text = text
+	_curse.visible = not text.is_empty()
+	_layout()
+
+
+func curse_text() -> String:
+	return _curse.text if _curse.visible else ""
+
+
 func show_gain(gain: Dictionary) -> void:
 	_gain_data = gain
 	_count = 1.0
@@ -434,7 +458,11 @@ func content_rect() -> Rect2:
 
 ## True when the title and the sentence fit their boxes at the sizes picked (tests).
 func text_fits() -> bool:
-	return _fits(_title, _title_box) and _fits(_desc, _desc_box)
+	return (
+		_fits(_title, _title_box)
+		and _fits(_desc, _desc_box)
+		and (not _curse.visible or _fits(_curse, _curse_box))
+	)
 
 
 func _fits(l: Label, box: Vector2) -> bool:
@@ -620,6 +648,16 @@ func _place(socket_px: float, title_top: float) -> void:
 		ribbon.size = Vector2(full.x + 2.0 * RIBBON_OVERHANG * s, rh)
 		ribbon.position = Vector2(-RIBBON_OVERHANG * s, bottom - rh)
 		bottom -= rh + 8.0 * s
+	var dsizes := _scaled(DESC_SIZES)
+	if _curse.visible:
+		var cs := TextFit.fit_size(
+			regular, _curse.text, w, regular.get_height(dsizes[0]) * 2.0, dsizes, 2
+		)
+		var ch := TextFit.text_height(regular, _curse.text, w, cs)
+		_curse.add_theme_font_size_override("font_size", cs)
+		_curse.size = Vector2(w, ch)
+		_curse_box = Vector2(w, ch)
+		bottom -= ch + 8.0 * s
 	if _form.visible:  # The form line takes the foot of the text area; the sentence keeps the rest
 		var fsizes := _scaled(FORM_SIZES)
 		var fs := TextFit.fit_size(
@@ -630,17 +668,19 @@ func _place(socket_px: float, title_top: float) -> void:
 		_form.position = Vector2(x, bottom - fh)
 		_form.size = Vector2(w, fh)
 		_form_box = Vector2(w, fh)
-		bottom -= fh + 6.0 * s
+		bottom -= fh + 8.0 * s
 	var desc_h := maxf(bottom - y, 0.0)
-	var dsizes := _scaled(DESC_SIZES)
 	desc_size = TextFit.fit_size(regular, _desc.text, w, desc_h, dsizes)
 	_desc.add_theme_font_size_override("font_size", desc_size)
 	_desc.position = Vector2(x, y)
 	_desc.size = Vector2(w, desc_h)
 	_desc_box = Vector2(w, desc_h)
-	if _form.visible:  # The form line sits right under the sentence (not at the foot)
-		var used := minf(desc_h, TextFit.text_height(regular, _desc.text, w, desc_size))
-		_form.position.y = y + used + 8.0 * s
+	var next_line := y + minf(desc_h, TextFit.text_height(regular, _desc.text, w, desc_size))
+	if _form.visible:
+		_form.position.y = next_line + 8.0 * s
+		next_line = _form.position.y + _form_box.y
+	if _curse.visible:
+		_curse.position = Vector2(x, next_line + 8.0 * s)
 	# The level badge top right, above the title.
 	_level.add_theme_font_size_override("font_size", maxi(10, roundi(LEVEL_SIZE * s)))
 	_level.reset_size()

@@ -114,6 +114,28 @@ func test_every_shot_between_syncs_still_casts() -> void:
 	)
 
 
+func test_a_spin_after_a_shot_keeps_the_flash_at_the_firing_angle() -> void:
+	var w := _gun_world()
+	var reader := LatchedReader.new(WorldReader.new(w))
+	var cast: HeroCastFx = add_child_autofree(HeroCastFx.new())
+	w.step(_shoot(0))
+	reader.note()
+	var heading := reader.aim_angle()
+	var origin := reader.player_pos()
+	w.step(InputFrame.make(Vector2i.RIGHT, 2048, 400, InputFrame.SHOOT, 0))
+	reader.note()
+	reader.settle()
+	assert_true(reader.shot_fired())
+	assert_ne(reader.aim_angle(), heading)
+	assert_eq(LatchedReader.shot_heading(reader), heading)
+	assert_eq(LatchedReader.shot_origin(reader), origin)
+	cast.sync(reader)
+	var dir := Kin.dir(heading)
+	var hand := origin + dir * HeroCastFx.MUZZLE_M + Vector2(dir.y, -dir.x) * HeroCastFx.HAND_M
+	var flash: Node3D = cast._slots[0]["root"]
+	assert_eq(flash.position, SimPlane.to_3d(hand, HeroCastFx.HEIGHT))
+
+
 func test_a_one_tick_strike_reads_active_at_the_next_sync_only() -> void:
 	var w := World.new(3, PlayerTable.starting_values())
 	var id := w.add_dummy(Vector2(2.0, 0), 0.35, 500)

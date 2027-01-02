@@ -5,10 +5,8 @@ extends RefCounted
 ## run from EnemyAi's hooks (think in phase 3, EnemyAi.move in phase 5: the walk follows EnemyAi.plan, resolve in
 ## phase 6). Every elite has ONE special ability (pick ABILITY: telegraph, strike, recovery: the punish window) and at
 ## most one plain attack between them (pick BASIC); no speed or damage stacking. Numbers: EliteTable.
-## - The Breaker: walks at you slowly. Ground Slam, every_ticks start to start once you are near: it raises the
-##   fist (windup_ticks; a ground circle of radius_m fills in under it), slams (damage in the circle), then stays stuck
-##   recover_ticks with its fist in the ground, taking vulnerable_permille of every hit. Between slams a short punch
-##   (basic_damage, reaching basic_range_m past its body) at you when you stand close.
+## - The Breaker: closes with a locked shoulder charge. A miss or a ground slam leaves it stuck for recover_ticks.
+##   The slam's two broken shockwaves share the same gaps. Between specials it punches when you stand close.
 ## - The Rift Hunter: keeps keep_min_m..keep_max_m away, circling. Rift Step, every_ticks start to start within
 ##   range_m: it marks a spot on you (a rift on the floor; the mark follows you for track_ticks, then locks), vanishes
 ##   for the windup's last vanish_ticks (no body, no hits), reappears on the mark and slashes the disc of radius_m round
@@ -31,6 +29,8 @@ enum Attack { BASIC, ABILITY }
 const CAUSE_CONTACT := 0
 const CAUSE_BASIC := 1
 const CAUSE_ABILITY := 2
+const CAUSE_CHARGE := 3
+const CAUSE_WAVE := 4
 ## Aimed plain attacks (the punch, the orb fan) stop following you this many ticks before they land.
 const COMMIT_TICKS := 12
 ## The Breaker slams once you are within its circle plus this margin (m).
@@ -47,7 +47,13 @@ const STAFF_M := 0.2
 const BEAM_SHOW_TICKS := 12
 const CAUSE_KEYS := {
 	ActorStore.Kind.BREAKER:
-	[&"CAUSE_ELITE_BREAKER_CONTACT", &"CAUSE_ELITE_BREAKER_PUNCH", &"CAUSE_ELITE_BREAKER_SLAM"],
+	[
+		&"CAUSE_ELITE_BREAKER_CONTACT",
+		&"CAUSE_ELITE_BREAKER_PUNCH",
+		&"CAUSE_ELITE_BREAKER_SLAM",
+		&"CAUSE_ELITE_BREAKER_CHARGE",
+		&"CAUSE_ELITE_BREAKER_WAVE",
+	],
 	ActorStore.Kind.RIFT_HUNTER:
 	[
 		&"CAUSE_ELITE_RIFT_HUNTER_CONTACT",
@@ -104,6 +110,8 @@ static func think(w: World, i: int) -> void:
 				_strike(w, i, e)
 				EnemyAi.enter_state(a, i, EnemyAi.State.ACTIVE)
 		EnemyAi.State.ACTIVE:
+			if Breaker.charging(a, i) and Breaker.travelling(a, i):
+				return
 			var pat := e.basic_pattern if a.pick[i] == Attack.BASIC else null
 			if pat == null or a.state_t[i] >= pat.duration_ticks():
 				EnemyAi.enter_state(a, i, EnemyAi.State.RECOVER)
@@ -125,8 +133,15 @@ static func _choose(w: World, i: int, e: EliteTable) -> void:
 	if not EnemyAi.sees_player(w, a.pos(i)):
 		return
 	if a.cd[i] == 0 and _ability_in_reach(w, i, e, dist):
+		var rush := (
+			a.kinds[i] == ActorStore.Kind.BREAKER
+			and dist > e.radius_m + w.player.radius_m + SLAM_REACH_M
+			and a.lock_len[i] == 0.0
+		)
 		a.cd[i] = e.every_ticks
 		_begin(w, i, Attack.ABILITY, e.windup_ticks)
+		if rush:
+			Breaker.lock_charge(w, i, e, dist)
 	elif e.basic_damage > 0 and a.fire_cd[i] == 0 and _basic_in_reach(w, i, e, dist):
 		a.fire_cd[i] = e.basic_every_ticks
 		_begin(w, i, Attack.BASIC, e.basic_windup_ticks)
@@ -135,7 +150,7 @@ static func _choose(w: World, i: int, e: EliteTable) -> void:
 static func _ability_in_reach(w: World, i: int, e: EliteTable, dist: float) -> bool:
 	match w.actors.kinds[i]:
 		ActorStore.Kind.BREAKER:
-			return dist <= e.radius_m + w.player.radius_m + SLAM_REACH_M
+			return dist <= maxf(e.range_m, e.radius_m + w.player.radius_m + SLAM_REACH_M)
 		_:
 			return dist <= e.range_m
 
@@ -205,6 +220,12 @@ static func resolve(w: World, i: int) -> void:
 	if e == null or w.player_dead() or Engines.frozen(w, i):
 		return
 	_contact(w, i, e)
+	if a.kinds[i] == ActorStore.Kind.BREAKER and a.pick[i] == Attack.ABILITY:
+		if a.state[i] == EnemyAi.State.RECOVER and a.lock_len[i] == 0.0:
+			Breaker.resolve_waves(w, i, e)
+		elif a.state[i] == EnemyAi.State.ACTIVE and a.lock_len[i] != 0.0:
+			Breaker.resolve_charge(w, i, e)
+			return
 	if a.state[i] != EnemyAi.State.ACTIVE or w.player_dead():
 		return
 	var p := w.player_pos()
@@ -340,6 +361,8 @@ static func vulnerable(w: World, i: int) -> bool:
 	var a := w.actors
 	if a.state[i] != EnemyAi.State.RECOVER or a.pick[i] != Attack.ABILITY:
 		return false
+	if a.kinds[i] == ActorStore.Kind.BREAKER and a.lock_len[i] < 0.0:
+		return false  # A shoulder charge only staggers the Breaker when it misses.
 	var e := table_of(w, i)
 	return e != null and e.vulnerable_permille > 1000
 
@@ -368,6 +391,20 @@ static func telegraph(w: World, i: int) -> Dictionary:
 		return base
 	match a.kinds[i]:
 		ActorStore.Kind.BREAKER:
+			if Breaker.charging(a, i):
+				(
+					base
+					. merge(
+						{
+							"shape": &"lane",
+							"ground": true,
+							"obb": Breaker.lane(a, i, e),
+							"tracked": true,
+							"locked": true,
+						}
+					)
+				)
+				return base
 			base.merge(
 				{
 					"shape": &"disc",

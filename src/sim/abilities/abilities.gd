@@ -43,7 +43,8 @@ static func level_of(w: World, idx: int) -> int:
 
 ## Ability `idx`'s level after one more card (1 when new; grant's step, Offers.info and CardForecast).
 static func level_after(w: World, idx: int) -> int:
-	return mini(level_of(w, idx) + 1, AbilityTable.MAX_LEVEL)
+	var held := level_of(w, idx)
+	return mini(held + ChallengeRules.rank_step(w), AbilityTable.MAX_LEVEL) if held > 0 else 1
 
 
 ## The compiled index of the first ability of `kind`, or -1.
@@ -506,7 +507,9 @@ static func read(w: World) -> Array[Dictionary]:
 				if not sk.is_empty():
 					left = sk["cooldown"]
 					total = sk["cooldown_total"]
-		ready = ready and left == 0
+		# Blink's timer refills one charge. A second charge can still be spent.
+		if t.kind != AbilityTable.Kind.BLINK:
+			ready = left == 0
 		(
 			out
 			. append(

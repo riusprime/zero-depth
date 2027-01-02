@@ -117,9 +117,21 @@ func test_every_boss_hit_kills_the_base_hero_in_its_class_hits() -> void:
 	assert_eq(
 		seen,
 		# NB1: Tidecaller 7; NB2: Twin Wardens 5; NB3: Judge 6; NB4: Shade 8; BH2: +1; O3: facet_lances; v0.11.0 O5: +6
-		142,  # The Heart adds six individual attacks to the original 136.
+		146,  # 144 plus Gatekeeper's unshielded rings and one-time Stone Spikes.
 		"every classed attack of the fourteen floor bosses and the three Hollow Crown bodies"
 	)
+
+
+func test_gatekeeper_second_phase_keeps_existing_hit_strengths() -> void:
+	var boss: BossDefinition = ContentRepository.load_all().get_def(&"bosses", &"gatekeeper")
+	for ids in [
+		[&"rock_rings_open", &"rock_rings_4"], [&"shock_lanes_brace", &"shock_lanes_follow"]
+	]:
+		var variant := boss.attack(ids[0])
+		var original := boss.attack(ids[1])
+		assert_eq(variant.hit_class, original.hit_class)
+		assert_eq(variant.damage, original.damage)
+		assert_eq(variant.cause_key, original.cause_key)
 
 
 func test_loop_scaling_still_applies_on_top() -> void:

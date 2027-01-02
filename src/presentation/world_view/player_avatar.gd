@@ -3,6 +3,8 @@ class_name PlayerAvatar
 extends AvatarBase
 ## Keeper rig, hood and diamond poncho. See docs/art/KEEPER_AND_WALL_GEOMETRY.md for design notes.
 
+signal robe_changed(cloak: Color, under: Color)
+
 const Stride := preload("heroes/stride.gd")  # Face movement except while aiming and for GUN_AIM_HOLD after firing.
 const Garment := preload("heroes/garment.gd")
 const Field := preload("actor_light.gd")
@@ -260,6 +262,7 @@ func set_look(look: Dictionary) -> void:
 		return
 	cloak_color = look["cloak"]
 	under_color = look["under"]
+	robe_changed.emit(cloak_color, under_color)
 	if _hood_mat != null:
 		_dye_hood()
 	if hood != null:

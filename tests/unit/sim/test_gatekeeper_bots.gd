@@ -222,6 +222,7 @@ func test_ignoring_the_big_beats_costs_clearly_more() -> void:
 				var who := "%s %s seed %d" % [weapon, "plays" if plays else "ignores", sv]
 				assert_false(r.has("killed_in_one_tick"), "%s: no tick kills" % who)
 				assert_true(r["dead"], "%s: the boss dies" % who)
+				assert_eq(int(r["seen"].get("shock_lanes_brace", 0)), 1, "%s: one brace" % who)
 				for what in EXPECTED:
 					if int(r["seen"].get(what, 0)) == 0:
 						unseen.append("%s: %s" % [who, what])

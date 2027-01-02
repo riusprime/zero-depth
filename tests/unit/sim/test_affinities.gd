@@ -92,8 +92,8 @@ func _dash_past(w: World) -> void:
 
 func test_storm_dash_shocks_enemies_near_its_path_once() -> void:
 	var enemies := [[Vector2(2.0, 0.8), HP], [Vector2(2.0, 3.0), HP]]
-	var plain := W.world(&"gun", [&"gun_ring"], enemies)
-	var storm := _with(&"storm", W.world(&"gun", [&"gun_ring"], enemies))
+	var plain := W.world(&"gun", [&"gun_ring", &"storm_core"], enemies)
+	var storm := _with(&"storm", W.world(&"gun", [&"gun_ring", &"storm_core"], enemies))
 	_dash_past(plain)
 	_dash_past(storm)
 	assert_eq(plain.actors.shock_stacks[1], 0, "no crackle without Storm")
@@ -102,11 +102,49 @@ func test_storm_dash_shocks_enemies_near_its_path_once() -> void:
 	assert_eq(storm.actors.shock_stacks[2], 0, "the one 3 m off the path is untouched")
 
 
-func test_storm_needs_shock_on_the_wand() -> void:
-	var storm := _with(&"storm", W.world(&"gun", [], [[Vector2(2.0, 0.5), HP]]))
+func test_storm_two_dashes_discharge_without_a_card() -> void:
+	var storm := _with(&"storm", W.world(&"gun", [], [[Vector2(2.0, 0.8), HP]]))
+	storm.refresh_build(false)
 	_dash_past(storm)
-	assert_eq(storm.affinity.shocks, 0, "no shock card: nothing holds the crackle")
+	assert_eq(storm.affinity.shocks, 1)
+	assert_eq(storm.actors.shock_stacks[1], 1)
+	W.run(storm, storm.dash_cooldown_left + 1)
+	storm.step(W.frame(W.D, 0, 2048, Vector2i(-127, 0)))
+	W.run(storm, 30)
+	assert_eq(storm.affinity.shocks, 2)
 	assert_eq(storm.actors.shock_stacks[1], 0)
+	assert_lt(storm.actors.hp[1], HP)
+
+
+func test_ember_ignites_near_the_dash_without_an_element_card() -> void:
+	var foes := [[Vector2(2, 0.8), HP], [Vector2(2, 3), HP]]
+	var w := _with(&"ember", W.world(&"gun", [], foes))
+	w.refresh_build(false)
+	_dash_past(w)
+	assert_eq(w.actors.burn_stacks[1], 1)
+	assert_eq(w.actors.burn_stacks[2], 0)
+	W.run(w, 45)
+	assert_lt(w.actors.hp[1], HP)
+
+
+func test_venom_opener_survives_a_build_refresh_and_can_spread_on_a_killing_hit() -> void:
+	var w := _with(&"venom", W.world(&"gun", [], [[Vector2(3, 0), 1], [Vector2(3, 2), HP]]))
+	w.refresh_build(false)
+	W.run(w, 2)
+	var pid := w.actors.ids[0]
+	Damage.hit(w, 1, 200, pid, pid, w.take_root(), 0, w.player_pos(), w.actors.pos(1))
+	assert_eq(w.affinity.jumps, 1)
+	assert_eq(w.actors.poison_stacks[2], 1)
+
+
+func test_astral_dash_gathers_shards_at_a_cost_to_walking_reach() -> void:
+	var w := _with(&"astral", W.world(&"gun"))
+	ShardDrops.drop(w, Vector2(0, 1.1), 2)
+	ShardDrops.drop(w, Vector2(0, 4), 6)
+	W.run(w, 2)
+	assert_eq(w.shard_drops.size(), 2)
+	_dash_past(w)
+	assert_eq(w.shard_drops.size(), 0)
 
 
 func _poison_and_kill(w: World) -> void:
@@ -149,7 +187,7 @@ func test_astral_has_no_combat_effect() -> void:
 	assert_eq(WorldReader.new(plain).affinity_sense_m(), 0.0)
 
 
-func test_guardian_ward_blocks_one_hit_a_floor() -> void:
+func test_guardian_ward_refills_on_a_sealed_clear_or_a_new_floor() -> void:
 	var w := _with(&"guardian", W.world(&"gun", [], [[Vector2(3, 0), HP]]))
 	var a := w.actors
 	var foe := a.ids[1]
@@ -163,6 +201,9 @@ func test_guardian_ward_blocks_one_hit_a_floor() -> void:
 	assert_eq(W.events(w, SimEvent.Kind.STATUS_APPLY, Affinities.EFFECT_WARD).size(), 1, "its cue")
 	got = Damage.hit(w, 0, 10, foe, foe, w.take_root(), 0, a.pos(1), a.pos(0))
 	assert_gt(got, 0, "the next hit lands")
+	Affinities.clear_arena(w)
+	Affinities.clear_arena(w)
+	assert_eq(w.affinity.ward, 1, "clears recharge but never stack wards")
 	var fresh := _with(&"guardian", W.world(&"gun"))
 	assert_eq(fresh.affinity.ward, 1, "a new floor's world: the ward is full again")
 

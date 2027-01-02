@@ -20,15 +20,20 @@ extends RefCounted
 ## Pure: integer maths and sqrt only, no randomness, one clock.
 
 const WINDOW := 60
+# Overdrive uses only the basic shot. Allow its Twin and Echo lanes room to
+# fly even at one root shot per tick, leaving headroom in the live-shot pool.
+# A second, short window keeps repeats from spending a whole second at once.
+const OVERDRIVE_LIMIT := 210
+const OVERDRIVE_SLICE := 10
 
 
-## The shots one launch of `s` throws: its count × Twin's lanes for a bolt, its count for a ring; 1 for any other form.
+## Bolts and travelling rings also count Twin's lanes.
 static func shots(s: AttackSpec) -> int:
 	match s.form:
 		AttackSpec.Form.BOLT:
 			return maxi(1, s.count) * (maxi(0, s.twin) + 1)
 		AttackSpec.Form.RING:
-			return maxi(1, s.count)
+			return maxi(1, s.count) * (maxi(0, s.twin) + 1 if s.ring_layout > 0 else 1)
 	return 1
 
 
@@ -62,7 +67,7 @@ static func merge(s: AttackSpec, cap: int, radius_max_permille: int) -> void:
 	var n := shots(s)
 	if n <= cap or (s.form != AttackSpec.Form.BOLT and s.form != AttackSpec.Form.RING):
 		return
-	var lanes := maxi(0, s.twin) + 1 if s.form == AttackSpec.Form.BOLT else 1
+	var lanes := maxi(0, s.twin) + 1 if s.form == AttackSpec.Form.BOLT or s.ring_layout > 0 else 1
 	if lanes > cap:
 		s.twin = cap - 1
 		s.count = 1
@@ -93,7 +98,15 @@ static func room(w: World, want: int, root: bool) -> int:
 	for v in w.shot_window:
 		used += v
 	var extras := want - 1 if root else want
-	var k := mini(extras, maxi(0, t.shots_per_second_max - reserve(w) - used))
+	var own := reserve(w)
+	var room_left := t.shots_per_second_max - own - used
+	if w.challenge_id == &"overdrive":
+		var budget := maxi(t.shots_per_second_max, OVERDRIVE_LIMIT) - own
+		var short_room := (budget * OVERDRIVE_SLICE + WINDOW - 1) / WINDOW
+		for i in OVERDRIVE_SLICE:
+			short_room -= w.shot_window[(w.tick + WINDOW - i) % WINDOW]
+		room_left = mini(budget - used, short_room)
+	var k := mini(extras, maxi(0, room_left))
 	return k + 1 if root else k
 
 
@@ -103,6 +116,9 @@ static func room(w: World, want: int, root: bool) -> int:
 ## same count as before for a whole-tick period).
 static func reserve(w: World) -> int:
 	var spec := Modifiers.bolt(w)
+	if w.challenge_id == &"overdrive":
+		var period := ItemEffects.shot_period_milli_of(w, spec, maxi(0, spec.ramp_cap_permille))
+		return 1 + (WINDOW * 1000 - 1) / maxi(1000, period)
 	var base := maxi(1, spec.period_ticks)
 	# ItemEffects.shot_period_ticks' rule
 	var r := AttackRate.shot_rate(

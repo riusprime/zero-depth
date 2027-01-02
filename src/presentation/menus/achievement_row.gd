@@ -80,7 +80,7 @@ func show_entry(a: Dictionary, book: AchievementBook) -> void:
 	name = "Ach_%s" % a["id"]
 	unlocked = book.is_unlocked(a["id"])
 	hidden_locked = bool(a["hidden"]) and not unlocked
-	picture.show_glyph(a["glyph"], unlocked, hidden_locked)
+	picture.show_glyph(a["glyph"], unlocked, hidden_locked, a)
 	name_label.text = "???" if hidden_locked else AchievementsPage.title_of(self, a)
 	desc_label.text = tr("UI_ACH_HIDDEN") if hidden_locked else AchievementsPage.desc_of(self, a)
 	if unlocked:

@@ -12,7 +12,7 @@ extends Node3D
 ## the rest skipped). Presentation only (EI-07): the sim decides where, how big and which way; the swirl's clock is the
 ## shader's.
 
-const VOIDS_MAX := 16
+const VOIDS_MAX := 128
 ## Ring's lightning rings drawn at once, and the ring shader's phase that puts its band at ARC_FRONT of the
 ## quad's half-width (0.25 + 0.72 u), so a ring of radius r is drawn at r / ARC_FRONT.
 const ARCS_MAX := 6
@@ -151,6 +151,7 @@ var _at: Array[Vector2] = []
 var _dir: Array[Vector2] = []
 var _ids: PackedInt32Array = PackedInt32Array()
 var _gone: Array = []
+var _collapse_ids := PackedInt32Array()
 var _last_at := {}
 ## Each shot's place and tick at the last sync and whether it moved then; its last drawn size.
 var _prev: Dictionary[int, Trail] = {}
@@ -186,7 +187,12 @@ func _init() -> void:
 	_lens_mat.render_priority = 1
 	_ring_mat = _dust_mat(0.45, false)
 	_ring_mat.set_shader_parameter(&"arm_color", AttackFormLooks.ground_safe(VIOLET))  # V49
-	for k in VOIDS_MAX:
+	_grow(16, ball, black, quad, flat)
+	_init_impacts(ball, black, quad, flat)
+
+
+func _grow(count: int, ball: Mesh, black: Material, quad: Mesh, flat: Mesh) -> void:
+	for k in range(_cores.size(), count):
 		_cores.append(_node(ball, black))
 		_lenses.append(_node(quad, _lens_mat))
 		var dm := _dust_mat(1.0, true)
@@ -197,6 +203,9 @@ func _init() -> void:
 			var m := _dust_mat(1.0, true)
 			_trail.append(_node(quad, m))
 			_trail_mat.append(m)
+
+
+func _init_impacts(ball: Mesh, black: Material, quad: Mesh, flat: Mesh) -> void:
 	var arc_mat := ShaderMaterial.new()  # Ring's lightning ring (the Bomb's ring look)
 	arc_mat.shader = _shader(BombView.RING_SHADER)
 	arc_mat.set_shader_parameter(&"has_tex", 0.0)
@@ -261,12 +270,21 @@ func sync(reader: WorldReader) -> void:
 		quiet = true
 	else:
 		quiet = false
+	var previous := voids
+	if shots.size() > _cores.size():
+		_grow(
+			mini(VOIDS_MAX, shots.size()),
+			_cores[0].mesh,
+			_cores[0].material_override,
+			_lenses[0].mesh,
+			_rings[0].mesh
+		)
 	voids = 0
 	puffs = 0
 	growth = 1.0
 	_at.clear()
 	_dir.clear()
-	_ids.clear()
+	_ids.resize(mini(VOIDS_MAX, shots.size()))
 	_seen.clear()
 	sizes.clear()
 	moving.clear()
@@ -283,7 +301,8 @@ func sync(reader: WorldReader) -> void:
 		_last_at[id] = p
 		_at.append(p)
 		_dir.append(dir)
-		_ids.append(id)
+		var fresh := voids >= previous or _ids[voids] != id
+		_ids[voids] = id
 		# The lens grows from a point to full size over its first GROW_TICKS.
 		var g := clampf((_tick - float(_born[id]) + 1.0) / GROW_TICKS, 0.0, 1.0)
 		g = 1.0 - (1.0 - g) * (1.0 - g)
@@ -295,13 +314,30 @@ func sync(reader: WorldReader) -> void:
 		moving.append(moved)
 		_drawn[id] = size * g
 		_place_shot(voids, p, dir, float(v["aura"]) * fade, id, g * size, moved)
+		_seed_shot(voids, reader as LatchedReader, fresh)
 		voids += 1
-	for k in range(voids, VOIDS_MAX):
+	for k in range(voids, previous):
 		_hide_shot(k)
 	hold.end()
 	_collapse_gone(reader as LatchedReader)
 	_place_collapses()
 	_place_arcs(rings)  # Ring
+
+
+## A vanishing shot compacts the live array. Never interpolate a lens or its wake
+## from the old occupant of a reused slot, even if it was hidden for only one tick.
+func _seed_shot(k: int, reader: LatchedReader, fresh: bool) -> void:
+	if not fresh and (reader == null or not reader.has_previous_tick()):
+		return
+	var id := _ids[k]
+	var pos := _at[k]
+	LatchedReader.seed_shot(_cores[k], reader, id, pos, fresh)
+	LatchedReader.seed_shot(_lenses[k], reader, id, pos, fresh)
+	LatchedReader.seed_shot(_rings[k], reader, id, pos, fresh)
+	LatchedReader.seed_shot(_dust[k], reader, id, pos, fresh)
+	if fresh:
+		for t in TRAIL:
+			_trail[k * TRAIL + t].reset_physics_interpolation()
 
 
 ## The Ring card's lightning rings growing from where a void ended.
@@ -393,6 +429,7 @@ func _place_shot(
 	)
 	for t in TRAIL:
 		var puff := _trail[k * TRAIL + t]
+		var waking := not puff.visible
 		puff.visible = dust_on and moved
 		if not puff.visible:
 			continue
@@ -401,6 +438,8 @@ func _place_shot(
 		puff.transform = Transform3D(
 			Basis.from_scale(Vector3.ONE * s), SimPlane.to_3d(back, HEIGHT - 0.05 * t)
 		)
+		if waking:
+			puff.reset_physics_interpolation()
 		var m := _trail_mat[k * TRAIL + t]
 		m.set_shader_parameter(&"strength", 0.44 / (t + 1))
 		m.set_shader_parameter(&"orbit", orbit - 0.055 * (t + 1))
@@ -447,9 +486,9 @@ func _collapse_gone(reader: LatchedReader) -> void:
 			continue
 		var last: Vector2 = _last_at.get(id, Vector2.ZERO)
 		var size := float(_drawn.get(id, 1.0))
-		# [place, tick, the pack's flash plays, the size it was drawn at, orbit]
+		# [place, tick, the pack's flash plays, the size it was drawn at, orbit, shot id]
 		if reader == null or not reader.swallowed.has(id):
-			_gone.append([last, _tick, _pack_collapse(last), size, _orbit(id)])
+			_gone.append([last, _tick, _pack_collapse(last), size, _orbit(id), id])
 		_born.erase(id)
 		_last_at.erase(id)
 		_prev.erase(id)
@@ -483,6 +522,8 @@ func _pack_collapse(pos: Vector2) -> bool:
 
 
 func _place_collapses() -> void:
+	var previous := _collapse_ids.size()
+	_collapse_ids.resize(_gone.size())
 	for k in COLLAPSE_MAX:
 		var on := k < _gone.size()
 		_gone_cores[k].visible = on
@@ -498,6 +539,11 @@ func _place_collapses() -> void:
 		_gone_lenses[k].transform = Transform3D(
 			Basis.from_scale(Vector3.ONE * LENS_SIZE * maxf(s, 0.02)), at
 		)
+		var id := int(_gone[k][5])
+		if k >= previous or _collapse_ids[k] != id:
+			_gone_cores[k].reset_physics_interpolation()
+			_gone_lenses[k].reset_physics_interpolation()
+			_collapse_ids[k] = id
 
 
 ## The element tints the bent-light rim and the dust trail; the body, the dark core and the dust disc stay violet.
@@ -542,4 +588,6 @@ func draw_fx(layer: VfxCore) -> void:
 		var u := clampf((now - float(_gone[k][1])) / COLLAPSE_TICKS, 0.0, 1.0)
 		var at := SimPlane.to_3d(_gone[k][0], HEIGHT)
 		var size := 1.1 * float(_gone[k][3])
-		HeroFx.flash(layer, at, RIM, VIOLET.lerp(rim_color, 0.4), u, size, 811 + k * 13, 5)
+		HeroFx.flash(
+			layer, at, RIM, VIOLET.lerp(rim_color, 0.4), u, size, 811 + int(_gone[k][5]) * 13, 5
+		)

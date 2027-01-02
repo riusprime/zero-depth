@@ -15,6 +15,7 @@ static var _cache := {}
 static var _matter: ShaderMaterial
 static var _shade: StandardMaterial3D
 static var _feather: ArrayMesh
+static var _wake_mesh: ArrayMesh
 
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
@@ -55,6 +56,43 @@ static func feather() -> ArrayMesh:
 	_feather = ArrayMesh.new()
 	_feather.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return _feather
+
+
+## A wake travels backwards in local X from the moving edge. The two outer
+## folds curl up while the middle peels down. All three fade into open air.
+static func wake() -> ArrayMesh:
+	if _wake_mesh != null:
+		return _wake_mesh
+	var verts := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for fold in range(-1, 2):
+		var side := float(fold)
+		var span := 1.0 if fold == 0 else 0.81
+		for i in 13:
+			var t := float(i) / 12.0
+			var dx := -span * t - 0.13 * absf(side)
+			var curl := sin(PI * t)
+			var z := side * (0.32 + curl * 0.16 - t * 0.12)
+			var y := (0.30 if fold != 0 else -0.18) * curl
+			var width := (0.35 if fold == 0 else 0.14) * (1.0 - t * t)
+			var alpha := (1.0 - t) * (1.0 - t) * smoothstep(0.0, 0.1, t)
+			var k := verts.size()
+			for j in range(-1, 2):
+				var lip := float(j) * width
+				verts.append(Vector3(dx - absf(lip) * 0.32, y + lip * side, z + lip))
+				colors.append(Color(1.0, 1.0, 1.0, alpha if j == 0 else 0.0))
+			if i > 0:
+				for e in range(k, k + 2):
+					indices.append_array([e - 3, e, e + 1, e - 3, e + 1, e - 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	_wake_mesh = ArrayMesh.new()
+	_wake_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return _wake_mesh
 
 
 static func shadow() -> StandardMaterial3D:

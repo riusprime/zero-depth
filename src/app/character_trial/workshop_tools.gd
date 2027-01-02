@@ -45,12 +45,16 @@ static func step(w, m) -> void:
 			return
 	else:
 		var p: Vector2 = w.player_pos()
+		# Commit the throw to the last movement facing, even when strafing.
+		# Keep the requested roll distance and solve cover along the actual throw.
+		var facing := PlayerBuild.melee_angle(w)
 		m.tool = {
 			"kind": &"bomb",
 			"start": w.tick,
 			"duration": FUSE,
 			"pos": p,
-			"end": w.destination(10.0),
+			"facing": facing,
+			"end": w.destination(10.0, facing),
 			"turn": 0.0,
 			"loads": 0,
 			"form": -1,

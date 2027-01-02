@@ -59,8 +59,7 @@ func _sx(id: StringName, i: int = 0) -> float:
 	return _view.pool(id).instance_transform(i).basis.x.length()
 
 
-## v0.9.0 XP (owner Q11, "Burning ground on kill"): Fire's burning patch is a low flat zone in the ember look, at the
-## sim's radius (no blast).
+## Fire's on-kill patch follows the simulated radius. It uses one shared mesh with real height.
 func test_fires_burning_patch_is_an_ember_zone() -> void:
 	var w := _world(&"gun", [], [&"ember_core"], [[Vector2(2.5, 0), 4]])
 	var r := WorldReader.new(w)
@@ -72,9 +71,13 @@ func test_fires_burning_patch_is_an_ember_zone() -> void:
 	assert_eq(w.ab.fire_pos.size(), 1, "the kill left one patch")
 	assert_ne(r.fire_spec_keys()[0], "", "the patch names its spec")
 	_view.draw_at(float(r.tick()))
-	assert_eq(_view.pool(&"zone_fill").used, 1)
-	assert_almost_eq(_sx(&"zone_fill"), w.ab.fire_r[0], 0.0001, "drawn at the sim's radius")
-	var c := _view.pool(&"zone_rim").instance_color(0)
+	var coals := _view.pool(&"ember_bed")
+	assert_eq(coals.used, 1)
+	assert_gt(coals.multimesh.mesh.get_aabb().size.y, 0.2)
+	assert_almost_eq(_sx(&"ember_bed"), w.ab.fire_r[0], 0.0001, "drawn at the sim's radius")
+	assert_eq(_view.pool(&"zone_rim").used, 0)
+	var c := coals.instance_color(0)
+	assert_lt(c.a, 0.72, "the ground shows through the coals")
 	assert_gt(c.r, c.b, "in the ember look (warm)")
 	assert_false(AttackFormLooks.is_hostile_hue(c), "never a telegraph hue")
 

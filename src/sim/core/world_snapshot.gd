@@ -20,6 +20,7 @@ const OBBS := &"Obb[]"
 ## World fields not copied field by field, and why. A value of "rebuilt" means apply() derives it again.
 const WORLD_KEPT := {
 	&"challenge_id": "loadout (RunState.prepare)",
+	&"trinity_robe": "loadout (FloorPlan)",
 	&"player": "loadout",
 	&"enemy_tables": "loadout",
 	&"encounter": "loadout",
@@ -272,13 +273,18 @@ static func apply(base: World, snap: Dictionary) -> String:
 	var data: Dictionary = snap["world"]
 	var upgraded_gate := _retired_gate(base, data)
 	if upgraded_gate >= 0:
-		# Copy only the affected columns. Continue can be retried from the
-		# same snapshot if another field fails validation.
-		data = data.duplicate()
-		var old_walls: Dictionary = data[&"walls"].duplicate(true)
-		for key: String in ["center", "half", "angle", "axis_u", "axis_v"]:
-			old_walls[key].remove_at(upgraded_gate)
-		data[&"walls"] = old_walls
+		data = _without_saved_wall(data, upgraded_gate)
+	var retired_forge := _retired_forge_wall(base, data)
+	if retired_forge >= 0:
+		data = _without_saved_wall(data, retired_forge)
+		var entry: int = data[&"forge"][&"entry"]
+		# Preserve the saved indices used by switches, doors and room devices.
+		var registry: Dictionary = data[&"interactables"].duplicate()
+		var enabled: PackedByteArray = (registry[&"enabled"] as PackedByteArray).duplicate()
+		enabled[entry] = 0
+		registry[&"enabled"] = enabled
+		data[&"interactables"] = registry
+		data.erase(&"forge")  # Keep the fresh floor's empty ForgeState.
 	var walls_before := base.walls.size()
 	# The base's walls come from generating the floor; the snapshot's start with the same ones (in play only the boss
 	# door is added, and v0.5.0 PB removes it again once the boss is dead). A difference means another floor or other
@@ -312,6 +318,7 @@ static func apply(base: World, snap: Dictionary) -> String:
 	if not data[&"boss_fight"].has(&"regional") or not data[&"boss_fight"].has(&"abyss"):
 		_rebind_final_bodies(base)
 	base.step_cache.clear()
+	AttackSlots.restore_ring(base)
 	Modifiers.invalidate(base)  # The restored build's specs compile on their next read
 	Curses.invalidate(base)  # The curse sums are summed again from what was restored
 	# A sealed arena's barriers came back with the walls: they never enter the flow field (World.add_barrier),
@@ -334,19 +341,63 @@ static func apply(base: World, snap: Dictionary) -> String:
 		)
 	if BossSignatures.has_extra(base):  # v0.8.0 BS1/BS2: the flow field goes round them again
 		BossSignatures.set_nav_extra(base, false)
-	base.nav.dist = (nav["dist"] as PackedInt32Array).duplicate()
-	base.nav.dist_rev += 1  # The native flood's cache takes the restored distances (NativeNav.sync)
-	base.nav.set(&"_flooded", nav["flooded"])
-	base.nav.last_work = int(nav["work"])
+	if retired_forge < 0:
+		base.nav.dist = (nav["dist"] as PackedInt32Array).duplicate()
+		base.nav.dist_rev += 1  # The native flood's cache takes the restored distances (NativeNav.sync)
+		base.nav.set(&"_flooded", nav["flooded"])
+		base.nav.last_work = int(nav["work"])
 	for f: StringName in [&"_wall_next", &"_nav_next"]:
 		if not bool(data.get(f, false)):
 			base.set(f, null)
 		elif base.get(f) == null:
 			return "World.%s: pending in the snapshot, missing in the base" % f
-	if upgraded_gate >= 0:
+	if upgraded_gate >= 0 or retired_forge >= 0:
 		base.flood_nav()
 	Rewards.after_restore(base)
 	return ""
+
+
+## Copy the touched columns so validation failures never modify the caller's snapshot.
+static func _without_saved_wall(data: Dictionary, at: int) -> Dictionary:
+	var upgraded := data.duplicate()
+	var walls: Dictionary = data[&"walls"].duplicate(true)
+	for key: String in ["center", "half", "angle", "axis_u", "axis_v"]:
+		walls[key].remove_at(at)
+	upgraded[&"walls"] = walls
+	return upgraded
+
+
+## Older hero floors placed a plinth even though their weapons could never forge.
+## Match the saved registry position and exact plinth shape before retiring its wall.
+static func _retired_forge_wall(base: World, data: Dictionary) -> int:
+	var entry := int(data.get(&"forge", {}).get(&"entry", -1))
+	if entry < 0 or FusionShrine.supports(base):
+		return -1
+	var registry: Dictionary = data.get(&"interactables", {})
+	var kinds: PackedInt32Array = registry.get(&"kind", PackedInt32Array())
+	var positions: PackedVector2Array = registry.get(&"pos", PackedVector2Array())
+	var enabled: PackedByteArray = registry.get(&"enabled", PackedByteArray())
+	if (
+		entry >= kinds.size()
+		or entry >= positions.size()
+		or entry >= enabled.size()
+		or kinds[entry] != Interactables.Kind.FUSION
+	):
+		return -1
+	var plinth := Gamble.collider(positions[entry])
+	var walls: Dictionary = data.get(&"walls", {})
+	var centers: PackedVector2Array = walls.get("center", PackedVector2Array())
+	for key: String in ["half", "angle", "axis_u", "axis_v"]:
+		if not walls.has(key) or walls[key].size() != centers.size():
+			return -1
+	for at in range(base.walls.size(), centers.size()):
+		if (
+			centers[at] == plinth.center
+			and walls.half[at] == plinth.half
+			and walls.angle[at] == plinth.angle
+		):
+			return at
+	return -1
 
 
 ## Older floors registered an extra static wall exactly over the final
@@ -510,6 +561,10 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 				obj.set(f, true)
 			&"powers":
 				obj.set(f, null)
+			&"challenge_choice":
+				obj.set(f, -1)
+			&"challenge_combat", &"challenge_history", &"challenge_offer":
+				obj.set(f, PackedInt32Array())
 			&"fusions", &"power_counts", &"power_bank":
 				obj.set(f, PackedInt32Array())
 			&"forge":
@@ -531,6 +586,10 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		return true
 	if obj is ItemMods and f == &"vampiric_index":
 		return true
+	if obj is AbilityState and f == &"ring_curve":
+		# Before the Spiral pact, travelling rings always followed their original velocity.
+		obj.ring_curve = PackedInt32Array()
+		return true
 	if obj is ModifierState and f == &"lz_echo_lane":
 		# Pre-v0.15 Echo stored a single pre-scaled replay, with no lane identities.
 		var due: Variant = data.get(&"lz_echo_due")
@@ -545,6 +604,11 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		obj.abyss = null
 	elif obj is BossFightStore and f == &"regional":
 		obj.regional.clear()
+	elif obj is BossFightStore and f in BossFightStore.JUDGE_PATTERN_FIELDS:
+		# A legacy bell carried a teleport destination, never a valid attack path.
+		# Discard that pending cast. The beat scheduler resumes after its normal rest.
+		obj.time_bell_from = -1
+		obj.time_bell_at = -1
 	elif obj is Interactables and f == &"devices":
 		obj.devices.clear()
 	elif obj is IntensityState and f in IntensityState.OPTIONAL_FIELDS:

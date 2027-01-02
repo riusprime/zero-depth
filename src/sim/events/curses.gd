@@ -60,6 +60,8 @@ enum Effect {
 	MOVE_SPEED,
 	ELITE_HUNT,
 	ELITE_RARE_DROP,
+	CURVED_SHOTS,
+	SPIRAL_DAMAGE,
 }
 ## Which curses roll() may draw: any, plain ones (no upside; event choices), trade-offs (cursed chests).
 enum Pool { ANY, PLAIN, TRADE_OFF }
@@ -106,10 +108,16 @@ static func total(w: World, effect: int) -> int:
 ## Drops the cached sums (they are summed again on the next read).
 static func invalidate(w: World) -> void:
 	w.curse_totals = PackedInt32Array()
+	# Spiral changes the primary's path. Refresh it on taking, cleansing and restoring.
+	Modifiers.invalidate(w)
 
 
 static func _sum(w: World, effect: int) -> int:
 	var n := 0
+	if w.challenge_id == &"black_ribbon":
+		for c in w.challenge_history:
+			if c >= 0 and c < w.ev.curses.size() and w.ev.curses[c].up_effect == effect:
+				n += w.ev.curses[c].up_amount
 	for c in w.curses_owned:
 		if c >= w.ev.curses.size():
 			continue
@@ -300,6 +308,9 @@ static func swing_damage(w: World, dmg: int) -> int:
 
 ## Heavy Hands: a Gun shot's damage per bolt (PlayerKit._fire_bolt): every 4th shot deals + amount.
 static func shot_damage(w: World, dmg: int) -> int:
+	var bonus := total(w, Effect.SPIRAL_DAMAGE)
+	if bonus > 0:
+		dmg = (dmg * (1000 + bonus) + 500) / 1000
 	var a := total(w, Effect.FOURTH_HIT)
 	if a == 0:
 		return dmg
@@ -308,6 +319,35 @@ static func shot_damage(w: World, dmg: int) -> int:
 		return dmg
 	w.cs.heavy_tick = w.tick
 	return (dmg * (1000 + a) + 500) / 1000
+
+
+## The pact lives on the primary, outside wand slots. Wave and Laser have their own
+## curved paths. A normal travelling shot uses the corkscrew after other steering.
+static func bend_shots(w: World, shot: AttackSpec) -> void:
+	var degrees_x10 := total(w, Effect.CURVED_SHOTS)
+	if degrees_x10 <= 0 or shot == null:
+		return
+	if shot.beam_hold > 0 or shot.wave_mm > 0:
+		if not shot.modifier_ids.has("gun_spiral"):
+			shot.modifier_ids.append("gun_spiral")
+	elif (
+		shot.form in [AttackSpec.Form.BOLT, AttackSpec.Form.RING]
+		and shot.rune_mm == 0
+		and shot.wisps == 0
+	):
+		shot.spiral = (degrees_x10 * SimTick.ANGLE_UNITS + 1800) / 3600
+
+
+## If a later form has no travelling projectile, sway its launch direction instead.
+static func shot_angle(w: World, shot: AttackSpec) -> int:
+	if (
+		shot.spiral <= 0
+		and shot.beam_hold <= 0
+		and shot.wave_mm <= 0
+		and has(w, Effect.CURVED_SHOTS)
+	):
+		return (w.aim_angle + LaserMods.spiral_offset(w)) & 4095
+	return w.aim_angle
 
 
 ## Glass Heart: the max HP multiplier, per mille.

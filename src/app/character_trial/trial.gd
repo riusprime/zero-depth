@@ -2,9 +2,11 @@ extends Node
 ## Isolated, unsaved room for comparing two characters on the same seed.
 ## Run this scene directly (F6). No menu, unlock or campaign build is replaced.
 
+const Loadouts := preload("model_loadouts.gd")
 const Bench := preload("bench.gd")
 const Parts := preload("workshop.gd")
 const Trial := preload("world.gd")
+const Roster := preload("roster.gd")
 const Fixtures := preload("machines.gd")
 const Overlay := preload("overlay.gd")
 const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
@@ -20,6 +22,8 @@ var forms := [0, 0]
 var workshop_row: Array[int] = []
 var best := {}
 var featured := "--combo-playtest" in OS.get_cmdline_user_args()
+var _slot := 0
+var _models := "--model-trial" in OS.get_cmdline_user_args()
 var _paused_before := false
 var _edited := false
 var _show_bench := true
@@ -34,7 +38,9 @@ var _play_after := false
 func _ready() -> void:
 	if not NativeCheck.passes(self):
 		return
-	if featured:
+	if _models:
+		_slot = Loadouts.start(OS.get_cmdline_user_args())
+	elif featured:
 		forms = [Trial.Hunt.Form.MOONWHEEL, Parts.Form.SAW]
 		spirit_row = [Trial.Hunt.Rune.BROOD, Trial.Hunt.Rune.SCENT, Trial.Hunt.Rune.THREAD]
 		workshop_row = [Parts.Part.JUNCTION, Parts.Part.SPLITTER, Parts.Part.DYNAMO]
@@ -52,7 +58,19 @@ func _ready() -> void:
 	bench.dismissed.connect(_dismiss)
 	bench.room_requested.connect(_start_draft)
 	bench.change_kit.connect(_change_kit)
-	_load_room(Trial.Kit.CRESCENT, false, false)
+	var kit := _select_model(_slot) if _models else Trial.Kit.CRESCENT
+	_load_room(kit, false, _models)
+
+
+func _select_model(index: int) -> int:
+	_slot = posmod(index, Loadouts.SETS.size())
+	var choice: Array = Loadouts.SETS[_slot]
+	var kit: int = choice[1]
+	forms[kit] = choice[2]
+	var row := spirit_row if kit == Trial.Kit.CRESCENT else workshop_row
+	row.assign(choice[3])
+	ui.model_label = "%d/%d   %s" % [_slot + 1, Loadouts.SETS.size(), choice[0]]
+	return kit
 
 
 func _clear() -> void:
@@ -105,6 +123,7 @@ func _load_room(kit: int, boss: bool, play: bool, draft := false) -> void:
 
 func _finish_room() -> void:
 	var controls := PlayerInput.new(view.rig, driver.reader)
+	Roster.bind_controls(controls, sim)
 	view.add_child(controls)
 	driver.input_source = controls.sample
 	fixtures = Fixtures.new()
@@ -120,6 +139,9 @@ func _finish_room() -> void:
 	driver.frame_ticked.connect(fixtures.sync)
 	_loading = false
 	_pause(not _play_after)
+	if _models:
+		print("Model trial ready ", sim.mode, " / ", forms[sim.mode])
+		return
 	if sim.choosing_part or _show_bench:
 		_open_bench()
 	if _show_bench:
@@ -242,6 +264,16 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_LEFT: KEY_LEFT
 		}
 		key = bindings.get(event.button_index, -1)
+	if _models:
+		if key in [KEY_LEFT, KEY_RIGHT, KEY_TAB] or (key >= KEY_0 and key <= KEY_9):
+			var index := _slot + (-1 if key == KEY_LEFT else 1)
+			if key >= KEY_0 and key <= KEY_9:
+				index = 9 if key == KEY_0 else key - KEY_1
+			_switch(_select_model(index), sim.solo, true)
+			return
+		if key == KEY_B:
+			_switch(sim.mode, not sim.solo, true)
+			return
 	if bench.visible:
 		if key == KEY_B:
 			_show_bench = true

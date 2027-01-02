@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_5f5vw"]
+
+[resource]
+script = ExtResource("1_5f5vw")
+version = "0.15.2"
+body_en = "# Zero Depth v0.15.2 — Spirits and machines
+_2027-01-02_
+
+## Summoner and Engineer
+
+- Nine spirits, four mobile machines and six Workshop devices have new models. Watch the stone golems lift both fists before a slam, the moths flex their wings and the shades trail their cloaks through turns.
+- The Engineer’s drones now respond to attack speed. The Prism fires a purple ray and the mortar recoils as it launches a shell.
+- Fusion stations stay hidden when your character has no spells to fuse.
+
+## Combat and exploration
+
+- Try the new blade and ranged fusion recipes. Check the cost of a cursed upgrade directly on its card before choosing.
+- Ice patches on Frozen Shore have a new surface and carry you farther. Smaller fire pools leave more of the floor visible.
+- Listen for the landing sound on moving platforms and follow the higher chime toward an activated secret door.
+
+## Collection and menus
+
+- Inspect the updated enemy and boss models in the Codex. Lore runes have distinct icons.
+- Look for new challenges, achievements, card illustrations and the new Windows app icon.
+"
+body_es = "# Zero Depth v0.15.2 — Espíritus y máquinas
+_2027-01-02_
+
+## Invocador e Ingeniera
+
+- Nueve espíritus, cuatro máquinas móviles y seis dispositivos del taller estrenan modelos. Los gólems de piedra levantan ambos puños antes de golpear el suelo, las polillas flexionan las alas y las capas de las sombras ondulan al girar.
+- La velocidad de ataque también afecta a los drones de la Ingeniera. El Prisma dispara un rayo morado y el mortero retrocede al lanzar un proyectil.
+- Las estaciones de fusión se ocultan si tu personaje no tiene hechizos que pueda fusionar.
+
+## Combate y exploración
+
+- Prueba las nuevas recetas de fusión para ataques de espada y a distancia. Ahora puedes consultar la penalización de una mejora maldita en la propia carta antes de elegirla.
+- Las placas de hielo de la Costa Helada tienen una nueva textura y te hacen resbalar más. Las zonas de fuego más pequeñas dejan ver mejor el suelo.
+- Escucha el sonido de aterrizaje en las plataformas móviles y sigue el tono agudo hasta la puerta secreta cuando se active.
+
+## Colección y menús
+
+- Examina los modelos actualizados de enemigos y jefes en el códice. Las runas de las historias tienen iconos distintos.
+- Descubre nuevos desafíos, logros e ilustraciones de cartas, además del nuevo icono de la aplicación para Windows.
+"
+id = &"v0_15_2"

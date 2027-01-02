@@ -90,7 +90,7 @@ const MAX_LEGS := 256
 const SPAN_LEGS := 8
 ## Extra lateral reach against actors only. Wall sweeps, the drawn beam,
 ## lane spacing and the endpoints of the lance keep the card's radius.
-const AIM_MARGIN_M := 0.12
+const AIM_MARGIN_M := 0.20
 ## Homing's straight tail runs on to the first wall, at most this long (m) so it always ends.
 const TAIL_MAX_M := 40.0
 const ECHO_TICKS_MAX := 8

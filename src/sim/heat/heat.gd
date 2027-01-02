@@ -284,7 +284,8 @@ static func pierce(w: World, pi: int, k: int, from: Vector2) -> bool:
 	var dir := v / speed
 	var c := w.actors.pos(k) - from
 	var along := c.dot(dir)
-	var reach := w.actors.radius[k] + p.radius[pi] + PIERCE_CLEARANCE_M
+	var clearance := NativeShots.pierce_clearance(w, pi, PIERCE_CLEARANCE_M)
+	var reach := w.actors.radius[k] + p.radius[pi] + clearance
 	var perp2 := maxf(0.0, c.dot(c) - along * along)
 	var out := from + dir * (along + sqrt(maxf(0.0, reach * reach - perp2)))
 	p.pos_x[pi] = out.x

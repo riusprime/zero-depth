@@ -118,6 +118,44 @@ func test_medic_requires_combat_and_only_spends_charge_when_hurt() -> void:
 			assert_gt(w.machine.drones[0].next, w.tick + 300)
 
 
+func _cadence(speed: int, fast_hands := 1000) -> Dictionary:
+	var w := _floor().world as Hero
+	_take(w, [17, 19])
+	Stats.grow(w, Stats.Stat.FAST_HANDS)
+	w.stat_values[Stats.Stat.ATTACK_SPEED] = speed
+	w.stat_values[Stats.Stat.FAST_HANDS] = fast_hands
+	w.add_dummy(w.player_pos() + Vector2.RIGHT * 2.2, 0.3, 1000000)
+	var shots := []
+	var launches := []
+	for tick in 240:
+		var before := w.tick
+		w.step(InputFrame.new())
+		var gun := w.machine.drones[0]
+		var bomber := w.machine.drones[1]
+		if gun.fired == before:
+			shots.append(tick)
+		if bomber.fired == before:
+			launches.append(tick)
+			assert_eq(bomber.due - before, Wing.FLIGHT, "Flight time is independent of haste")
+	return {"gun": shots, "bomb": launches, "position": w.machine.drones[0].pos}
+
+
+func test_attack_speed_scales_drone_bursts_without_double_counting_the_period() -> void:
+	var base := _cadence(1000)
+	var fast := _cadence(1500)
+	var stacked := _cadence(2500, 800)
+	assert_eq(base.gun.slice(0, 4), [0, 4, 8, 53])
+	assert_eq(fast.gun.slice(0, 4), [0, 3, 6, 35])
+	assert_eq(stacked.gun.slice(0, 4), [0, 2, 4, 22])
+	assert_eq(base.bomb.slice(0, 2), [0, 114])
+	assert_eq(fast.bomb.slice(0, 2), [0, 76])
+	assert_eq(stacked.bomb.slice(0, 2), [0, 46])
+	for key in ["gun", "bomb"]:
+		assert_gt(fast[key].size(), base[key].size())
+		assert_gt(stacked[key].size(), fast[key].size())
+	assert_eq(stacked.position, base.position, "Orbit speed is unchanged")
+
+
 func test_save_during_volley_preserves_fuse_and_burst_across_reload() -> void:
 	var plan := _floor()
 	var w := plan.world as Hero

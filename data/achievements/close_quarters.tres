@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"close_quarters"
+name_key = &"ACH_CLOSE_QUARTERS_NAME"
+desc_key = &"ACH_CLOSE_QUARTERS_DESC"
+glyph = &"blade"
+group = &"challenges"
+order = 32
+stat = &"challenge:close_quarters"
+target = 1
