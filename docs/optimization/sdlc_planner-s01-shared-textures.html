@@ -132,90 +132,74 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
     "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
     "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
-    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline.",
+    "C6": "Avoid affecting materials, asset imports and rendering.",
+    "C7": "Keep S01 simple. Avoid extra systems, code and engineering work."
   },
-  "title": "S01 · Share identical texture imports",
-  "objective": "Reduce texture work in common loading and the final arena without changing the art.",
-  "current": "Separate GLBs can pull in identical external images.",
-  "evidence": "The two pilot triplets represent 22.02 MiB of duplicate local files. The memo estimates another 35.89 MiB for the final trio. Neither figure measures runtime savings.",
-  "expected": "One live texture per eligible group with distinct materials and a separate package accounting.",
-  "cause": "Model-path caching retains distinct image dependencies.",
-  "path": "Art preparation → GLB and texture imports → serialized PackedScene → model cache → warmed first draw.",
-  "strategy": "Pilot large common groups, then bosses, then smaller groups. Verify each step before widening.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Check existing traces first. Limit new runs to authorized targeted cases.",
-  "exclusions": "No artist asset replacement, rendering changes or speculative loading.",
-  "dependencies": "Use S00 matched runs. Reconcile simultaneous model sets and pin counts with downstream consumers.",
-  "risks": "Stale canonical bindings can silently alter unrelated models. A smaller live set can leave the pack unchanged.",
-  "recovery": "Restore individual imports, reimport the affected group and rerun package and visual checks.",
-  "notes": "Impact is estimated from overlapping file inventories. Count unique resident resources separately. Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "title": "S01 · Check whether three Market props can share one image",
+  "objective": "Find out whether three Hanging Market props can use one copy of their color image in memory without changing how the game looks or how artists import assets.",
+  "current": "Each prop embeds the same JPEG. The three imported scenes point at three different texture paths.",
+  "evidence": "At the original 8d00d4414, S04 eb9e6eb6c and upstream 44a990d88 the kit copy step and all twelve relevant art and import files match. The local .ctex files match byte for byte. Two extra files total 12,147,740 bytes (11.58 MiB). The two-group inventory of 22.02 MiB includes these files. Physical memory and pack sizes remain unknown.",
+  "expected": "A measured decision for this trio. Keep existing assets whenever the benefit or safety is uncertain.",
+  "cause": "Godot loads the scene before the game reads its material. Replacing the texture there would come too late to avoid the initial load.",
+  "path": "Market model → normal Godot import → scene texture dependency → kit cache → separate solid and faded materials.",
+  "strategy": "First check whether the ordinary art export can supply one intentionally shared image. Then confirm duplicate memory. Only if both are true, compare a disposable copy. Otherwise stop.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · Medium risk. Alex requested completion of this three-prop assessment on 2 January. The following setup applies only to a justified trial. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Check existing traces first. Limit new runs to authorized targeted cases.",
+  "exclusions": "No production edits in this assessment. No new import hook, editor plugin, asset converter, runtime cache, shader changes, export exclusions or speculative loading. Other props, enemies and bosses stay out of scope.",
+  "dependencies": "Check S03, S07 and S09 for changes to placement, which models load together and who holds the textures. S00 controls are required for a measured trial. A source-only decision uses the documented authoring path and existing evidence.",
+  "risks": "Equal files can serve independently editable art. A normal Market visit can hide the stall. A shared handle alone cannot prove lower physical memory.",
+  "recovery": "Keep originals intact. Discard a failed trial copy and record why. Never repair a failed trial by changing the loader or the importer.",
+  "notes": "The source review on 2 January stopped before a trial. Keep separate images. A completed assessment does not qualify a target or credit savings. The alternate trial checks below remain unrun. The rank and medium implementation risk apply to the wider opportunity. The first assessment is bounded. The remaining groups in graphify-out/RESOURCE_INVESTIGATION.md are inventory only. Revisit them separately if the pilot earns it.",
   "metadata": {
-    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "baseline": "eb9e6eb6c · v0.15.1 · feature/macos-native · after S03, S17 and S04 · original runtime 8d00d4414",
     "platform": "Shared · Mac Metal and Windows Boost",
     "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
-    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+    "review": "2 January 2027 · Godot 4.8 · compare the named assets and export support with origin/main 44a990d88 (v0.15.2) separately. No upstream integration."
   },
   "tasks": [
     {
-      "title": "Serialize one external albedo dependency per eligible group",
-      "objective": "Reduce duplicate reads, decodes and resident textures at first use while keeping every model independently loadable.",
-      "current": "After the hall pass, ViewWarmup loads enemies before the kit, including spice_cart. On enabled Metal launches, first_floor_assets overlaps kit loading and joins before common_done(). KitModels loads its PackedScene before ModelLibrary reads the active material. EnemyModels reads mesh surfaces directly. ShaderWarmup stages the final bodies through separate BossModels cache entries.",
-      "expected": "Deliver the verified scene → slot → external path and UID mapping, exceptions, measured resident deltas and separate PCK entry counts and bytes.",
-      "evidence": "The pilot GLBs come from biome_kit.gd. spice_cart and rug_chest have distinct JPG UIDs. The memo reports 41 matching paths in 15 groups and 90.07 MiB of redundant local imports, including 53.65 MiB in common models. Remeasure.",
-      "cause": "A material swap in get_piece happens after decoding. Changing the scenery splitter alone misses the pilot.",
-      "ownership": "Use the first ID per row as the proposed canonical owner. Preserve each texture and scene UID. Let Godot references retain the immutable texture until the last material releases it.",
-      "patterns": "First compare both 2048² rows together, rug_chest / spice_cart / spice_stall and root_masonry / shelf_log / wisp_hollow. Next test 4096² final_boss_colossus / final_boss_prism / final_boss_nemesis. Gate each expansion on measured benefit.",
-      "approach": "Review #4 of 34 · Texture memory. Six textures in two groups have 22.02 MiB of duplicate local files. Verify separate live allocations before sharing anything. Count package, RAM and graphics savings separately. Then check the remaining kit groups — canopy_arch / split_oak, moon_bloom / seed_lantern, oath_sentinel / silk_trader / sun_bell, bell_weight / broken_cogs / fallen_bell / sundial, carpet_rack / fruit_dome / rope_bollard, bronze_winch / clapper_cradle / lancet_pier, fallen_arch / ivy_pier / root_buttress / saffron_stump, flower_pier / mosaic_font / spice_baskets. Enemy pairs — carpet_rider / glassblower, rootbinder / thornback, bell_keeper / chain_wraith. Test split_bell / tower_gear bronze only as tooling. Keep rock separate.",
-      "changes": "After ordinary import, compare full source JPG and target .ctex bytes, channel role, color space, format, alpha, mips and import parameters. For proven pairs add an @tool EditorScenePostImport hook in scripts/assets/share_model_albedo.gd with its Godot .uid. Set import_script/path on alias .glb.import files. In _post_import validate the exact source pair again. Inspect root and descendant mesh surfaces and overrides. Rebind only matching local material albedo slots to the existing external texture before scene serialization. Confirm UID and fallback path both resolve to it.",
-      "constraints": "Set GODOT per docs/macos/README.md or the matching Windows console. Prepare debug imports with bash scripts/native/ensure.sh debug. Never edit generated .scn or .ctex files.",
-      "edges": "A change to any source image or its import settings can leave stale aliases. Watch every member, including aliases. After extraction or settings changes let texture imports settle, then explicitly reimport the group in the editor. Verify dependencies before F5 and export. If ordinary incremental imports leave stale aliases, wire guarded group reimport into the existing editor plugin after a source change, suppress recursive events and verify one bounded retry. Otherwise avoid plugin edits. Keep original bindings whenever equivalence or import order is uncertain.",
-      "fallback": "Stop unchanged if sharing already occurs or no target cost falls. Retire unused proposed files from watch when revising. For stale imports, regressions or incomplete qualification restore affected hook settings and any exclusions together, reimport and rebuild both packs. Retain the prior players.",
-      "shared": "Required input from S00. Use S00 timings and memory spread. S07 and S08 may change simultaneous membership. Recount live groups. S09 must preserve external textures in baked geometry and fallback. S10 must charge the final map once across pins. S11 ghost-only meshes must stay map-free. Recheck W02 archive coverage if material variants change. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. On a justified stop, reconcile conditional file watches and unused commands. Keep untested results pending. For S01, record mapCopies, textureMiB, packMiB and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
-      "downstream": "Keep both all_resources presets. Count actual remaps and .ctex entries. Only consider exact duplicate source exclusions in both exclude_filter lists after proving no remaining serialized, UID, dynamic or fallback readers and safe reinclusion on divergence. Otherwise retain entries and report residual bytes.",
-      "regression": "Preserve independent UVs, meshes, materials, glow, gloss, skins, clips, prewarming and simultaneous phase readiness.",
-      "observations": "Measure first reads, uploads and peak allocations from the start of boot_models through common_done(), then through first draw. Separate kit work from overlapping Mac preparation. Exclude tooling-only maps from gameplay projections.",
-      "prohibited": "No source deletion, UID reassignment, resampling, runtime deduplication pass or global texture cache.",
+      "title": "Check the art source before measuring the three props",
+      "objective": "Check rug_chest, spice_cart and spice_stall only. Decide whether sharing their base color image before scene load is safe and worth doing.",
+      "current": "The three kit models embed their images. scripts/assets/biome_kit.gd copies the GLBs from scripts/shots/biome_trial/models/. That optional source folder is absent here and at upstream 44a990d88. The raw kit uploads and the newer Market sheet splitter supply different pieces. No evidence establishes intended common ownership.",
+      "expected": "Keep the independent images and report the 2 January source decision. Decide whether the existing art workflow can safely provide one shared image. If either the common source or its ordinary export is missing, document the reason and leave all assets and code untouched. Only a justified trial would require the scene, slot, path and UID mapping, exceptions, measured resident deltas and separate PCK entry counts and bytes.",
+      "evidence": "The embedded JPEGs match the three extracted __albedo.jpg files. Import parameters and local .ctex bytes match within the trio. Each .ctex is 6,073,870 bytes. Local .scn files reference distinct JPG paths with distinct UIDs. build/macos/verification/M01/qa2-Dplus/game.log lines 6115, 6126 and 6143 show three requests, not three proven allocations. Local .scn references match the UID cache. The existing kit preparation re-encodes embedded per-model JPEGs. No available ordinary export for these three props establishes a common image with a later independent split.",
+      "cause": "ViewWarmup requests each kit ID. KitModels caches by GLB path. ModelLibrary reads the active material after load(path), so the image dependency is already resolved.",
+      "ownership": "Each prop keeps its own mesh, UVs and material. StageKit makes solid and faded copies by prop and tint. The image alone could be common if the art owner intends all three to change together.",
+      "patterns": "Use existing dependency inspection, memory profiling and the normal export workflow. No permanent probe or new test harness.",
+      "approach": "Review #4 of 34 · Texture memory. Check only the rug chest, spice cart and spice stall. Keep each material independent. Stop if sharing needs custom code or changes to import settings or rendering. If the normal export cannot supply one intentionally shared image, stop before new runs. Otherwise check the three live textures together after warmup and at first Market draw. Stop if separate backing memory is absent, negligible or unverified.",
+      "changes": "Only if real duplicates remain and a common art source is intentional, try the existing authoring export in a disposable copy. The only intended difference is one common image dependency. Each GLB must reference the same standalone, byte-identical JPEG by relative URI before scene load. Keep each model’s material and sampler intact. Verify the resulting dependencies. Leave the checkout untouched.",
+      "constraints": "Changing an image dependency changes the imported scene. If dependencies must stay identical, stop. The current copy step cannot share images. Do not edit GLB binaries by hand or make one model depend on another model’s extracted JPEG.",
+      "edges": "A later artist edit to only one prop must remain possible through normal export with its own image. If the three images can evolve independently and intended ownership is unknown, keep them separate.",
+      "fallback": "Stop on a stale import, package growth, a changed material or pixel mismatch outside control variation, a shifted stall or no repeatable memory gain. Keep missing target evidence pending. No broader rollout.",
+      "shared": "S03 now releases temporary placements after their last reader. S17 concerns pedestals, S04 concerns boss setup, and S07 and S09 remain unimplemented. Verify these against current files. Check eb9e6eb6c on feature/macos-native and the relevant art files at upstream 44a990d88 without mixing those builds. Use S00 for the exact target and route. Check the current S03 placement handoff and any S07 or S09 changes. If another plan has removed the cost, record that and stop. Reconcile stale anchors and controls before testing.",
+      "downstream": "Keep both all_resources presets unchanged. Count actual pack bytes separately. Do not assume another plan can subtract this memory or that a successful trial authorizes shipping.",
+      "regression": "StageView can replace spice_stall with silk_trader when scenery is enabled and effects are above low. The arena also uses this trio only as fallback. Verify actual drawn IDs.",
+      "observations": "Use existing evidence first. The static stop is a valid result. Give the exact source and workflow gap, distinguish disk files from residency and report all unrun checks. For a justified future measurement only, record paths, texture handles and backing allocations separately. Inspect without loading additional models or retaining extra references. Take clean timings apart from diagnostic captures.",
+      "prohibited": "No material rebinding, material sharing, edits to source art, .import files, UIDs, generated .scn or .ctex files, loader remaps, hashing at runtime, new scripts, plugins, caches or renderer changes.",
       "sources": [
         {
           "file": "scripts/assets/biome_kit.gd",
           "line": 18,
           "anchor": "_copy(\"models/\" + id + \".glb\", MODELS + \"kit/\" + id + \".glb\")",
-          "why": "Both pilot triplets come from copied GLBs."
-        },
-        {
-          "file": "scripts/assets/biome_kit.gd",
-          "line": 19,
-          "anchor": "for id in [\"split_bell\", \"tower_gear\"]:",
-          "why": "Bronze pair belongs to scenery tooling."
-        },
-        {
-          "file": "scripts/assets/split_biome_scenery.py",
-          "line": 163,
-          "anchor": "rows.append(save(name,v,uv[used],tris,rgb))",
-          "why": "Other kit pieces reuse the sheet."
-        },
-        {
-          "file": "scripts/assets/biome_enemy_prep.py",
-          "line": 276,
-          "anchor": "mi.write_glb(str(DEST / f\"{name}.glb\"), name, nodes, buf.getvalue(), mats)",
-          "why": "Distinct enemy meshes are exported here."
+          "why": "The three Market GLBs are copied directly."
         },
         {
           "file": "assets/models/kit/spice_cart.glb.import",
           "line": 39,
           "anchor": "import_script/path=\"\"",
-          "why": "Available scene hook."
+          "why": "Keep the import script unset."
         },
         {
           "file": "assets/models/kit/spice_cart__albedo.jpg.import",
           "line": 5,
           "anchor": "uid=\"uid://b73wkmx7s5jcc\"",
-          "why": "Original alias UID."
+          "why": "The cart owns this UID."
         },
         {
           "file": "assets/models/kit/rug_chest__albedo.jpg.import",
           "line": 5,
           "anchor": "uid=\"uid://imemprm445no\"",
-          "why": "Pilot canonical UID."
+          "why": "The chest owns a different UID."
         },
         {
           "file": "src/presentation/world_view/view_warmup.gd",
@@ -234,36 +218,6 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "line": 23,
           "anchor": "\"material\": src.get_active_material(0) as StandardMaterial3D,",
           "why": "Kit reads the active material."
-        },
-        {
-          "file": "src/presentation/world_view/kit_models.gd",
-          "line": 342,
-          "anchor": "out[\"material\"] = glossed(out[\"material\"], GLOSS[id][0], GLOSS[id][1])",
-          "why": "Preserve the gloss override."
-        },
-        {
-          "file": "src/presentation/world_view/enemy_models.gd",
-          "line": 150,
-          "anchor": "var m := mi.mesh.surface_get_material(s) as StandardMaterial3D",
-          "why": "Enemies read mesh materials directly."
-        },
-        {
-          "file": "src/presentation/world_view/shader_warmup.gd",
-          "line": 521,
-          "anchor": "q.add_next_render(\"boss_models\", BossModels.get_model.bind(body.model_id()))",
-          "why": "Queue requests each body separately."
-        },
-        {
-          "file": "src/presentation/world_view/boss_models.gd",
-          "line": 79,
-          "anchor": "var scene := load(path) as PackedScene",
-          "why": "Skinned scene enters the path cache."
-        },
-        {
-          "file": "src/presentation/world_view/boss_models.gd",
-          "line": 306,
-          "anchor": "\"scene\": scene,",
-          "why": "The returned dictionary retains the scene as well as the material."
         },
         {
           "file": "scripts/native/import.sh",
@@ -308,69 +262,118 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "Material presence alone cannot prove sharing."
         },
         {
-          "file": "tests/unit/presentation/test_final_boss_views.gd",
-          "line": 110,
-          "anchor": "func test_every_body_has_the_clips_its_moves_need() -> void:",
-          "why": "Per-body animation coverage."
-        },
-        {
           "file": "scripts/ci/gut_shard.sh",
           "line": 90,
           "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
           "why": "Focused GUT invocation."
         },
         {
-          "file": "assets/models/kit/spice_cart__albedo.jpg.import",
-          "line": 16,
-          "anchor": "source_file=\"res://assets/models/kit/spice_cart__albedo.jpg\"",
-          "why": "Alias texture imports independently"
+          "file": "scripts/assets/biome_kit.gd",
+          "line": 4,
+          "anchor": "const SOURCE := \"res://scripts/shots/biome_trial/\"",
+          "why": "This optional study directory is absent in the reviewed checkout."
         },
         {
-          "file": "assets/models/kit/spice_cart.glb.import",
-          "line": 11,
-          "anchor": "source_file=\"res://assets/models/kit/spice_cart.glb\"",
-          "why": "Model import names the GLB source"
+          "file": "assets/models/kit/spice_stall__albedo.jpg.import",
+          "line": 5,
+          "anchor": "uid=\"uid://01gw2m68te5r\"",
+          "why": "The third prop has its own texture UID."
         },
         {
-          "file": "tests/export/export_smoke.gd",
-          "line": 143,
-          "anchor": "var path: String = _args.get(\"world_hash\", \"\")",
-          "why": "World fixture is mandatory"
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 343,
+          "anchor": "cache[path] = out",
+          "why": "The kit stores each result by model path."
         },
         {
-          "file": "tests/export/export_smoke.gd",
-          "line": 160,
-          "anchor": "var path: String = _args.get(\"manifest\", \"\")",
-          "why": "Content manifest is mandatory"
+          "file": "src/sim/map/regional_rooms.gd",
+          "line": 273,
+          "anchor": "if not _beside(&\"spice_stall\", -5.8, 3.75, true):",
+          "why": "The Market places the original stall, chest and cart."
         },
         {
-          "file": "src/presentation/world_view/view_warmup.gd",
-          "line": 165,
-          "anchor": "extra.start(_after_models, \"first_floor_assets\")",
-          "why": "Concurrent Mac work can mask a change in kit load time."
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 704,
+          "anchor": "displayed = StoryScenery.market_variant(placements)",
+          "why": "The visible prop can differ from the placement."
+        },
+        {
+          "file": "src/presentation/world_view/region_scenery.gd",
+          "line": 186,
+          "anchor": "result[i] = pieces[i].duplicate()",
+          "why": "The trader replaces the first stall while keeping its placement."
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 202,
+          "anchor": "node.material_override = _material(",
+          "why": "Inspect the active override on the rendered piece."
+        },
+        {
+          "file": "src/presentation/world_view/stage_kit.gd",
+          "line": 380,
+          "anchor": "var m := base.duplicate() as StandardMaterial3D",
+          "why": "Keep individual solid and faded materials independent."
+        },
+        {
+          "file": "src/presentation/world_view/regional_arena.gd",
+          "line": 177,
+          "anchor": "key = FALLBACK[biome][slot % 3]",
+          "why": "The trio is fallback scenery in the arena."
+        },
+        {
+          "file": "tests/unit/presentation/test_prism.gd",
+          "line": 69,
+          "anchor": "func test_trader_keeps_existing_stall_and_wall_binding() -> void:",
+          "why": "Existing test protects the trader substitution and wall binding."
+        },
+        {
+          "file": "docs/boost/GODOT_4_8.md",
+          "line": 23,
+          "anchor": "scripts/shots/biome_trial",
+          "why": "The regional study is an optional local art source."
+        },
+        {
+          "file": "scripts/assets/biome_kit.gd",
+          "line": 41,
+          "anchor": "DirAccess.copy_absolute(SOURCE + src, dst)",
+          "why": "This step copies one model at a time."
+        },
+        {
+          "file": "scripts/assets/split_biome_scenery.py",
+          "line": 31,
+          "anchor": "\"market_arcade\":",
+          "why": "These are different Market pieces."
+        },
+        {
+          "file": "scripts/assets/kit_prep.py",
+          "line": 57,
+          "anchor": "images = {im[\"bufferView\"]",
+          "why": "The older upload tool works on embedded images."
         }
       ],
       "watch": [
         "scripts/assets/biome_kit.gd",
-        "scripts/assets/split_biome_scenery.py",
-        "scripts/assets/biome_enemy_prep.py",
         "assets/models/kit/spice_cart.glb.import",
         "assets/models/kit/spice_cart__albedo.jpg.import",
         "assets/models/kit/rug_chest__albedo.jpg.import",
         "src/presentation/world_view/view_warmup.gd",
         "src/presentation/world_view/kit_models.gd",
         "src/presentation/world_view/model_library.gd",
-        "src/presentation/world_view/enemy_models.gd",
-        "src/presentation/world_view/shader_warmup.gd",
-        "src/presentation/world_view/boss_models.gd",
         "scripts/native/import.sh",
         "scripts/export_boost.ps1",
         "export_presets.cfg",
         "tests/export/export_smoke.gd",
         "scripts/ci/export_smoke.sh",
         "tests/unit/presentation/test_kit_models.gd",
-        "tests/unit/presentation/test_final_boss_views.gd",
         "scripts/ci/gut_shard.sh",
+        "assets/models/kit/spice_stall__albedo.jpg.import",
+        "src/sim/map/regional_rooms.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/world_view/region_scenery.gd",
+        "src/presentation/world_view/stage_kit.gd",
+        "src/presentation/world_view/regional_arena.gd",
+        "tests/unit/presentation/test_prism.gd",
         "assets/models/kit/rug_chest.glb",
         "assets/models/kit/rug_chest.glb.import",
         "assets/models/kit/rug_chest__albedo.jpg",
@@ -379,196 +382,37 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         "assets/models/kit/spice_stall.glb",
         "assets/models/kit/spice_stall.glb.import",
         "assets/models/kit/spice_stall__albedo.jpg",
-        "assets/models/kit/spice_stall__albedo.jpg.import",
-        "assets/models/kit/root_masonry.glb",
-        "assets/models/kit/root_masonry.glb.import",
-        "assets/models/kit/root_masonry__albedo.jpg",
-        "assets/models/kit/root_masonry__albedo.jpg.import",
-        "assets/models/kit/shelf_log.glb",
-        "assets/models/kit/shelf_log.glb.import",
-        "assets/models/kit/shelf_log__albedo.jpg",
-        "assets/models/kit/shelf_log__albedo.jpg.import",
-        "assets/models/kit/wisp_hollow.glb",
-        "assets/models/kit/wisp_hollow.glb.import",
-        "assets/models/kit/wisp_hollow__albedo.jpg",
-        "assets/models/kit/wisp_hollow__albedo.jpg.import",
-        "assets/models/kit/canopy_arch.glb",
-        "assets/models/kit/canopy_arch.glb.import",
-        "assets/models/kit/canopy_arch_albedo.jpg",
-        "assets/models/kit/canopy_arch_albedo.jpg.import",
-        "assets/models/kit/split_oak.glb",
-        "assets/models/kit/split_oak.glb.import",
-        "assets/models/kit/split_oak_albedo.jpg",
-        "assets/models/kit/split_oak_albedo.jpg.import",
-        "assets/models/kit/moon_bloom.glb",
-        "assets/models/kit/moon_bloom.glb.import",
-        "assets/models/kit/moon_bloom_albedo.jpg",
-        "assets/models/kit/moon_bloom_albedo.jpg.import",
-        "assets/models/kit/seed_lantern.glb",
-        "assets/models/kit/seed_lantern.glb.import",
-        "assets/models/kit/seed_lantern_albedo.jpg",
-        "assets/models/kit/seed_lantern_albedo.jpg.import",
-        "assets/models/kit/oath_sentinel.glb",
-        "assets/models/kit/oath_sentinel.glb.import",
-        "assets/models/kit/oath_sentinel_albedo.jpg",
-        "assets/models/kit/oath_sentinel_albedo.jpg.import",
-        "assets/models/kit/silk_trader.glb",
-        "assets/models/kit/silk_trader.glb.import",
-        "assets/models/kit/silk_trader_albedo.jpg",
-        "assets/models/kit/silk_trader_albedo.jpg.import",
-        "assets/models/kit/sun_bell.glb",
-        "assets/models/kit/sun_bell.glb.import",
-        "assets/models/kit/sun_bell_albedo.jpg",
-        "assets/models/kit/sun_bell_albedo.jpg.import",
-        "assets/models/kit/bell_weight.glb",
-        "assets/models/kit/bell_weight.glb.import",
-        "assets/models/kit/bell_weight_albedo.jpg",
-        "assets/models/kit/bell_weight_albedo.jpg.import",
-        "assets/models/kit/broken_cogs.glb",
-        "assets/models/kit/broken_cogs.glb.import",
-        "assets/models/kit/broken_cogs_albedo.jpg",
-        "assets/models/kit/broken_cogs_albedo.jpg.import",
-        "assets/models/kit/fallen_bell.glb",
-        "assets/models/kit/fallen_bell.glb.import",
-        "assets/models/kit/fallen_bell_albedo.jpg",
-        "assets/models/kit/fallen_bell_albedo.jpg.import",
-        "assets/models/kit/sundial.glb",
-        "assets/models/kit/sundial.glb.import",
-        "assets/models/kit/sundial_albedo.jpg",
-        "assets/models/kit/sundial_albedo.jpg.import",
-        "assets/models/kit/carpet_rack.glb",
-        "assets/models/kit/carpet_rack.glb.import",
-        "assets/models/kit/carpet_rack_albedo.jpg",
-        "assets/models/kit/carpet_rack_albedo.jpg.import",
-        "assets/models/kit/fruit_dome.glb",
-        "assets/models/kit/fruit_dome.glb.import",
-        "assets/models/kit/fruit_dome_albedo.jpg",
-        "assets/models/kit/fruit_dome_albedo.jpg.import",
-        "assets/models/kit/rope_bollard.glb",
-        "assets/models/kit/rope_bollard.glb.import",
-        "assets/models/kit/rope_bollard_albedo.jpg",
-        "assets/models/kit/rope_bollard_albedo.jpg.import",
-        "assets/models/kit/bronze_winch.glb",
-        "assets/models/kit/bronze_winch.glb.import",
-        "assets/models/kit/bronze_winch_albedo.jpg",
-        "assets/models/kit/bronze_winch_albedo.jpg.import",
-        "assets/models/kit/clapper_cradle.glb",
-        "assets/models/kit/clapper_cradle.glb.import",
-        "assets/models/kit/clapper_cradle_albedo.jpg",
-        "assets/models/kit/clapper_cradle_albedo.jpg.import",
-        "assets/models/kit/lancet_pier.glb",
-        "assets/models/kit/lancet_pier.glb.import",
-        "assets/models/kit/lancet_pier_albedo.jpg",
-        "assets/models/kit/lancet_pier_albedo.jpg.import",
-        "assets/models/kit/fallen_arch.glb",
-        "assets/models/kit/fallen_arch.glb.import",
-        "assets/models/kit/fallen_arch_albedo.jpg",
-        "assets/models/kit/fallen_arch_albedo.jpg.import",
-        "assets/models/kit/ivy_pier.glb",
-        "assets/models/kit/ivy_pier.glb.import",
-        "assets/models/kit/ivy_pier_albedo.jpg",
-        "assets/models/kit/ivy_pier_albedo.jpg.import",
-        "assets/models/kit/root_buttress.glb",
-        "assets/models/kit/root_buttress.glb.import",
-        "assets/models/kit/root_buttress_albedo.jpg",
-        "assets/models/kit/root_buttress_albedo.jpg.import",
-        "assets/models/kit/saffron_stump.glb",
-        "assets/models/kit/saffron_stump.glb.import",
-        "assets/models/kit/saffron_stump_albedo.jpg",
-        "assets/models/kit/saffron_stump_albedo.jpg.import",
-        "assets/models/kit/flower_pier.glb",
-        "assets/models/kit/flower_pier.glb.import",
-        "assets/models/kit/flower_pier_albedo.jpg",
-        "assets/models/kit/flower_pier_albedo.jpg.import",
-        "assets/models/kit/mosaic_font.glb",
-        "assets/models/kit/mosaic_font.glb.import",
-        "assets/models/kit/mosaic_font_albedo.jpg",
-        "assets/models/kit/mosaic_font_albedo.jpg.import",
-        "assets/models/kit/spice_baskets.glb",
-        "assets/models/kit/spice_baskets.glb.import",
-        "assets/models/kit/spice_baskets_albedo.jpg",
-        "assets/models/kit/spice_baskets_albedo.jpg.import",
-        "assets/models/enemies/carpet_rider.glb",
-        "assets/models/enemies/carpet_rider.glb.import",
-        "assets/models/enemies/carpet_rider_albedo.jpg",
-        "assets/models/enemies/carpet_rider_albedo.jpg.import",
-        "assets/models/enemies/glassblower.glb",
-        "assets/models/enemies/glassblower.glb.import",
-        "assets/models/enemies/glassblower_albedo.jpg",
-        "assets/models/enemies/glassblower_albedo.jpg.import",
-        "assets/models/enemies/rootbinder.glb",
-        "assets/models/enemies/rootbinder.glb.import",
-        "assets/models/enemies/rootbinder_albedo.jpg",
-        "assets/models/enemies/rootbinder_albedo.jpg.import",
-        "assets/models/enemies/thornback.glb",
-        "assets/models/enemies/thornback.glb.import",
-        "assets/models/enemies/thornback_albedo.jpg",
-        "assets/models/enemies/thornback_albedo.jpg.import",
-        "assets/models/enemies/bell_keeper.glb",
-        "assets/models/enemies/bell_keeper.glb.import",
-        "assets/models/enemies/bell_keeper_albedo.jpg",
-        "assets/models/enemies/bell_keeper_albedo.jpg.import",
-        "assets/models/enemies/chain_wraith.glb",
-        "assets/models/enemies/chain_wraith.glb.import",
-        "assets/models/enemies/chain_wraith_albedo.jpg",
-        "assets/models/enemies/chain_wraith_albedo.jpg.import",
-        "assets/models/bosses/final_boss_colossus.glb",
-        "assets/models/bosses/final_boss_colossus.glb.import",
-        "assets/models/bosses/final_boss_colossus_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg",
-        "assets/models/bosses/final_boss_colossus_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg.import",
-        "assets/models/bosses/final_boss_prism.glb",
-        "assets/models/bosses/final_boss_prism.glb.import",
-        "assets/models/bosses/final_boss_prism_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg",
-        "assets/models/bosses/final_boss_prism_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg.import",
-        "assets/models/bosses/final_boss_nemesis.glb",
-        "assets/models/bosses/final_boss_nemesis.glb.import",
-        "assets/models/bosses/final_boss_nemesis_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg",
-        "assets/models/bosses/final_boss_nemesis_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg.import",
-        "assets/models/scenery/split_bell.glb",
-        "assets/models/scenery/split_bell.glb.import",
-        "assets/models/scenery/split_bell_bronze_albedo.jpg",
-        "assets/models/scenery/split_bell_bronze_albedo.jpg.import",
-        "assets/models/scenery/tower_gear.glb",
-        "assets/models/scenery/tower_gear.glb.import",
-        "assets/models/scenery/tower_gear_bronze_albedo.jpg",
-        "assets/models/scenery/tower_gear_bronze_albedo.jpg.import",
-        "scripts/assets/share_model_albedo.gd",
-        "scripts/assets/share_model_albedo.gd.uid",
-        "assets/models/scenery/split_bell_rock_albedo.jpg.import",
-        "addons/transition_shaders/plugin.gd",
-        "assets/models/scenery/split_bell_rock_albedo.jpg",
-        "docs/boost/PLAYTESTS.md",
-        "docs/macos/README.md",
         "scripts/content/print_manifest.gd",
         "tests/golden/fixtures/export_smoke_hash.txt",
         "docs/optimization/measure.py",
-        "docs/process/PERF_LOG.md"
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "docs/process/PERF_LOG.md",
+        "docs/boost/GODOT_4_8.md",
+        "scripts/assets/split_biome_scenery.py",
+        "scripts/assets/kit_prep.py"
       ],
       "acceptance": [
         {
-          "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+          "text": "Identify actual duplicate memory or document the specific reason to stop before any trial.",
+          "refs": [
+            "R1",
+            "C2",
+            "C4",
+            "C7"
+          ]
+        },
+        {
+          "text": "Any trial uses only ordinary asset export and import. The three independent materials, settings, geometry and rendering match the control.",
           "refs": [
             "R1",
             "C1",
-            "C4"
+            "C6",
+            "C7"
           ]
         },
         {
-          "text": "Kit geometry and final body animations remain intact.",
-          "refs": [
-            "R1",
-            "C1"
-          ]
-        },
-        {
-          "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
-          "refs": [
-            "R1",
-            "C2"
-          ]
-        },
-        {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "text": "Record matched controls and evidence limits before comparison. Explain what the player would gain, if anything.",
           "refs": [
             "R1",
             "C3",
@@ -578,70 +422,327 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ],
       "checks": [
         {
-          "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy vary the canonical mip setting, replace only its image with a different same-size input and simulate an unavailable target in turn. Restore between cases. Change only spice_cart__albedo.jpg and then only its mip flag. Restore between cases.",
-          "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
-          "false_pass": "An old .scn still points at edited art.",
-          "control": "Inspect unchanged aliases immediately after canonical edits and again after group reimport. Before F5 and in both fresh packs require both aliases to avoid a divergent or unavailable rug_chest. For spice_cart-only edits require spice_stall to keep using rug_chest. Restore sharing across all three after each reset. Preserve the independent rock map. Reject stale packs.",
+          "command": "manual Verify source ownership and existing export support first. If either is missing, record the gap and stop. Otherwise compare image bytes, import settings and target payloads. Inspect live texture paths, RIDs and simultaneous backing bytes after warmup and at Market entry.",
+          "expect": "Identify redundant live allocations or explain why no trial is justified. Confirm an existing common source and ordinary export are available before attempting a trial.",
+          "false_pass": "Three log entries or GPU handles can still refer to shared storage.",
+          "control": "Trace each cached material to its backing allocation in the same capture. Missing evidence is unknown. Never infer GPU bytes from file size.",
           "covers": [
             1
           ]
         },
         {
-          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
-          "expect": "Exit 0, both files collected, all 18 existing tests pass.",
-          "false_pass": "A filtered run omits final clips.",
-          "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+          "command": "manual On a source stop, inspect existing scene dependencies, texture paths, UIDs, imports and GLBs read-only. Verify no import or asset edit. Trial only. In an isolated project use the current Godot 4.8 workflow for fresh and incremental imports. Use bash scripts/native/import.sh with the matching debug extension. Inspect ResourceLoader.get_dependencies, UID resolution and the active materials. Export just the cart with a visibly different test image, then restore it.",
+          "expect": "On a source stop, separate paths and settings documented. Fresh import, incremental import and split trial unrun. For a trial, shared trial resolves one image with three separate materials. Only the cart changes in the split test. Existing UIDs, import settings, mesh data, UVs, colors, filtering, mips, alpha and all other slots match. No new errors.",
+          "false_pass": "An old imported scene hides stale references, or copying one whole material masks a lost override.",
+          "control": "Compare each prop to itself. Check all three on the first normal import after each edit. Reject manual cleanup or retries beyond the normal workflow.",
           "covers": [
             2
           ]
         },
         {
-          "command": "manual Check S10 pin accounting against BossModels. With S10 pending, retain three get_model results in an isolated process, clear the cache and drop one result. Otherwise release one pin through S10.",
-          "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
-          "false_pass": "Only one body was loaded.",
-          "control": "Verify three distinct scenes and their active materials before release.",
+          "command": "manual On a source stop, check the kit and trader test files for changes and record the absence of a game candidate. Trial only. In the disposable project with the matching debug extension run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd -gexit.",
+          "expect": "On a source stop, no modified tests or claimed test results. Both game suites unrun. For a trial, exit zero. Both suites collected and all ten existing cases pass.",
+          "false_pass": "A non-null material can still hold the wrong image.",
+          "control": "Inspect the every-piece bounds, missing model fallback and trader wall binding tests. Use the separate rendered comparison for appearance.",
           "covers": [
-            3
+            2
           ]
         },
         {
-          "command": "manual Before changing the measured path, inspect S01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for mapCopies, textureMiB, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
-          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
-          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "command": "manual Only after the source and residency checks, before a trial use python3 docs/optimization/measure.py template S01 TARGET and add the filled control with python3 docs/optimization/measure.py add FILE. Use separate metal, boost and safe records. Save trial files outside the game tree.",
+          "expect": "Record mapCopies, textureMiB, packMiB and applicable common metrics in their defined units. Explain nulls, settings, builds, route, samples, raw evidence and limits.",
+          "false_pass": "A historical startup trace cannot establish the resident bytes of these props.",
+          "control": "Confirm the same three models, device, timing window and cache state. If only a static stop is supported, document it without creating a run.",
           "covers": [
-            4
+            3
           ]
         }
       ],
-      "kind": "deliver",
+      "kind": "verify",
       "id": "T001",
       "phase": 1,
       "priority": "P2",
-      "status": "[]",
-      "record": [],
+      "status": "[x]",
+      "record": [
+        {
+          "changes": "Start the current three-prop assessment at eb9e6eb6c. Preserve the existing S01 draft and separate upstream release. No game edits or new runs.",
+          "results": [
+            "S01 references validated. The working tree began with S01 planning edits in this plan and the tracker. The original, S04 and upstream contain the same three GLBs, extracted JPEGs and associated import files."
+          ],
+          "issues": "The required source folder is absent in this checkout. Authored sharing and ordinary export support need independent inspection.",
+          "next": "Verify the existing art source and export path for rug_chest, spice_cart and spice_stall. Report a documented stop before any trial if either prerequisite is missing.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-02T01:49:26.445837+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Read-only evaluation at eb9e6eb6c. Keep the three images independent. Neither common art ownership nor an ordinary export for a shared dependency is established.",
+          "results": [
+            "The optional biome_trial study is absent. The kit step copies the GLBs for these three props. The separate atlas step and sheet splitter handle other models.",
+            "Each file embeds a 1,115,492-byte JPEG without a URI. The images, import settings and 6,073,870-byte imported textures match. Each scene uses its own image path and UID in the local UID cache.",
+            "The 25 source anchors resolve. S03, S17 and S04 leave this path intact. S07 and S09 have no implementation. The 12 asset files and copy script match S00, S04 and upstream 44a990d88.",
+            "The three M01 requests and prior S00 route supply context only. No S01 controls or residency figures exist among the 426 measurements and 30 references.",
+            "No game, import, package, test or export changes. Both presets remain all_resources. No new runs or measurement credit."
+          ],
+          "issues": "Live backing memory, performance and quality on all targets remain unverified. Byte equality does not establish a player benefit.",
+          "next": "Record the supported stop. Reconsider only with common art ownership and a working ordinary export that retains separate materials and per-prop edits.",
+          "metrics": {
+            "model": "GPT-6"
+          },
+          "actor": "executor",
+          "at": "2027-01-02T01:53:41.188269+00:00",
+          "to": "[verify]",
+          "from": "[wip]",
+          "snapshot": {
+            "contract": "c78e6f54e7d002faa8d5e33ca67c1fcbd768a6bab1a27bfa7365c0895ff53238",
+            "files": {
+              "scripts/assets/biome_kit.gd": "49cf6e9979a2f0df23b613c86b5dab9fa224d947d1d9a64fca56f67a4e442121",
+              "assets/models/kit/spice_cart.glb.import": "c14705e73380530754e2d6e3e5ceb401029657494cfd1b5773436cc4c3a408aa",
+              "assets/models/kit/spice_cart__albedo.jpg.import": "502f8bb371fceed80630b84aa28c029e9e6089d1a03aca11abb7865b10a5e1b0",
+              "assets/models/kit/rug_chest__albedo.jpg.import": "604d39000c460e270c4084af75c8f6225c0a7d6c0b7836a05a0b01b6aa91808d",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/world_view/kit_models.gd": "11db7c26464f14721c7743005580c849b21233a885fe2563577c7ab6069c774a",
+              "src/presentation/world_view/model_library.gd": "7f6802b29afb680f316b013212e63ca75af2211b4ebbb64b06278ba9cbff2fdd",
+              "scripts/native/import.sh": "adfd08867b6d3ee44131d770c316c2ef8a4f0facd72aa8a3f48f59943a606d02",
+              "scripts/export_boost.ps1": "c8d84daacb47aa11a062c3eec2d142ddba0928c51ed13f732e10cdcdc35b1b24",
+              "export_presets.cfg": "e5e3dd1e1ea3c50b64a42ddf71fbd909727478d269cd5e2621fe374f093fb454",
+              "tests/export/export_smoke.gd": "5fab0dfd0fbefa4f574b2458e1b9d3effaf713151cb82a14cccf34739120a5a1",
+              "scripts/ci/export_smoke.sh": "8417b33ecaf7d6ae42c7da3451eea070229985d1220b86efc1d4697684780da2",
+              "tests/unit/presentation/test_kit_models.gd": "feeb701ae8beb1c3833e08e888805c74a1a485d56b4d37031594978f9d77adff",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "assets/models/kit/spice_stall__albedo.jpg.import": "3ac7ede1a15126887a007c5573ef2600c51c936fc185de6863c292b9e26e7b57",
+              "src/sim/map/regional_rooms.gd": "da4b7db0c12e786224a7ee899281eb7b2d59dbf08c7b2ed9f8fd48e9110e82ca",
+              "src/presentation/world_view/stage_view.gd": "0506c9c00bf844c84dd9289fbd8d27d0f46f41c9cfa9099206874e3c753f6fc5",
+              "src/presentation/world_view/region_scenery.gd": "1493004f1f55a7d6e8dc94d1b4cbb7774baa7f9f04738a5a6033a7d9860fec6b",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "src/presentation/world_view/regional_arena.gd": "e029ca45592881b2ea04db2b8e7f1e7288f17bbea86b7da86417aceb27458782",
+              "tests/unit/presentation/test_prism.gd": "00de93ef0114ac0719f4268680c393bd365aad4d83fba5afde9fac368f0b41a8",
+              "assets/models/kit/rug_chest.glb": "84ee97a75df13fb1dabe0c9704e17e1258d9af4c22bb9865c7a1a389974cae70",
+              "assets/models/kit/rug_chest.glb.import": "7f0dcadb8438c380c3b3ef04c91244a2bb455c580c0a6e2f1af2924bf0870606",
+              "assets/models/kit/rug_chest__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_cart.glb": "bdf7721a7715924d64e377e3102d6e52a74adb30961ead9b56882ce35bb56c78",
+              "assets/models/kit/spice_cart__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_stall.glb": "0b8e606d50d361872609d046c5e1d9c7767520718c046f3c2611771b0dfa4e95",
+              "assets/models/kit/spice_stall.glb.import": "4c19b93253f98a11aa5af3652fc82e59047f4828ec27d7527f1896847450bfcc",
+              "assets/models/kit/spice_stall__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "scripts/content/print_manifest.gd": "d1509d2e8ea7950bc4ba1c28e94121b7852a941d09771c652479dedf116bc8a7",
+              "tests/golden/fixtures/export_smoke_hash.txt": "bc1d17bbcde31329d3fbde991fe072e06bfcfd0e388bbee9aca9908c114ec2e8",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7"
+            }
+          }
+        },
+        {
+          "changes": "Prior evidence expired",
+          "results": [
+            "Assignment revised",
+            "Task or shared requirements changed",
+            "Inputs changed: docs/boost/GODOT_4_8.md, scripts/assets/split_biome_scenery.py, scripts/assets/kit_prep.py"
+          ],
+          "issues": "Acceptance pending",
+          "next": "Check candidate and repeat verification",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-02T01:54:12.561066+00:00",
+          "to": "[verify]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "738ba9bd2619f57b5079bf8cdc0281fc709c7013db93ecfda4a9ce02173af56c",
+            "files": {
+              "scripts/assets/biome_kit.gd": "49cf6e9979a2f0df23b613c86b5dab9fa224d947d1d9a64fca56f67a4e442121",
+              "assets/models/kit/spice_cart.glb.import": "c14705e73380530754e2d6e3e5ceb401029657494cfd1b5773436cc4c3a408aa",
+              "assets/models/kit/spice_cart__albedo.jpg.import": "502f8bb371fceed80630b84aa28c029e9e6089d1a03aca11abb7865b10a5e1b0",
+              "assets/models/kit/rug_chest__albedo.jpg.import": "604d39000c460e270c4084af75c8f6225c0a7d6c0b7836a05a0b01b6aa91808d",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/world_view/kit_models.gd": "11db7c26464f14721c7743005580c849b21233a885fe2563577c7ab6069c774a",
+              "src/presentation/world_view/model_library.gd": "7f6802b29afb680f316b013212e63ca75af2211b4ebbb64b06278ba9cbff2fdd",
+              "scripts/native/import.sh": "adfd08867b6d3ee44131d770c316c2ef8a4f0facd72aa8a3f48f59943a606d02",
+              "scripts/export_boost.ps1": "c8d84daacb47aa11a062c3eec2d142ddba0928c51ed13f732e10cdcdc35b1b24",
+              "export_presets.cfg": "e5e3dd1e1ea3c50b64a42ddf71fbd909727478d269cd5e2621fe374f093fb454",
+              "tests/export/export_smoke.gd": "5fab0dfd0fbefa4f574b2458e1b9d3effaf713151cb82a14cccf34739120a5a1",
+              "scripts/ci/export_smoke.sh": "8417b33ecaf7d6ae42c7da3451eea070229985d1220b86efc1d4697684780da2",
+              "tests/unit/presentation/test_kit_models.gd": "feeb701ae8beb1c3833e08e888805c74a1a485d56b4d37031594978f9d77adff",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "assets/models/kit/spice_stall__albedo.jpg.import": "3ac7ede1a15126887a007c5573ef2600c51c936fc185de6863c292b9e26e7b57",
+              "src/sim/map/regional_rooms.gd": "da4b7db0c12e786224a7ee899281eb7b2d59dbf08c7b2ed9f8fd48e9110e82ca",
+              "src/presentation/world_view/stage_view.gd": "0506c9c00bf844c84dd9289fbd8d27d0f46f41c9cfa9099206874e3c753f6fc5",
+              "src/presentation/world_view/region_scenery.gd": "1493004f1f55a7d6e8dc94d1b4cbb7774baa7f9f04738a5a6033a7d9860fec6b",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "src/presentation/world_view/regional_arena.gd": "e029ca45592881b2ea04db2b8e7f1e7288f17bbea86b7da86417aceb27458782",
+              "tests/unit/presentation/test_prism.gd": "00de93ef0114ac0719f4268680c393bd365aad4d83fba5afde9fac368f0b41a8",
+              "assets/models/kit/rug_chest.glb": "84ee97a75df13fb1dabe0c9704e17e1258d9af4c22bb9865c7a1a389974cae70",
+              "assets/models/kit/rug_chest.glb.import": "7f0dcadb8438c380c3b3ef04c91244a2bb455c580c0a6e2f1af2924bf0870606",
+              "assets/models/kit/rug_chest__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_cart.glb": "bdf7721a7715924d64e377e3102d6e52a74adb30961ead9b56882ce35bb56c78",
+              "assets/models/kit/spice_cart__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_stall.glb": "0b8e606d50d361872609d046c5e1d9c7767520718c046f3c2611771b0dfa4e95",
+              "assets/models/kit/spice_stall.glb.import": "4c19b93253f98a11aa5af3652fc82e59047f4828ec27d7527f1896847450bfcc",
+              "assets/models/kit/spice_stall__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "scripts/content/print_manifest.gd": "d1509d2e8ea7950bc4ba1c28e94121b7852a941d09771c652479dedf116bc8a7",
+              "tests/golden/fixtures/export_smoke_hash.txt": "bc1d17bbcde31329d3fbde991fe072e06bfcfd0e388bbee9aca9908c114ec2e8",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "docs/boost/GODOT_4_8.md": "4505237b9ffdd07566e87876a9d0c1057d12d03c33cbb83b38a3a07e541a9d4e",
+              "scripts/assets/split_biome_scenery.py": "45a27153af72535141f03fa334c33412d5d89f846013e1c9acbbd94594ed475e",
+              "scripts/assets/kit_prep.py": "865a4bca6d945ec5e1b65e0d49a882b3a315658aedf6d30e5b27928b58852e65"
+            }
+          }
+        },
+        {
+          "changes": "The current assessment supports keeping the three images separate. Only the tracker, this plan and the two project reports changed. The assessment does not award a performance or quality pass.",
+          "results": [
+            "Verified the three embedded JPEGs, per-model scene image paths and UIDs, equal import parameters, and equal local texture files. The 12 art and import files plus the kit copy step match at 8d00d4414, eb9e6eb6c and 44a990d88.",
+            "The optional biome study is absent. The upload set has no matching ID or embedded image. The kit copy step supplies no intentionally shared image and the sheet splitter handles other models. No source or supported shared export was confirmed.",
+            "The two extra local .ctex files total 12,147,740 bytes. Three prior M01 requests cannot establish concurrent memory. The trader can replace the stall and the arena uses the trio only as fallback.",
+            "Git shows only four documentation files changed, with no staged or untracked changes. Both export filters still select all resources. The tracker checks 37 plans, 30 references and 426 runs. Offline checks at 390 and 1280 pixels opened the linked decision and found all six target slots pending."
+          ],
+          "issues": "No control or candidate was created for this source decision. Imports, game suites, packaging, split tests, residency, paired performance, graphics, sound and response checks remain unrun.",
+          "next": "Obtain an independent review of the current source decision and the preserved trial requirements. Accept only the assessment if supported.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-02T01:59:52.887206+00:00",
+          "to": "[verify]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "738ba9bd2619f57b5079bf8cdc0281fc709c7013db93ecfda4a9ce02173af56c",
+            "files": {
+              "scripts/assets/biome_kit.gd": "49cf6e9979a2f0df23b613c86b5dab9fa224d947d1d9a64fca56f67a4e442121",
+              "assets/models/kit/spice_cart.glb.import": "c14705e73380530754e2d6e3e5ceb401029657494cfd1b5773436cc4c3a408aa",
+              "assets/models/kit/spice_cart__albedo.jpg.import": "502f8bb371fceed80630b84aa28c029e9e6089d1a03aca11abb7865b10a5e1b0",
+              "assets/models/kit/rug_chest__albedo.jpg.import": "604d39000c460e270c4084af75c8f6225c0a7d6c0b7836a05a0b01b6aa91808d",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/world_view/kit_models.gd": "11db7c26464f14721c7743005580c849b21233a885fe2563577c7ab6069c774a",
+              "src/presentation/world_view/model_library.gd": "7f6802b29afb680f316b013212e63ca75af2211b4ebbb64b06278ba9cbff2fdd",
+              "scripts/native/import.sh": "adfd08867b6d3ee44131d770c316c2ef8a4f0facd72aa8a3f48f59943a606d02",
+              "scripts/export_boost.ps1": "c8d84daacb47aa11a062c3eec2d142ddba0928c51ed13f732e10cdcdc35b1b24",
+              "export_presets.cfg": "e5e3dd1e1ea3c50b64a42ddf71fbd909727478d269cd5e2621fe374f093fb454",
+              "tests/export/export_smoke.gd": "5fab0dfd0fbefa4f574b2458e1b9d3effaf713151cb82a14cccf34739120a5a1",
+              "scripts/ci/export_smoke.sh": "8417b33ecaf7d6ae42c7da3451eea070229985d1220b86efc1d4697684780da2",
+              "tests/unit/presentation/test_kit_models.gd": "feeb701ae8beb1c3833e08e888805c74a1a485d56b4d37031594978f9d77adff",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "assets/models/kit/spice_stall__albedo.jpg.import": "3ac7ede1a15126887a007c5573ef2600c51c936fc185de6863c292b9e26e7b57",
+              "src/sim/map/regional_rooms.gd": "da4b7db0c12e786224a7ee899281eb7b2d59dbf08c7b2ed9f8fd48e9110e82ca",
+              "src/presentation/world_view/stage_view.gd": "0506c9c00bf844c84dd9289fbd8d27d0f46f41c9cfa9099206874e3c753f6fc5",
+              "src/presentation/world_view/region_scenery.gd": "1493004f1f55a7d6e8dc94d1b4cbb7774baa7f9f04738a5a6033a7d9860fec6b",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "src/presentation/world_view/regional_arena.gd": "e029ca45592881b2ea04db2b8e7f1e7288f17bbea86b7da86417aceb27458782",
+              "tests/unit/presentation/test_prism.gd": "00de93ef0114ac0719f4268680c393bd365aad4d83fba5afde9fac368f0b41a8",
+              "assets/models/kit/rug_chest.glb": "84ee97a75df13fb1dabe0c9704e17e1258d9af4c22bb9865c7a1a389974cae70",
+              "assets/models/kit/rug_chest.glb.import": "7f0dcadb8438c380c3b3ef04c91244a2bb455c580c0a6e2f1af2924bf0870606",
+              "assets/models/kit/rug_chest__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_cart.glb": "bdf7721a7715924d64e377e3102d6e52a74adb30961ead9b56882ce35bb56c78",
+              "assets/models/kit/spice_cart__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_stall.glb": "0b8e606d50d361872609d046c5e1d9c7767520718c046f3c2611771b0dfa4e95",
+              "assets/models/kit/spice_stall.glb.import": "4c19b93253f98a11aa5af3652fc82e59047f4828ec27d7527f1896847450bfcc",
+              "assets/models/kit/spice_stall__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "scripts/content/print_manifest.gd": "d1509d2e8ea7950bc4ba1c28e94121b7852a941d09771c652479dedf116bc8a7",
+              "tests/golden/fixtures/export_smoke_hash.txt": "bc1d17bbcde31329d3fbde991fe072e06bfcfd0e388bbee9aca9908c114ec2e8",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "docs/boost/GODOT_4_8.md": "4505237b9ffdd07566e87876a9d0c1057d12d03c33cbb83b38a3a07e541a9d4e",
+              "scripts/assets/split_biome_scenery.py": "45a27153af72535141f03fa334c33412d5d89f846013e1c9acbbd94594ed475e",
+              "scripts/assets/kit_prep.py": "865a4bca6d945ec5e1b65e0d49a882b3a315658aedf6d30e5b27928b58852e65"
+            }
+          }
+        },
+        {
+          "changes": "Assessment complete. Keep the three Market images separate so an artist can change just one. This accepts the source review only. See graphify-out/RESOURCE_INVESTIGATION.md#s01-market-textures.",
+          "results": [
+            "PASS Art source decision. The optional biome study is absent. None of the 132 local GLB uploads matched the prop IDs or their embedded image. The kit copies each GLB as supplied. No intentional common source or supported shared export was confirmed.",
+            "PASS Existing imports inspected. Each model embeds the same 1,115,492-byte JPEG. The three local scenes reference separate JPEG paths and UIDs with matching settings. No asset or import changes. Fresh import, incremental import and split tests unrun.",
+            "PASS Test scope checked. test_kit_models.gd and test_prism.gd are unchanged. No game candidate. Both suites unrun.",
+            "PASS Baseline preserved. The 12 art and import files plus the copy script match at 4db5a65b4, 8d00d4414, S04 eb9e6eb6c and upstream 44a990d88. The source decision precedes a trial. No new control or trial record.",
+            "PASS Independent review confirmed the source decision and preserved trial conditions. Only the tracker, this plan and two reports changed. No staged or untracked changes. No game, test, renderer or asset edits.",
+            "PASS Export settings inspected. Desktop and Boost still select all resources. Exports, smoke checks and pack comparisons unrun. Package impact unknown.",
+            "PASS Disk and runtime evidence separated. Two extra local imported files total 12,147,740 bytes (11.58 MiB). M01 logged three requests. Concurrent residency is unknown. Allocation captures, paired timings and energy measurements unrun.",
+            "PASS Visibility limits traced. The silk trader can replace the first stall. The arena uses these models only as fallback. No visual, sound, input or gameplay comparisons were run.",
+            "PASS Tracker verified. The 30 references, 426 runs and other 36 plan entries remain intact. Metal, Boost and Play Safe have six pending quality and performance slots. The S01 link opened at 390 and 1280 pixels. No savings credited."
+          ],
+          "issues": "No proven gain. Trial-only checks remain unrun. The size of the local files cannot establish a change in RAM, graphics memory, package size or performance.",
+          "next": "No implementation. Reopen only if an art owner confirms shared intent and the usual export can share the image and later split one prop. Verify concurrent memory before considering a trial.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-02T02:02:46.861398+00:00",
+          "to": "[x]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "738ba9bd2619f57b5079bf8cdc0281fc709c7013db93ecfda4a9ce02173af56c",
+            "files": {
+              "scripts/assets/biome_kit.gd": "49cf6e9979a2f0df23b613c86b5dab9fa224d947d1d9a64fca56f67a4e442121",
+              "assets/models/kit/spice_cart.glb.import": "c14705e73380530754e2d6e3e5ceb401029657494cfd1b5773436cc4c3a408aa",
+              "assets/models/kit/spice_cart__albedo.jpg.import": "502f8bb371fceed80630b84aa28c029e9e6089d1a03aca11abb7865b10a5e1b0",
+              "assets/models/kit/rug_chest__albedo.jpg.import": "604d39000c460e270c4084af75c8f6225c0a7d6c0b7836a05a0b01b6aa91808d",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/world_view/kit_models.gd": "11db7c26464f14721c7743005580c849b21233a885fe2563577c7ab6069c774a",
+              "src/presentation/world_view/model_library.gd": "7f6802b29afb680f316b013212e63ca75af2211b4ebbb64b06278ba9cbff2fdd",
+              "scripts/native/import.sh": "adfd08867b6d3ee44131d770c316c2ef8a4f0facd72aa8a3f48f59943a606d02",
+              "scripts/export_boost.ps1": "c8d84daacb47aa11a062c3eec2d142ddba0928c51ed13f732e10cdcdc35b1b24",
+              "export_presets.cfg": "e5e3dd1e1ea3c50b64a42ddf71fbd909727478d269cd5e2621fe374f093fb454",
+              "tests/export/export_smoke.gd": "5fab0dfd0fbefa4f574b2458e1b9d3effaf713151cb82a14cccf34739120a5a1",
+              "scripts/ci/export_smoke.sh": "8417b33ecaf7d6ae42c7da3451eea070229985d1220b86efc1d4697684780da2",
+              "tests/unit/presentation/test_kit_models.gd": "feeb701ae8beb1c3833e08e888805c74a1a485d56b4d37031594978f9d77adff",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "assets/models/kit/spice_stall__albedo.jpg.import": "3ac7ede1a15126887a007c5573ef2600c51c936fc185de6863c292b9e26e7b57",
+              "src/sim/map/regional_rooms.gd": "da4b7db0c12e786224a7ee899281eb7b2d59dbf08c7b2ed9f8fd48e9110e82ca",
+              "src/presentation/world_view/stage_view.gd": "0506c9c00bf844c84dd9289fbd8d27d0f46f41c9cfa9099206874e3c753f6fc5",
+              "src/presentation/world_view/region_scenery.gd": "1493004f1f55a7d6e8dc94d1b4cbb7774baa7f9f04738a5a6033a7d9860fec6b",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "src/presentation/world_view/regional_arena.gd": "e029ca45592881b2ea04db2b8e7f1e7288f17bbea86b7da86417aceb27458782",
+              "tests/unit/presentation/test_prism.gd": "00de93ef0114ac0719f4268680c393bd365aad4d83fba5afde9fac368f0b41a8",
+              "assets/models/kit/rug_chest.glb": "84ee97a75df13fb1dabe0c9704e17e1258d9af4c22bb9865c7a1a389974cae70",
+              "assets/models/kit/rug_chest.glb.import": "7f0dcadb8438c380c3b3ef04c91244a2bb455c580c0a6e2f1af2924bf0870606",
+              "assets/models/kit/rug_chest__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_cart.glb": "bdf7721a7715924d64e377e3102d6e52a74adb30961ead9b56882ce35bb56c78",
+              "assets/models/kit/spice_cart__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "assets/models/kit/spice_stall.glb": "0b8e606d50d361872609d046c5e1d9c7767520718c046f3c2611771b0dfa4e95",
+              "assets/models/kit/spice_stall.glb.import": "4c19b93253f98a11aa5af3652fc82e59047f4828ec27d7527f1896847450bfcc",
+              "assets/models/kit/spice_stall__albedo.jpg": "93cb4a6ef6fff86fa16381acc4fbee15db80183e04e178516a4ee750ee48a552",
+              "scripts/content/print_manifest.gd": "d1509d2e8ea7950bc4ba1c28e94121b7852a941d09771c652479dedf116bc8a7",
+              "tests/golden/fixtures/export_smoke_hash.txt": "bc1d17bbcde31329d3fbde991fe072e06bfcfd0e388bbee9aca9908c114ec2e8",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "docs/boost/GODOT_4_8.md": "4505237b9ffdd07566e87876a9d0c1057d12d03c33cbb83b38a3a07e541a9d4e",
+              "scripts/assets/split_biome_scenery.py": "45a27153af72535141f03fa334c33412d5d89f846013e1c9acbbd94594ed475e",
+              "scripts/assets/kit_prep.py": "865a4bca6d945ec5e1b65e0d49a882b3a315658aedf6d30e5b27928b58852e65"
+            }
+          }
+        }
+      ],
       "depends": []
     }
   ],
   "acceptance": [
     {
-      "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+      "text": "The decision explains whether one image could safely replace duplicate live allocations with no new system. A supported stop leaves assets and code untouched.",
+      "refs": [
+        "R1",
+        "C2",
+        "C4",
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "text": "A recommendation to share requires lower measured memory and unchanged import settings, appearance, responsiveness and gameplay on each qualified target.",
       "refs": [
         "R1",
         "C1",
-        "C2",
-        "C4"
+        "C4",
+        "C6"
       ]
     },
     {
-      "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
-      "refs": [
-        "R1",
-        "C1"
-      ]
-    },
-    {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "text": "Report the baseline, any matched change, drawbacks and remaining gaps in plain English. Keep incomplete checks pending.",
       "refs": [
         "R1",
         "C1",
@@ -652,37 +753,46 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   ],
   "checks": [
     {
-      "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Use a temporary copy of tests/export/export_smoke.gd to enumerate remaps, sum packed .ctex lengths and inspect each affected scene. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
-      "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately. Require exit zero, manifest equality and the 600-tick fixture.",
-      "false_pass": "Editor resources mask a broken export.",
-      "control": "Require project.godot absent and verify each textured surface from the pack. If excluding entries, repeat with a divergent pair and require its original dependency to ship.",
+      "command": "manual Read the decision against the current source, target evidence and diff. If stopped, verify the documented reason and that no project assets or game code changed. Skip trial-only checks and record them as unrun.",
+      "expect": "Credit no savings for a stop. A blocked measurement stays pending. Trial-only criteria apply only to a candidate.",
+      "false_pass": "An asset change can hide inside a reimport or a new export filter.",
+      "control": "Check tracked and untracked changes and both export presets. Verify the only trial difference is the intended image dependency and its ordinary generated outputs.",
       "covers": [
         1
       ]
     },
     {
-      "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match seeds, inputs, settings, cache state and audio. Repeat both orders. Compare launch to control, first district, late crowd, final entry, repeat and return to menu. Keep the Metal launch flag and prepared shader state fixed across each pair. Vary only the import bindings.",
-      "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
-      "false_pass": "Identical payload sizes conceal separate GPU allocations.",
-      "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
-      "covers": [
-        1
-      ]
-    },
-    {
-      "command": "manual On each target compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
-      "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
-      "false_pass": "A valid shared RID conceals material bleed.",
-      "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+      "command": "manual On a source stop, inspect both export presets for unchanged resource filters and check that pack sizes are unclaimed. Trial only. On Windows check Desktop with bash scripts/ci/export_smoke.sh and Boost with pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\". Inspect each fresh PCK outside the project using the existing smoke runner, full manifest and world hash.",
+      "expect": "On a source stop, original presets intact. No pack comparison claimed. Both exports and smoke tests unrun. For a trial, both packs load all three models independently. No missing paths or changed settings. Check the 600-tick result and actual total pack size.",
+      "false_pass": "Editor resources mask a broken pack. Old individual files can still ship.",
+      "control": "Require expect_pack=1 outside the editor project, confirm all three resolved images, count .ctex entries and compare package size to its own control.",
       "covers": [
         2
       ]
     },
     {
-      "command": "manual For each matched S01 trial use python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
-      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
-      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "command": "manual On a source stop, compare the old warmup requests with the available measurement fields. Check for any claim of live savings. Trial only. Alternate at least three S00 pairs per available target in both orders. Match room, seed, camera, inputs, audio, graphics, cap, cache and Metal preparation. Measure from kit warmup through first draw and a return visit.",
+      "expect": "On a source stop, disk totals and requests identified separately. Allocation capture and paired runs unrun. For a trial, one image allocation for the trio. Require a paired median reduction in resident texture bytes above measurement resolution and control range, with improvement in both orders. No repeatable loss in process or GPU peaks, p95/p99, worst frames, missed deadlines or control time.",
+      "false_pass": "Savings can move into first use or vanish on revisit.",
+      "control": "Check clean runs through first combat. Separate cover removal, actual control and displayed movement. Never add process and GPU figures.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual On a source stop, trace normal trader substitution and the arena fallback. Verify no appearance or gameplay change is being claimed from static evidence. Trial only. Compare matched Market close-ups and distant views at the same lighting and camera. Confirm all three IDs on screen across the captures. Check the normal trader substitution separately. Cross two consecutive portals, die and restart twice, then Continue.",
+      "expect": "On a source stop, name both visibility limits. All visual, sound, input and gameplay comparisons unrun. For a trial, same color, detail, edges, shadows, fades and wall binding. Preserve collision, minimap, sound, input, 60 Hz simulation, actor order, RNG, damage and saves.",
+      "false_pass": "The trader hides the stall or all three props fade together.",
+      "control": "Use matched low-effects runs for the original stall and normal scenery runs for the trader. Compare each setting to its own control. Watch a neighbor as one prop fades. Inspect visible walls against collision after each transition.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual On a source stop, check the tracker against the report and the starting records. For an actual trial run python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID, then run python3 docs/optimization/measure.py add FILE and python3 docs/optimization/measure.py check. Review the report and evidence slots in docs/optimization/index.html.",
+      "expect": "On a source stop, no new trial, target pass, failure or savings credited. Keep all unmeasured fields pending. For a trial, same fields and paired order. Explain the change against the previous and original matched builds, separate disk from memory and state quality, limits and the decision.",
+      "false_pass": "A passing badge or smaller files alone could be mistaken for a gain.",
+      "control": "Inspect raw readings and the worst frame. Use PASS RUN_ID evidence or FAIL RUN_ID evidence for measured checks only. Keep untested targets pending.",
       "covers": [
         3
       ]
@@ -1304,6 +1414,314 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:48:20.669679+00:00",
+      "reason": "Alex asked to revise S01 to protect materials, asset imports and rendering and avoid unnecessary systems or code. Replace the broad hook proposal with one limited assessment, an explicit stop and a conditional isolated comparison.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how identical imported maps can share a single resident copy before scene load.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+          "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+          "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C5"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Use a temporary copy of tests/export/export_smoke.gd to enumerate remaps, sum packed .ctex lengths and inspect each affected scene. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "Editor resources mask a broken export.",
+              "control": "Require project.godot absent and verify each textured surface from the pack. If excluding entries, repeat with a divergent pair and require its original dependency to ship.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match seeds, inputs, settings, cache state and audio. Repeat both orders. Compare launch to control, first district, late crowd, final entry, repeat and return to menu. Keep the Metal launch flag and prepared shader state fixed across each pair. Vary only the import bindings.",
+              "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
+              "false_pass": "Identical payload sizes conceal separate GPU allocations.",
+              "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
+              "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
+              "false_pass": "A valid shared RID conceals material bleed.",
+              "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S01 trial use python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Kit geometry and final body animations remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+              "refs": [
+                "R1",
+                "C3",
+                "C5"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy vary the canonical mip setting, replace only its image with a different same-size input and simulate an unavailable target in turn. Restore between cases. Change only spice_cart__albedo.jpg and then only its mip flag. Restore between cases.",
+              "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
+              "false_pass": "An old .scn still points at edited art.",
+              "control": "Inspect unchanged aliases immediately after canonical edits and again after group reimport. Before F5 and in both fresh packs require both aliases to avoid a divergent or unavailable rug_chest. For spice_cart-only edits require spice_stall to keep using rug_chest. Restore sharing across all three after each reset. Preserve the independent rock map. Reject stale packs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
+              "expect": "Exit 0, both files collected, all 18 existing tests pass.",
+              "false_pass": "A filtered run omits final clips.",
+              "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Check S10 pin accounting against BossModels. With S10 pending, retain three get_model results in an isolated process, clear the cache and drop one result. Otherwise release one pin through S10.",
+              "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
+              "false_pass": "Only one body was loaded.",
+              "control": "Verify three distinct scenes and their active materials before release.",
+              "covers": [
+                3
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for mapCopies, textureMiB, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-02T01:54:12.556620+00:00",
+      "reason": "The required art source and ordinary export are absent. Apply the existing stop branch explicitly to each conditional check. Preserve every trial command and its expected result for a future eligible trial. A source decision cannot count as a measured pass.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The decision explains whether one image could safely replace duplicate live allocations with no new system. A supported stop leaves assets and code untouched.",
+              "refs": [
+                "R1",
+                "C2",
+                "C4",
+                "C6",
+                "C7"
+              ]
+            },
+            {
+              "text": "A recommendation to share requires lower measured memory and unchanged import settings, appearance, responsiveness and gameplay on each qualified target.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4",
+                "C6"
+              ]
+            },
+            {
+              "text": "Report the baseline, any matched change, drawbacks and remaining gaps in plain English. Keep incomplete checks pending.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C5"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Read the decision against the current source, target evidence and diff. If stopped, verify the documented reason and that no project assets or game code changed. Skip trial-only checks and record them as unrun.",
+              "expect": "Credit no savings for a stop. A blocked measurement stays pending. Trial-only criteria apply only to a candidate.",
+              "false_pass": "An asset change can hide inside a reimport or a new export filter.",
+              "control": "Check tracked and untracked changes and both export presets. Verify the only trial difference is the intended image dependency and its ordinary generated outputs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trial only. On Windows check Desktop with bash scripts/ci/export_smoke.sh and Boost with pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\". Inspect each fresh PCK outside the project using the existing smoke runner, full manifest and world hash.",
+              "expect": "Both packs load all three models independently. No missing paths or changed settings. Check the 600-tick result and actual total pack size.",
+              "false_pass": "Editor resources mask a broken pack. Old individual files can still ship.",
+              "control": "Require expect_pack=1 outside the editor project, confirm all three resolved images, count .ctex entries and compare package size to its own control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trial only. Alternate at least three S00 pairs per available target in both orders. Match room, seed, camera, inputs, audio, graphics, cap, cache and Metal preparation. Measure from kit warmup through first draw and a return visit.",
+              "expect": "One image allocation for the trio. Require a paired median reduction in resident texture bytes above measurement resolution and control range, with improvement in both orders. No repeatable loss in process or GPU peaks, p95/p99, worst frames, missed deadlines or control time.",
+              "false_pass": "Savings can move into first use or vanish on revisit.",
+              "control": "Check clean runs through first combat. Separate cover removal, actual control and displayed movement. Never add process and GPU figures.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trial only. Compare matched Market close-ups and distant views at the same lighting and camera. Confirm all three IDs on screen across the captures. Check the normal trader substitution separately. Cross two consecutive portals, die and restart twice, then Continue.",
+              "expect": "Same color, detail, edges, shadows, fades and wall binding. Preserve collision, minimap, sound, input, 60 Hz simulation, actor order, RNG, damage and saves.",
+              "false_pass": "The trader hides the stall or all three props fade together.",
+              "control": "Use matched low-effects runs for the original stall and normal scenery runs for the trader. Compare each setting to its own control. Watch a neighbor as one prop fades. Inspect visible walls against collision after each transition.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For an actual trial run python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID, then run python3 docs/optimization/measure.py add FILE and python3 docs/optimization/measure.py check. Review the report and evidence slots in docs/optimization/index.html.",
+              "expect": "Same fields and paired order. Explain the change against the previous and original matched builds, separate disk from memory and state quality, limits and the decision.",
+              "false_pass": "A passing badge or smaller files alone could be mistaken for a gain.",
+              "control": "Inspect raw readings and the worst frame. Use PASS RUN_ID evidence or FAIL RUN_ID evidence for measured checks only. Keep untested targets pending.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Identify actual duplicate memory or document the specific reason to stop before any trial.",
+              "refs": [
+                "R1",
+                "C2",
+                "C4",
+                "C7"
+              ]
+            },
+            {
+              "text": "Any trial uses only ordinary asset export and import. The three independent materials, settings, geometry and rendering match the control.",
+              "refs": [
+                "R1",
+                "C1",
+                "C6",
+                "C7"
+              ]
+            },
+            {
+              "text": "Record matched controls and evidence limits before comparison. Explain what the player would gain, if anything.",
+              "refs": [
+                "R1",
+                "C3",
+                "C5"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Verify source ownership and existing export support first. If either is missing, record the gap and stop. Otherwise compare image bytes, import settings and target payloads. Inspect live texture paths, RIDs and simultaneous backing bytes after warmup and at Market entry.",
+              "expect": "Identify redundant live allocations or explain why no trial is justified. Confirm an existing common source and ordinary export are available before attempting a trial.",
+              "false_pass": "Three log entries or GPU handles can still refer to shared storage.",
+              "control": "Trace each cached material to its backing allocation in the same capture. Missing evidence is unknown. Never infer GPU bytes from file size.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trial only. In an isolated project use the current Godot 4.8 workflow for fresh and incremental imports. Use bash scripts/native/import.sh with the matching debug extension. Inspect ResourceLoader.get_dependencies, UID resolution and the active materials. Export just the cart with a visibly different test image, then restore it.",
+              "expect": "Shared trial resolves one image with three separate materials. Only the cart changes in the split test. Existing UIDs, import settings, mesh data, UVs, colors, filtering, mips, alpha and all other slots match. No new errors.",
+              "false_pass": "An old imported scene hides stale references, or copying one whole material masks a lost override.",
+              "control": "Compare each prop to itself. Check all three on the first normal import after each edit. Reject manual cleanup or retries beyond the normal workflow.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trial only. In the disposable project with the matching debug extension run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd -gexit.",
+              "expect": "Exit zero. Both suites collected and all ten existing cases pass.",
+              "false_pass": "A non-null material can still hold the wrong image.",
+              "control": "Inspect the every-piece bounds, missing model fallback and trader wall binding tests. Use the separate rendered comparison for appearance.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Only after the source and residency checks, before a trial use python3 docs/optimization/measure.py template S01 TARGET and add the filled control with python3 docs/optimization/measure.py add FILE. Use separate metal, boost and safe records. Save trial files outside the game tree.",
+              "expect": "Record mapCopies, textureMiB, packMiB and applicable common metrics in their defined units. Explain nulls, settings, builds, route, samples, raw evidence and limits.",
+              "false_pass": "A historical startup trace cannot establish the resident bytes of these props.",
+              "control": "Confirm the same three models, device, timing window and cache state. If only a static stop is supported, document it without creating a run.",
+              "covers": [
+                3
               ]
             }
           ]

@@ -8,6 +8,8 @@ S17 refreshed the 23 symbols and 34 location entries across 29 source lines for 
 
 S04 refreshed the 12 symbols and 127 location entries across 74 source lines for [FloorPlan](../src/app/floor_plan.gd#L147). Only [arena builds](../src/app/floor_plan.gd#L167) now compile the final bodies. The compiler, encounter and save relationships remain. [See the measured results](RESOURCE_INVESTIGATION.md#s04-final-boss-setup).
 
+[S01](RESOURCE_INVESTIGATION.md#s01-market-textures) traced kit warmup through model loading and the solid and faded materials. The three Market props keep separate image dependencies. No runtime relationship changed.
+
 ## Corpus Check
 - Selected scope covers 2,422 files, including eight updated and three newly indexed files. The initial scan skipped 11 sensitive files.
 
