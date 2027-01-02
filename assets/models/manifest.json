@@ -414,7 +414,7 @@
     {
       "id": "mender",
       "path": "assets/models/enemies/mender.glb",
-      "sha256": "7919cbf17d5567b3871626f5a518a835da4351ceb56ce577bd60fced3a484783"
+      "sha256": "0470c36d6bc8858e6824c7b6f796bb8698d5fe135a4d43b867af81915a258150"
     },
     {
       "id": "shield_bearer",
@@ -1672,6 +1672,11 @@
       "id": "frontier_fields",
       "path": "assets/textures/kit/frontier_fields.png",
       "sha256": "126429b7d3f5aa6f9059e1b33280cf13b4892a9ab115d362b8363fe11ecb4e9c"
+    },
+    {
+      "id": "shore_ice",
+      "path": "assets/textures/kit/shore_ice.png",
+      "sha256": "17d4a72108d2cb8f799eb3792556b8b00de3db28581c9e7e60cd8c85d8708bbf"
     },
     {
       "id": "scatter_contact",
