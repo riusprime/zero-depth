@@ -95,3 +95,39 @@ func test_you_are_hurt_when_the_wave_reaches_you_not_before() -> void:
 		hurt_at, due - 4, due + 4, "when the wave reaches %.1f m out (tick %d)" % [along, due]
 	)
 	assert_gt(hurt_at, 10, "not at the start of the strike, with the first spikes at the boss")
+
+
+func test_phase_two_brace_to_first_damage_at_both_distances() -> void:
+	for distance: float in [3.0, 15.0]:
+		var scene := _fight(Vector2(distance, 0))
+		var w: World = scene[0]
+		var id: int = scene[1]
+		var a := w.actors
+		var i := a.index_of(id)
+		a.hp[i] = BossGates.floor_hp(w, i)
+		var transition := w.tick
+		w.step(InputFrame.new())
+		assert_eq(a.state[i], BossAi.GATE)
+		BossQuake.drop(w, id)  # Clear the line for this timing measurement.
+		BossLab.through_gate(w, id)
+		var windup := w.tick
+		var atk := _atk(w, id)
+		assert_eq(windup - transition, BossGates.GATE_TICKS + 1)
+		assert_eq(atk.id, &"shock_lanes_brace")
+		assert_eq(a.state_t[i], 0)
+		assert_eq(atk.lock_ticks, 33)
+		CombatLab.idle(w, 144)
+		var impact := w.tick
+		assert_eq(a.state[i], EnemyAi.State.ACTIVE)
+		assert_eq(a.state_t[i], 0)
+		var hit := CombatLab.until(
+			w, func(world: World) -> bool: return world.actors.hp[0] < LONG, 60
+		)
+		var travel := distance - a.radius[i] - w.player.radius_m
+		assert_between(hit, int(travel / atk.speed) - 1, int(travel / atk.speed) + 1)
+		gut.p(
+			(
+				"Gate %d, warning %d, fist %d, first damage +%d ticks at %s m"
+				% [transition, windup, impact, hit, distance]
+			)
+		)

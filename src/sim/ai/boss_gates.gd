@@ -79,6 +79,8 @@ static func begin(w: World, i: int, b: int, gate: int) -> void:
 	var e := w.emit_event(SimEvent.Kind.STATUS_APPLY, a.ids[i], a.ids[i], a.ids[i], a.pos(i))
 	e.effect_id = EFFECT
 	e.amount = gate
+	if a.kinds[i] == ActorStore.Kind.GRAFTHEART:
+		return  # Reinforcements arrive on the petal fan, away from the gate’s seed counter.
 	if BossTwin.is_twin(w, i):
 		return  # One boss, one set of adds (its boss's gate brings them)
 	var kinds := add_kinds(w)

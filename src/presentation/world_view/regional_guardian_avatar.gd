@@ -75,3 +75,38 @@ func _owner_plays() -> Dictionary:
 	for cast in COUNTER_CASTS:
 		plays[StringName(String(cast) + BossAnimator.SHIELDED_SUFFIX)] = {"anim": cast}
 	return plays
+
+
+## Layer the thrust on the flower and its branches. The authored clip still
+## owns the body and all four planted feet. The core follows the posed calyx.
+func _pose_rig(_dt: float) -> void:
+	if model_id() != &"boss_graftheart" or _dying or ViewPrefs.reduced_motion:
+		return
+	var t := float(_state_ticks) + clampf(_since_sync * 60.0, 0.0, 0.999)
+	var lean := _graftheart_lean(t)
+	if is_zero_approx(lean):
+		return
+	poser.shift(&"calyx", Vector3(0.19 * lean, -0.07 * lean, 0))
+	poser.turn(&"calyx", Vector3.BACK, -0.22 * lean)
+	poser.turn(&"crest", Vector3.BACK, 0.12 * lean)
+	poser.turn(&"branch_L", Vector3.UP, 0.16 * lean)
+	poser.turn(&"branch_R", Vector3.UP, -0.16 * lean)
+
+
+func _graftheart_lean(t: float) -> float:
+	var tk := _attack_ticks
+	match _state:
+		WorldReader.STATE_WINDUP:
+			# Gather, then drive through the last part of the warning.
+			var progress := t / maxf(1.0, tk.x)
+			return -0.36 * smoothstep(0.0, 0.55, progress) + 1.36 * smoothstep(0.7, 1.0, progress)
+		WorldReader.STATE_ACTIVE:
+			return 1.0 - 0.5 * smoothstep(0.0, maxf(1.0, tk.y), t)
+		WorldReader.STATE_RECOVER:
+			return 0.5 * (1.0 - smoothstep(0.0, maxf(1.0, tk.z), t))
+		WorldReader.STATE_STAGGERED:
+			# A seed catches the thrust. Snap back before sagging over the pin.
+			var recoil := 1.0 - 2.15 * smoothstep(0.0, 8.0, t)
+			var droop := 0.52 * (1.0 - smoothstep(100.0, 148.0, t))
+			return lerpf(recoil, droop, smoothstep(8.0, 32.0, t))
+	return 0.0
