@@ -2,7 +2,7 @@ class_name ProximityLoops
 extends RefCounted
 ## The sounds things make as the hero comes near: a ground item's glimmer, a chest or altar's hum, a cracked wall's
 ## rumble, an enemy's growl. Each is a looping cue (AudioCueDefinition.loop) that gets louder as the hero closes in
-## and is silent past the cue's max_dist. Loudness is (1 - d / max_dist)^2; at most MAX_TOTAL loops sound at once and
+## and fades to silence via SfxMixer.world_gain. At most MAX_TOTAL loops sound at once and
 ## MAX_PER_CATEGORY of a kind. The time-limited door guide takes precedence, then the nearest sources play
 ## (ties by id). Each loop is panned where its source stands. It reads the sim through the reader.
 
@@ -13,8 +13,6 @@ const CAT_ENEMY := &"enemy"
 const CAT_GATE := &"gate"
 const CAT_ABYSS := &"abyss"
 const CAT_TIMED_DOOR := &"timed_door"
-## The guide is audible from either switch, even when they are two rooms away.
-const TIMED_SWITCH_RANGE_SHARE := 0.6
 const CATEGORIES: Array[StringName] = [
 	CAT_ITEM, CAT_CHEST, CAT_CRACK, CAT_ENEMY, CAT_GATE, CAT_ABYSS, CAT_TIMED_DOOR
 ]
@@ -32,7 +30,7 @@ const CUE_OF := {
 const MAX_TOTAL := 5
 const MAX_PER_CATEGORY := 2
 ## The distance a cue with no max_dist of its own is heard from, in metres (starting value).
-const DEFAULT_MAX_DIST := 12.0
+const DEFAULT_MAX_DIST := SfxMixer.RANGE_METRES
 ## A loop below this linear gain is stopped.
 const SILENT_GAIN := 0.002
 ## How fast a loop's gain moves toward its target (linear gain per second): a fast walk never pops a loop in.
@@ -69,14 +67,6 @@ func build(parent: Node, cues: Dictionary, bank: AudioStreamBank) -> void:
 			_slots[_key(cat, k)] = {"player": p, "target": 0.0, "gain": 0.0, "cue": cue}
 
 
-## The linear gain at distance `d` for a loop heard from `max_dist`: 1 at the source, 0 at the edge.
-static func gain_at(d: float, max_dist: float) -> float:
-	if max_dist <= 0.0 or d >= max_dist:
-		return 0.0
-	var f := 1.0 - maxf(d, 0.0) / max_dist
-	return f * f
-
-
 ## Which loops sound, from `emitters` (each [category, id, sim position]) heard at `from`: an array of
 ## [category, slot, id, position, gain] for the loops chosen. `max_dists` is category -> metres.
 static func plan(from: Vector2, emitters: Array, max_dists: Dictionary) -> Array:
@@ -84,7 +74,7 @@ static func plan(from: Vector2, emitters: Array, max_dists: Dictionary) -> Array
 	for e: Array in emitters:
 		var m: float = max_dists.get(e[0], DEFAULT_MAX_DIST)
 		var d := from.distance_to(e[2])
-		if d < m and (e[0] != CAT_TIMED_DOOR or gain_at(d, m) > SILENT_GAIN):
+		if d < m and SfxMixer.world_gain(d, m) > SILENT_GAIN:
 			near.append([d, e[1], e[0], e[2], m])
 	near.sort_custom(_nearer)
 	var count := {}
@@ -96,7 +86,7 @@ static func plan(from: Vector2, emitters: Array, max_dists: Dictionary) -> Array
 		if used >= MAX_PER_CATEGORY:
 			continue
 		count[n[2]] = used + 1
-		out.append([n[2], used, n[1], n[3], gain_at(n[0], n[4])])
+		out.append([n[2], used, n[1], n[3], SfxMixer.world_gain(n[0], n[4])])
 	return out
 
 
@@ -126,13 +116,7 @@ func update(reader: WorldReader) -> void:
 	if reader.has_cracked_wall() and not reader.crack_broken():
 		emitters.append([CAT_CRACK, 0, reader.crack_door_center()])
 	if maxes.has(CAT_TIMED_DOOR) and _guide_to_timed_door(reader, from):
-		var door := reader.timed_door_center()
-		var reach: float = maxes[CAT_TIMED_DOOR]
-		for i in reader.timed_switch_count():
-			var button := reader.interactable_pos(reader.timed_switch_entry(i))
-			reach = maxf(reach, door.distance_to(button) / TIMED_SWITCH_RANGE_SHARE)
-		maxes[CAT_TIMED_DOOR] = reach
-		emitters.append([CAT_TIMED_DOOR, 0, door])
+		emitters.append([CAT_TIMED_DOOR, 0, reader.timed_door_center()])
 	# Each portal grows independently. Proximity never changes the route.
 	if not reader.ascension_floor() and reader.route_taken() < 0:
 		if reader.portal_form_progress(WorldReader.ROUTE_NORMAL) >= 0.87:

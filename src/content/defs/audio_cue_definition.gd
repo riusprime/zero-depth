@@ -30,7 +30,7 @@ const BUSES: Array[StringName] = [&"sfx", &"ui", &"ambience"]
 ## A proximity loop (ProximityLoops): it plays on its own looping voice, louder as the hero nears its source and
 ## silent past max_dist metres, instead of as a one-shot.
 @export var loop := false
-@export var max_dist := 12.0
+@export var max_dist := 30.0
 ## Shown on the caption line when captions are on; empty = no caption.
 @export var caption_key: StringName = &""
 

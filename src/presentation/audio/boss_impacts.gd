@@ -2,6 +2,48 @@ extends RefCounted
 
 var prism_live := false
 var _last_active := {}
+var _echo_t := {}  # Per Clockwork Judge, the echo tick whose ghost strikes last sounded (each strikes once).
+var _shade_dark := false  # The Lantern Shade's room as last heard: dark, and each lantern lit.
+var _shade_lit: Array[bool] = []
+
+
+## The Clockwork Judge's echo: a ghost strike landing this tick chimes where it lands.
+func echo_strikes(reader: WorldReader, i: int, id: int, out: Array) -> void:
+	var e := reader.boss_echo(i)
+	if int(e.get("phase", WorldReader.ECHO_NONE)) != WorldReader.ECHO_REPLAY:
+		return
+	var now := int(e["t"])
+	if int(_echo_t.get(id, -1)) == now:
+		return
+	_echo_t[id] = now
+	for p: Dictionary in e["path"]:
+		if int(p["at"]) == now:
+			out.append([&"boss_judge_echo", p["pos"], 0.8])
+
+
+## The Lantern Shade's light: the room snuffed as the dark falls, a lantern going out (a Snuff, or burnt
+## down) where it stands, a lantern relit where it stands.
+func shade_light(reader: WorldReader, out: Array) -> void:
+	var l := reader.boss_light()
+	if l.is_empty():
+		return
+	var dark := bool(l["dark"])
+	var lamps: Array = l["lamps"]
+	if dark and not _shade_dark:
+		out.append([&"boss_shade_snuff", null, 1.0])
+	elif _shade_dark and not dark and bool(l.get("exposed", false)):
+		out.append([&"boss_shade_relight", null, 0.9])  # One chord for the completed circuit.
+	elif dark:
+		for k in mini(lamps.size(), _shade_lit.size()):
+			var lit := bool(lamps[k]["lit"])
+			if lit != _shade_lit[k]:
+				out.append(
+					[&"boss_shade_relight" if lit else &"boss_shade_snuff", lamps[k]["pos"], 0.8]
+				)
+	_shade_dark = dark
+	_shade_lit.clear()
+	for s: Dictionary in lamps:
+		_shade_lit.append(bool(s["lit"]))
 
 
 ## The actor scan runs each tick. Multi-hit attacks can land many times without changing state.
