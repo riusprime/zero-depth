@@ -41,11 +41,10 @@ func step(main: Main) -> bool:
 	if main.loads.stopping or main.run != null or main.view != null:
 		return ViewWarmup.common_done()
 	if not _reading:
-		if not _available.try_wait():
-			return false
-		_reading = true
-	if not _meshes.is_empty():
-		_read_surfaces()
+		_reading = _available.try_wait()
+	if not _reading or not _meshes.is_empty():
+		if _reading:
+			_read_surfaces()
 		return false
 	if not _started:
 		if not _assets.try_wait():

@@ -2,7 +2,9 @@ extends "res://scripts/checks/transition_frames.gd"
 ## Write one fresh archive. Metal can crash serializing a previously loaded
 ## archive after new descriptors have been added to it.
 
-class BiomeRoute extends "res://scripts/checks/transition_route.gd":
+
+class BiomeRoute:
+	extends "res://scripts/checks/transition_route.gd"
 	var recording_more := false
 
 	func _ready_floor(index: int) -> void:
@@ -30,9 +32,12 @@ class BiomeRoute extends "res://scripts/checks/transition_route.gd":
 
 
 func _start() -> void:
-	if not OS.has_feature("macos") or (
-		OS.get_environment("ZD_METAL_RECORD").is_empty()
-		and OS.get_environment("ZD_METAL_CAPTURE") != "1"
+	if (
+		not OS.has_feature("macos")
+		or (
+			OS.get_environment("ZD_METAL_RECORD").is_empty()
+			and OS.get_environment("ZD_METAL_CAPTURE") != "1"
+		)
 	):
 		quit(2)
 		return
