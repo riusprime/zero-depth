@@ -3,7 +3,7 @@ extends "fold_review.gd"
 ## -s scripts/shots/heart_cycle.gd -- void D:/review normal --boost-graphics
 ## Add --loss for the collapse, --movie for every frame, --es for Spanish.
 ## Rehearsal shortcuts are confined here. Invulnerability is only for the hero,
-## defense is entered directly, and target damage and dash positions are staged.
+## defense starts on the normal clock, and target damage and dash positions are staged.
 
 var _movie := false
 var _loss := false
@@ -26,14 +26,13 @@ func _region() -> void:
 	_main.ui.show()
 	_main.fps_counter.hide()
 	_main.view.rig.settle_follow()
-	if z.state != AbyssState.Mode.IDLE:
+	if not z.defending():
 		push_error("Could not enter the Heart court")
 		_failed = true
 		return
-	AbyssSiege.begin(_world, z)
 	var ticks := 0
 	var last := &""
-	for frame in 4 * AbyssSiege.WAVE + 900:
+	for frame in AbyssWaves.DURATION + 1200:
 		var mode := z.display_state()
 		if mode != last:
 			print("HEART_CYCLE frame=", frame, " mode=", mode, " shattered=", z.shattered)
@@ -67,14 +66,22 @@ func _region() -> void:
 
 
 func _walk_to_lane(z: AbyssState, frame: int) -> void:
-	var side := AbyssSiege.point(z, z.cursor)
-	if z.age == 0:
-		print("HEART_LANE frame=", frame, " wave=", z.cursor, " pillar=", side)
+	var side := z.lane
+	var age := z.defense_ticks % AbyssWaves.WAVE
+	if age == 0:
+		print(
+			"HEART_LANE frame=",
+			frame,
+			" wave=",
+			z.defense_ticks / AbyssWaves.WAVE,
+			" pillar=",
+			side
+		)
 	var input := InputFrame.new()
 	var goal := z.anchor(_world, side) - Kin.dir(side * 1024) * 2.2
 	goal += Kin.dir((side + 1) * 1024) * 2.5
 	var offset := goal - _world.player_pos()
-	if z.age > 30 and Kin.length(offset) > 0.3:
+	if age > 30 and Kin.length(offset) > 0.3:
 		input.move = InputLatch.quantize_move(offset.normalized())
 	var mouth := AbyssSiege.mouth(z, side, false)
 	input.aim_angle = Kin.angle_of(mouth - _world.player_pos())
@@ -110,7 +117,10 @@ func _release(z: AbyssState, side: int) -> void:
 func _sample(z: AbyssState) -> bool:
 	match z.display_state():
 		&"defense":
-			return z.age == 52 or (z.cursor < 2 and z.age in [212, 245, 313, 372])
+			var age := z.defense_ticks % AbyssWaves.WAVE
+			return (
+				age == 80 or (z.defense_ticks < 2 * AbyssWaves.WAVE and age in [113, 188, 274, 364])
+			)
 		&"consume":
 			return z.age in [42, 84]
 		&"rupture":

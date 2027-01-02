@@ -97,7 +97,11 @@ func _build_id() -> StringName:
 
 func _plan() -> FloorPlan:
 	var def: RunDefinition = _repo.get_def(&"run", RunSaver.RUN_ID)
-	for seed_value in range(42, 68):
+	var require_forge := _study == "void" and _variant == "record"
+	for seed_value in range(42, 298 if require_forge else 68):
+		# The recording covers both devices. A normal gameplay seed can now lack a forge.
+		if require_forge and FusionShrine.roll(seed_value, def.floors) != 3:
+			continue
 		var run := RunState.start(seed_value, ContentCompiler.compile_run(def), _build_id())
 		run.floor_index = 3
 		run.routes = PackedInt32Array([0, 0, 0])

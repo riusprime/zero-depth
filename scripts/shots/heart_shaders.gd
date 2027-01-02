@@ -54,6 +54,8 @@ func _run(host: SceneTree) -> bool:
 		or _view.island.arcades.feet.multimesh.visible_instance_count < 4
 	):
 		return false
+	# Sample each cast in isolation before advancing the wave clock.
+	_z.trial = AbyssState.Trial.PATTERNS
 	if not await _groups():
 		return false
 	if not await _beam():
@@ -123,20 +125,31 @@ func _cast(move: int, label: String) -> bool:
 	return _view.shots.tail.multimesh.visible_instance_count > 0
 
 
-func _ritual() -> bool:
-	_z.quiet()
+func _defense() -> bool:
+	AbyssGuard.clear_danger(_w)
 	_z.phase = 0
-	_z.shift(S.IDLE, 90)
-	AbyssSiege.begin(_w, _z)
+	AbyssWaves.begin(_w, _z)
 	await _pose(51, "rifts")
-	if _view.rifts.mouths.multimesh.visible_instance_count != 1:
+	if _view.rifts.mouths.multimesh.visible_instance_count != 2:
 		return false
-	_z.trial = AbyssState.Trial.PATTERNS
+	await _pose(50, "lift")
+	if AbyssWaves.lift(_z) <= 0.0 or AbyssWaves.force(_z) > 0.0:
+		return false
+	await _pose(64, "pull")
+	return AbyssWaves.force(_z) > 0.0 and _view.rifts.shards.multimesh.visible_instance_count > 0
+
+
+func _ritual() -> bool:
+	if not await _defense():
+		return false
 	for k in 2:
-		AbyssAnchors.begin(_w, _actor, _z)
-		AbyssGuard.clear_danger(_w)
-		await _pose(26, "consume-" + str(k))
-		if _z.state != S.CONSUME or _view.anchors.glints.multimesh.visible_instance_count != 4:
+		if k > 0:
+			AbyssSiege.reset(_w, _z)
+		# Skip repeated waves. Let the actual deadline clear the cast, withdraw
+		# extra hunters and start the two- or three-crystal traversal.
+		_z.defense_ticks = AbyssWaves.DURATION - 1
+		await _pose(27, "consume-" + str(k))
+		if not _z.traversing() or _view.anchors.glints.multimesh.visible_instance_count != 4:
 			return false
 		AbyssGuard.blocked(_w, _actor, _center + Vector2.RIGHT)
 		await _pose(5, "absorb-" + str(k))
