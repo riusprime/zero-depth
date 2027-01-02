@@ -531,7 +531,14 @@ func test_the_arena_is_drawn_round_from_the_sims_ring() -> void:
 		assert_true(art.contains("`%s`" % id), "%s is an art request (ART_LIST §7)" % id)
 
 
-func test_the_colossus_spikes_erupt_as_stone_spikes() -> void:
+func test_the_colossus_eruptions_use_their_own_crown_at_every_setting() -> void:
+	for still in [false, true]:
+		ViewPrefs.reduced_motion = still
+		_check_crown()
+	ViewPrefs.reduced_motion = false
+
+
+func _check_crown() -> void:
 	var w := _arena(206)
 	FinalLab.past_rise(w)
 	var i := FinalLab.body(w)
@@ -549,6 +556,10 @@ func test_the_colossus_spikes_erupt_as_stone_spikes() -> void:
 		spikes.sync(reader)
 		most = maxi(most, spikes.strike_count())
 		drawn = maxi(drawn, spikes.spike_count())
+		assert_eq(spikes._node.multimesh.visible_instance_count, 0)
+		assert_eq(spikes._crown.multimesh.visible_instance_count, spikes.spike_count())
+	assert_ne(spikes._crown.multimesh.mesh, spikes._node.multimesh.mesh)
+	assert_eq(spikes._crown.multimesh.mesh.get_faces().size(), 108 * 3)
 	assert_gt(most, 6, "a strike per spike disc")
 	assert_gt(drawn, 30, "clusters of spikes stand")
 	assert_lte(spikes.pooled(), StoneSpikeViews.MAX_SPIKES)

@@ -359,12 +359,12 @@ func test_last_lamp_restores_the_stage_and_shows_one_vulnerable_cue() -> void:
 	w.bosses.shade_dark = 1
 	_step(w, view, reader, Vector2(-2, -2), 60)
 	assert_lt(stage.sun.light_energy, 0.4)
-	audio._shade_light(reader, [])
+	audio.impacts.shade_light(reader, [])
 	w.bosses.lamp_t = PackedInt32Array([120, 120, 120, 0])
 	_step(w, view, reader, Vector2(-4.75, 0), 1)
 	var sounds := []
-	audio._shade_light(reader, sounds)
-	audio._shade_light(reader, sounds)
+	audio.impacts.shade_light(reader, sounds)
+	audio.impacts.shade_light(reader, sounds)
 	assert_eq(sounds.size(), 1)
 	assert_eq(sounds[0][0], &"boss_shade_relight")
 	assert_eq(view.lamps_lit(), 4)

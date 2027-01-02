@@ -1,8 +1,7 @@
 extends GutTest
 ## Optional routes (v0.5.0 RT, R5) through main.tscn with real input only: the dev panel (backtick, mouse clicks:
 ## God mode for the walk, Kill boss) stands in for the fight as in test_e2e_portal; the left stick walks through the
-## boss door and the boss dies. v0.9.0 DP (owner Q26b: "the purple portal should be linked to one of the new puzzles
-## or events, not be there as default"; "never in floor 1"): floor 1 has no purple runes, so its boss opens the gate
+## boss door and the boss dies. The default stage seed rolls no purple runes on floor 1, so its boss opens the gate
 ## alone: no Deep gate is built, the HUD names one portal and the minimap has none. Earning it and taking it into a
 ## Deep floor (the card, the ×1.25, the epic altar) is test_e2e_purple_portal's.
 
@@ -41,7 +40,7 @@ func test_floor_one_opens_the_gate_alone() -> void:
 	var w := e.world()
 	var f := w.floor_layout
 	var reader := main.driver.reader
-	assert_false(reader.has_deep_portal(), "floor 1 has no Deep gate")
+	assert_false(reader.has_deep_portal(), "this seed has no Deep gate on floor 1")
 	assert_null(w.purple, "and no purple runes to earn one")
 	assert_null(main.view.deep_gate, "none is built")
 	await e.tap(KEY_QUOTELEFT)

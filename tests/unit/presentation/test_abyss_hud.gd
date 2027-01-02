@@ -264,3 +264,85 @@ func test_each_target_matches_its_screen_corner_and_switches_without_stale_warni
 	assert_false(cue.detail.visible)
 	assert_false(cue.compass.visible)
 	assert_true(cue.glyph.visible)
+
+
+func test_combined_clock_and_following_lane_fit_in_both_languages() -> void:
+	AbyssWaves.begin(_w, _heart)
+	for code in ["en", "es"]:
+		TranslationServer.set_locale(code)
+		for index in 4:
+			_heart.lane = index
+			_heart.defense_ticks = 60
+			_bar.sync(_reader)
+			var cue := _bar.heart
+			assert_eq(cue.timer.text, "44.0 s" if code == "en" else "44,0 s")
+			assert_eq(cue.instruction.text, tr(BossBar.HeartObjective.TARGET[index]))
+			assert_true(cue.detail.text.contains(tr("UI_PILLAR_KEEP") % [4, 2]))
+			assert_false(cue.detail.text.contains("UI_"))
+			assert_lte(cue._used, BossBar.BAR.x)
+			assert_false(cue.glyph.visible)
+
+
+func test_earned_repeat_pick_shows_during_short_victory() -> void:
+	_heart.first_clear = false
+	_heart.shift(S.VICTORY, 75)
+	var info := _reader.abyss()
+	info.bonus_pick = true
+	for locale in ["en", "es"]:
+		TranslationServer.set_locale(locale)
+		_bar.heart.sync(info, 600.0)
+		assert_true(_bar.heart.visible)
+		assert_eq(_bar.heart.instruction.text, tr(&"UI_ABYSS_BONUS"))
+		assert_string_contains(_bar.heart.instruction.text, "+1")
+		assert_false(_bar.heart.glyph.visible)
+
+
+func test_hidden_rift_still_shows_its_bearing_and_reserved_count_until_release() -> void:
+	AbyssWaves.begin(_w, _heart)
+	var cue := _bar.heart
+	for code in ["en", "es"]:
+		TranslationServer.set_locale(code)
+		for i in 4:
+			_heart.lane = i
+			_heart.hunter_mask = (1 << (i + 1)) - 1
+			_heart.defense_ticks = AbyssWaves.TELL - 1
+			_bar.sync(_reader)
+			var delta := AbyssWaves.hunter_mouth(_heart) - _heart.center
+			assert_eq(cue._bearing, MinimapView.turn(delta).normalized())
+			assert_true(cue.flank.visible)
+			assert_eq(cue._hunters, i + 1)
+			assert_lte(cue._used, BossBar.BAR.x)
+			assert_lt(cue.timer.get_rect().end.x, cue.flank.position.x)
+			_heart.defense_ticks += 1
+			_bar.sync(_reader)
+			assert_false(cue.flank.visible)
+			assert_eq(cue._hunters, 0)
+	_heart.defense_ticks = AbyssWaves.DURATION
+	AbyssAnchors.begin(_w, _i, _heart)
+	_heart.hunter_mask = 3
+	for code in ["en", "es"]:
+		TranslationServer.set_locale(code)
+		for device in ["", "Xbox Controller", "Wireless Controller"]:
+			cue.pad_active = device != ""
+			cue.joy_name = device
+			_bar.sync(_reader)
+			assert_eq(cue._hunters, 2)
+			assert_true(cue.glyph.visible)
+			assert_lte(cue._used, BossBar.BAR.x)
+			assert_lt(cue.timer.get_rect().end.x, cue.flank.position.x)
+
+
+func test_last_shell_has_an_action_cue_and_no_false_timer() -> void:
+	_heart.defense_ticks = AbyssWaves.DURATION
+	_heart.exposed = 540
+	_heart.shift(S.RUPTURE, 540)
+	for locale in ["en", "es"]:
+		TranslationServer.set_locale(locale)
+		_heart.cycle = 2
+		_bar.sync(_reader)
+		assert_true(_bar.heart.timer.visible)
+		assert_eq(_bar.heart.instruction.text, tr(&"UI_ABYSS_OPEN"))
+		_heart.cycle = 3
+		_bar.sync(_reader)
+		assert_false(_bar.heart.timer.visible)
+		assert_eq(_bar.heart.instruction.text, tr(&"UI_ABYSS_FINISH"))

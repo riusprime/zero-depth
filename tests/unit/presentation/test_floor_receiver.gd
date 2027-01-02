@@ -450,3 +450,29 @@ func test_reduced_motion_has_no_shake_wobble_zoom_or_rise() -> void:
 	assert_false(altar.get_node("ArrivalStreams").visible)
 	assert_false(altar.get_node("FocusGem").visible)
 	assert_false(altar.dust.visible)
+
+
+func test_full_altar_and_restart_both_land_at_contact_once() -> void:
+	var audio := AudioEvents.new()
+	for attempt in 2:
+		var w := _floor(1)
+		var reader := WorldReader.new(w)
+		audio.prime(reader)
+		var contacts := 0
+		var swells := 0
+		var touch := PortalTransitView.arrival_landing_at(true, false)
+		while reader.arriving():
+			w.step(InputFrame.new())
+			for cue: Array in audio.collect(reader):
+				if cue[0] == &"arrival_altar":
+					swells += 1
+				if cue[0] == &"platform_land":
+					assert_between(
+						reader.arrival_progress(), touch, touch + 1.0 / reader.arrival_ticks()
+					)
+					contacts += 1
+			assert_false(
+				audio.collect(reader).any(func(c: Array) -> bool: return c[0] == &"platform_land"),
+				"repeated views of the same tick do not retrigger contact"
+			)
+		assert_eq([swells, contacts], [1, 1], "first arrival and restart both sound once")

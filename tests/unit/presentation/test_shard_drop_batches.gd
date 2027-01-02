@@ -41,10 +41,10 @@ func test_forty_drops_landing_in_one_frame_add_no_node_and_build_no_shape() -> v
 	var nodes := _nodes(s)
 	var built := ShardViews.shapes_built()
 	assert_eq(built, ShardViews.DROP_SIZES * ShardViews.DROP_SHAPES, "every shape built before")
-	for k in 40:  # More than the floor keeps: the cap merges the rest
+	for k in 40:
 		ShardDrops.drop(w, Vector2(-9 + (k % 8) * 2.5, -6 + (k / 8) * 2.5), 1 + (k % 3) * 4)
 	s.sync(r)
-	assert_eq(s.drop_count(), ShardDrops.MAX_ON_FLOOR, "the floor's drops lie there")
+	assert_eq(s.drop_count(), 40, "the floor's drops lie there")
 	assert_eq(_nodes(s), nodes, "no node added")
 	assert_eq(ShardViews.shapes_built(), built, "no shape built")
 	for seq: int in r.shard_drop_seqs():
@@ -169,3 +169,30 @@ func test_staged_crystals_keep_the_original_cluster_and_outline() -> void:
 					errors += 1
 			assert_eq(errors, 0, "matching painted facets and surface orientation")
 		expected.free()
+
+
+func test_dense_floor_grows_batches_and_redraws_distant_stacks_on_approach() -> void:
+	var w := CombatLab.world()
+	var reader := WorldReader.new(w)
+	var s := _view()
+	var home := w.player_pos()
+	var start := w.shards
+	for i in 160:
+		ShardDrops.drop(w, home + Vector2(i % 16, i / 16), 1)
+	ShardDrops.drop(w, home + Vector2(70, 0), 5)
+	s.sync(reader)
+	assert_eq(s.drop_count(), 160)
+	assert_true(_drawn(s, 160))
+	assert_eq(w.shard_drops.total(), 165)
+	w.actors.set_pos(0, home + Vector2(70, 0))
+	s.sync(reader)
+	assert_eq(s.drop_count(), 1)
+	assert_true(_drawn(s, 161))
+	ShardDrops.advance(w)
+	assert_eq(w.shards, start + 5)
+	s.sync(reader)
+	assert_eq(s.pulled_count(), 1)
+	w.actors.set_pos(0, home)
+	s.sync(reader)
+	assert_eq(s.drop_count(), 160)
+	assert_true(_drawn(s, 1))

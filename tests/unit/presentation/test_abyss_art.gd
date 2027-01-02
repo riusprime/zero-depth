@@ -698,6 +698,8 @@ func test_shattering_rock_stops_before_the_gift_even_on_skip_and_repeat() -> voi
 
 
 func test_core_defense_rifts_and_exposed_disk_read_in_both_effect_modes() -> void:
+	_check_combined_tells()
+	_check_live_facets()
 	var host: Node3D = add_child_autofree(Node3D.new())
 	var rifts := Encounter.Incursions.new()
 	rifts.build(host)
@@ -736,3 +738,92 @@ func test_core_defense_rifts_and_exposed_disk_read_in_both_effect_modes() -> voi
 		assert_eq(rifts.mouths.multimesh.visible_instance_count, 0)
 		assert_eq(tethers.keys.multimesh.visible_instance_count, 2)
 		assert_eq(actor._gas.get_shader_parameter(&"breach"), 1.0)
+
+
+func _check_live_facets() -> void:
+	var w := BossLab.world()
+	var i := BossLab.ready_boss(w, &"heart_of_the_abyss", Vector2(6, 0))
+	var z := w.boss_fight.abyss
+	var reader := WorldReader.new(w)
+	var view := _court()
+	AbyssWaves.begin(w, z)
+	z.defense_ticks = AbyssWaves.TELL
+	AbyssWaves.resolve(w, z)
+	var first := w.actors.index_of(z.invaders[4])
+	var other := w.actors.index_of(z.invaders[5])
+	assert_gt(first, 0)
+	assert_gt(other, 0)
+	for calm in [false, true]:
+		ViewPrefs.reduced_motion = calm
+		ViewPrefs.effects_density = "low" if calm else "high"
+		var offset := Vector2(3.0, -6.0) if calm else Vector2(-2.0, 4.0)
+		w.actors.set_pos(first, z.center + offset)
+		w.actors.dead[other] = 0
+		view.sync(reader)
+		var rifts := view.rifts
+		assert_eq(rifts._motes.size(), 2)
+		assert_eq(rifts._motes[0], SimPlane.to_3d(offset, 0.36 + 0.112))
+		assert_true(view.scene.incursions[0].alive)
+		var count := rifts.shards.multimesh.visible_instance_count
+		assert_lte(count, rifts.shards.multimesh.instance_count)
+		w.actors.dead[other] = 1
+		view.sync(reader)
+		assert_eq(rifts._motes.size(), 1)
+		assert_eq(rifts.shards.multimesh.visible_instance_count, count - 2)
+		view.scene.incursions[0].alive = false
+		rifts.draw(view.scene, view.hero, 0.0, 0.0)
+		assert_eq(rifts.shards.multimesh.visible_instance_count, count - 4 - (5 if calm else 10))
+		rifts.sample(reader, {})
+		assert_true(rifts._motes.is_empty())
+
+
+func _check_combined_tells() -> void:
+	var w := BossLab.world()
+	w.actors.set_pos(0, HERO)
+	w.actors.invuln[0] = 100000
+	w.spawn_boss(BossLab.table_index(w, &"heart_of_the_abyss"), Vector2.ZERO)
+	var z := w.boss_fight.abyss
+	var view := _court()
+	var reader := WorldReader.new(w)
+	var body := _make_body()
+	CombatLab.idle(w, w.tuning.boss_intro_ticks + 1 + 76)
+	for reduced in [false, true]:
+		ViewPrefs.reduced_motion = reduced
+		ViewPrefs.effects_density = "low" if reduced else "high"
+		view.sync(reader)
+		assert_eq(view.rifts.mouths.multimesh.visible_instance_count, 2)
+		assert_eq(view.scene.incursions[1].hunters, 3)
+		var debris := view.rifts.shards.multimesh
+		assert_gte(debris.visible_instance_count, 20 + (15 if reduced else 24))
+		assert_lte(debris.visible_instance_count, debris.instance_count)
+		assert_eq(view.scene.drift, 0.0, "lift before inward travel")
+		assert_gt(view.scene.lift, 0.0)
+		assert_eq(view.scene.gravity, 0.0)
+		body.feed(view.scene, HERO)
+		assert_gt(view.shots.tell.multimesh.visible_instance_count, 0)
+	ViewPrefs.reduced_motion = false
+	ViewPrefs.effects_density = "high"
+	z.quiet()
+	z.attack = AbyssState.Move.RAY
+	z.shift(AbyssState.Mode.FIRE, 120)
+	view.sync(reader)
+	assert_eq(view.scene.state, &"defense")
+	assert_eq(view.scene.cast_state, &"fire")
+	assert_true(view.ray.path.visible)
+	assert_true(view.ray.belt.visible)
+	z.defense_ticks = AbyssWaves.DURATION - 1
+	w.step(InputFrame.new())
+	assert_true(z.traversing())
+	CombatLab.idle(w, 60)
+	view.sync(reader)
+	assert_gt(view.shots.tell.multimesh.visible_instance_count, 0)
+	CombatLab.idle(w, 54)
+	view.sync(reader)
+	assert_eq(view.shots._v.size(), 8)
+	assert_false(view.ray.path.visible)
+	CombatLab.idle(w, 60)
+	view.sync(reader)
+	assert_gt(view.scene.drift, 0.0)
+	assert_gt(
+		view.rifts.shards.multimesh.visible_instance_count, 0, "debris even after the tears close"
+	)

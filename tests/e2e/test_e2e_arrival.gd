@@ -131,6 +131,7 @@ func test_the_hero_lands_on_the_altar_then_the_floor_starts() -> void:
 		if id == &"arrival_altar":
 			cued += 1
 	assert_eq(cued, 1, "the altar's sound played once")
+	assert_eq(main.audio.played_log.count(&"platform_land"), 1, "a separate landing")
 	assert_eq(w.run_ticks, 0, "the run's clock waited")
 	# v0.10.5 (owner: "you can clearly see the character half body inside it"): the hero stands on the altar's top.
 	var hero_node := view.actors.actor_node(reader.actor_id(0))

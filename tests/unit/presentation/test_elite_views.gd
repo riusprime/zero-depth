@@ -357,3 +357,20 @@ func test_role_rows_follow_replacements_and_deaths_without_waiting_for_a_tick() 
 	assert_eq(r.elite_indices(), PackedInt32Array([3, 4]))
 	assert_eq(r.boss_indices(), PackedInt32Array([2]))
 	assert_eq(r.boss_index(), -1)
+
+
+func test_sustained_hits_cannot_keep_the_elite_bar_white() -> void:
+	var bar := EliteBar.new()
+	bar.setup("Breaker")
+	add_child_autofree(bar)
+	for i in 12:
+		bar.set_fraction(1.0 - 0.05 * (i + 1))
+		bar.advance_bar(0.05, false, Basis.IDENTITY)
+		if i == 1:
+			assert_eq(bar.chunk_fraction(), 1.0)
+	assert_lt(bar.chunk_fraction(), 0.65)
+	bar.advance_bar(0.201, false, Basis.IDENTITY)
+	assert_almost_eq(bar.chunk_fraction(), 0.4, 0.001)
+	bar.set_fraction(0.3)
+	bar.set_fraction(0.7)
+	assert_eq(bar.chunk_fraction(), 0.7)

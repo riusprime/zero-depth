@@ -262,3 +262,170 @@ func test_every_event_and_curse_string_is_in_both_languages() -> void:
 			var es := String(rows[k][1])
 			assert_false(en.is_empty() or es.is_empty(), "%s en and es" % k)
 			assert_eq(en.count("%s"), es.count("%s"), "%s: same placeholders" % k)
+
+
+func test_resume_mid_charge_pays_once_and_shows_the_actual_fallback_once() -> void:
+	var repo := SharedContent.repo()
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	var plan := FloorPlan.next_floor(SaveLab.run_state(3, 1), def.biomes, {}, true)
+	plan.repo = repo
+	plan.build()
+	var w := plan.world
+	w.boss_flow.arrive_left = 0
+	var k := w.ev.size()
+	w.ev.add(
+		w.take_id(),
+		w.player_pos(),
+		w.floor_layout.start_room,
+		EventLab.event_index(w, &"wandering_drone")
+	)
+	EventLab.open(w, k)
+	EventLab.pick(w, 1)
+	assert_eq(w.ev.defend, k)
+	w.ev.roll_card[k * Events.MAX_CHOICES] = -1  # A legacy acceptance without a preview.
+	w.ev.defend_ticks = w.ev.defend_total - 2
+	var saver := RunSaver.new(RunSaveStore.new())
+	saver.begin_floor(w, plan.run, plan.stage_seed)
+	EventLab.idle(w, 1)
+	saver.close()
+	var back := FloorPlan.continued(plan.run_id, saver.usable(), true)
+	back.repo = repo
+	back.build()
+	assert_eq(back.err, "")
+	w = back.world
+	assert_eq(w.ev.defend_ticks, w.ev.defend_total - 1)
+	var reader := WorldReader.new(w)
+	var hud := EventHud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
+	saver.begin_floor(w, back.run, back.stage_seed)
+	EventLab.idle(w, 1)
+	assert_true(saver.after_tick(w, back.run, back.stage_seed))
+	saver.close()
+	hud.sync(reader)
+	var paid := reader.beacon_received()
+	assert_gte(paid, 0)
+	assert_eq(RunPowers.copies(w, Offers.power_of(paid)), 1)
+	assert_true(hud.payout.visible)
+	assert_eq(hud.payout._title.text, tr(reader.card_info(paid).name_key))
+	assert_not_null(hud.payout._icon.texture)
+	var fresh := EventHud.new()
+	add_child_autofree(fresh)
+	var spent := FloorPlan.continued(plan.run_id, saver.usable(), true)
+	spent.repo = repo
+	spent.build()
+	assert_eq(spent.err, "")
+	assert_eq(spent.world.ev.defend, -1)
+	assert_eq(RunPowers.copies(spent.world, Offers.power_of(paid)), 1)
+	fresh.sync(WorldReader.new(spent.world))
+	assert_false(fresh.payout.visible, "a spent floor must not replay its receipt")
+	EventLab.idle(w, 110)
+	hud.sync(reader)
+	assert_true(hud.payout.visible)
+	EventLab.idle(w, 13)
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
+	assert_eq(RunPowers.copies(w, Offers.power_of(paid)), 1)
+
+
+func test_core_and_beacon_have_distinct_models_and_charge_freezes_outside() -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"unstable_core")
+	var reader := WorldReader.new(w)
+	var saved := ViewPrefs.effects_density
+	for level: String in ["low", "high"]:
+		ViewPrefs.effects_density = level
+		var core := EventPedestalViews.new()
+		add_child_autofree(core)
+		core.setup(reader)
+		assert_true(core.pedestal_root(0).has_node("UnstableCore"))
+		assert_false(core.pedestal_root(0).has_node("PowerBeacon"))
+	ViewPrefs.effects_density = saved
+	EventLab.set_event(w, &"wandering_drone")
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	assert_true(view.pedestal_root(0).has_node("PowerBeacon"))
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	w.ev.defend_ticks = 600
+	w.actors.set_pos(0, w.ev.pos(0) + Vector2.RIGHT * (reader.event_defend_radius_m() + 2))
+	view.sync(reader)
+	view._process(0.01)
+	var angle := view._glyphs[0].rotation.y
+	var energy := view.glyph_energy(0)
+	EventLab.idle(w, 8)
+	view.sync(reader)
+	view._process(0.2)
+	assert_eq(view._glyphs[0].rotation.y, angle)
+	assert_eq(view.glyph_energy(0), energy)
+	assert_eq(reader.event_defend_progress(), 0.5)
+
+
+func test_beacon_waits_for_a_three_of_a_kind_exchange_and_honours_a_skip() -> void:
+	for accept in [false, true]:
+		var w := EventLab.world(3)
+		EventLab.set_event(w, &"wandering_drone")
+		w.challenge_id = &"three_of_a_kind"
+		for k in [RunPowers.Kind.BELL, RunPowers.Kind.VALVE, RunPowers.Kind.HOSPITAL]:
+			assert_true(RunPowers.take(w, k))
+		var reader := WorldReader.new(w)
+		var hud := EventHud.new()
+		add_child_autofree(hud)
+		hud.sync(reader)
+		EventLab.open(w)
+		w.ev.roll_card[0] = Offers.power_code(RunPowers.Kind.SENTENCE)
+		EventLab.pick(w, 1)
+		w.ev.defend_ticks = w.ev.defend_total - 1
+		EventLab.idle(w, 1)
+		assert_true(reader.challenge_swap())
+		hud.sync(reader)
+		assert_false(hud.payout.visible)
+		EventLab.pick(w, InputFrame.PICK_SWAP_BASE if accept else InputFrame.PICK_CANCEL)
+		hud.sync(reader)
+		assert_eq(hud.payout.visible, accept)
+		assert_eq(RunPowers.copies(w, RunPowers.Kind.SENTENCE), int(accept))
+
+
+func test_beacon_all_powers_capped_shows_the_epic_stat_granted_instead() -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"wandering_drone")
+	var reader := WorldReader.new(w)
+	var hud := EventHud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	w.power_counts = PackedInt32Array(RunPowers.CAP)
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	EventLab.idle(w, 1)
+	hud.sync(reader)
+	var paid := reader.beacon_received()
+	assert_eq(Offers.type_of(paid), Offers.STAT)
+	assert_eq(Offers.rarity_of(paid), Stats.Rarity.EPIC)
+	assert_true(hud.payout.visible)
+	assert_eq(hud.payout._title.text, tr(reader.card_info(paid).name_key))
+	assert_not_null(hud.payout._icon.texture)
+
+
+func test_spent_core_keeps_the_same_model_after_return_and_continue() -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"unstable_core")
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	w.actors.set_pos(0, w.floor_layout.start_pos)
+	EventLab.idle(w, 5)
+	var back := EventLab.world(3)
+	assert_eq(WorldSnapshot.apply(back, w.to_snapshot()), "")
+	var reader := WorldReader.new(back)
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	EventLab.open(back)
+	view.sync(reader)
+	view._process(0.1)
+	assert_eq(back.ev.open, -1)
+	assert_eq(reader.event_state(0), WorldReader.EVENT_DONE)
+	assert_true(view.pedestal_root(0).has_node("UnstableCore"))
+	assert_lt(view.glyph_energy(0), 0.3)

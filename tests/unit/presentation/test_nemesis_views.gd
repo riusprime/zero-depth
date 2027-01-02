@@ -416,3 +416,28 @@ func test_reduced_motion_keeps_its_poses() -> void:
 		a.advance(DT)
 		v.sync(reader)
 	assert_not_null(a.weapon, "posed")
+
+
+func test_broken_crown_points_back_during_the_early_warning_even_in_reduced_motion() -> void:
+	var w := NemesisLab.world(812, &"gun", [], true, false)
+	var i := FinalLab.body(w)
+	w.actors.set_pos(i, Vector2.ZERO)
+	w.actors.set_pos(0, Vector2(6.0, 0.0))
+	var v := _views()
+	var reader := WorldReader.new(w)
+	NemesisLab.start(w, &"fallen_recall")
+	v.sync(reader)
+	assert_true(v._recall.visible)
+	var teeth := v._recall._teeth
+	assert_eq(teeth.visible_instance_count, 13)
+	assert_gt(v._recall.lead.basis.y.x, 0.0, "points outward at the hero")
+	assert_eq(v._recall._tracks.get_surface_count(), 1)
+	ViewPrefs.reduced_motion = true
+	NemesisLab.to_active(w, 60)
+	v.sync(reader)
+	assert_true(v._recall.visible)
+	assert_lt(v._recall.lead.basis.y.x, 0.0, "points inward before recall")
+	assert_eq(teeth.visible_instance_count, 13)
+	CombatLab.idle(w, 108)
+	v.sync(reader)
+	assert_false(v._recall.visible, "vanish on recovery")

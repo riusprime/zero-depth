@@ -226,9 +226,23 @@ func test_elite_wake_carries_the_exact_edge_and_progress() -> void:
 	var box := Obb.make(CENTER, Vector2(6.7, 0.9), 980)
 	var lane := {"shape": &"lane", "obb": box, "progress": 820}
 	for kind: int in [
-		WorldReader.KIND_BREAKER, WorldReader.KIND_RIFT_HUNTER, WorldReader.KIND_CONDUIT
+		WorldReader.KIND_BREAKER,
+		WorldReader.KIND_RIFT_HUNTER,
+		WorldReader.KIND_CONDUIT,
+		WorldReader.KIND_IRON_DUELIST,
+		WorldReader.KIND_RAMPART,
+		WorldReader.KIND_STANDARD_BEARER,
+		WorldReader.KIND_HARPOONER,
 	]:
-		var cue := lane if kind == WorldReader.KIND_CONDUIT else _disc(CENTER)
+		var disc := (
+			kind
+			in [
+				WorldReader.KIND_BREAKER,
+				WorldReader.KIND_RIFT_HUNTER,
+				WorldReader.KIND_STANDARD_BEARER
+			]
+		)
+		var cue := _disc(CENTER) if disc else lane
 		assert_true(ink.project(cue, kind))
 		assert_true(ink.advances)
 		var xf: Transform3D = ink.stamps.back()[0]
@@ -238,6 +252,13 @@ func test_elite_wake_carries_the_exact_edge_and_progress() -> void:
 		assert_almost_eq(xf.basis.z.length(), half.y, 0.0001)
 		assert_almost_eq(ink.stamps.back()[4], 0.82, 0.0001)
 		assert_eq(ink.stamps.back()[1].b, 1.0)
+	lane.tracked = true
+	lane.locked = false
+	assert_true(ink.project(lane, WorldReader.KIND_IRON_DUELIST))
+	assert_false(ink.advances, "the duelist is still stepping into position")
+	lane.locked = true
+	assert_true(ink.project(lane, WorldReader.KIND_IRON_DUELIST))
+	assert_true(ink.advances, "the committed lunge shows the closing wake")
 	assert_true(ink.project(_disc()))
 	assert_false(ink.advances)
 	assert_eq(ink.stamps.back()[1].b, 0.0)

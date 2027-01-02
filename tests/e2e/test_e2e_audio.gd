@@ -42,7 +42,7 @@ func test_menus_floor_and_blade_have_their_sounds() -> void:
 	assert_has(log, &"ui_confirm", "the menu confirm")
 	assert_eq(log.count(&"arrival_altar"), 1, "the opening platform plays its reveal once")
 	assert_does_not_have(log, &"floor_enter", "the room cue must not double the altar impact")
-	assert_does_not_have(log, &"platform_land", "the later landing is separate")
+	assert_eq(log.count(&"platform_land"), 1, "one impact as the hero touches down")
 	assert_eq(main.audio.ambience_id(), main.run_biome_id(), "the biome's loop")
 	assert_not_null(main.audio.ambience_player().stream)
 	await e.frames(30)
