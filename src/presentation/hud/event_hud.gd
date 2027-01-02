@@ -50,6 +50,20 @@ func sync(reader: WorldReader) -> void:
 	panel.sync(reader)
 
 
+## Reserve the whole moving card above the difficulty line, including on a phase change.
+func stack_feedback(top: float, gap: float, picking: bool) -> float:
+	if picking or panel.visible:
+		_status.hide()
+		payout.hide()
+		return top
+	if _status.visible:
+		_status.position.y = maxf(112.0, top)
+		top = _status.position.y + _status.get_combined_minimum_size().y + gap
+	if payout.visible:
+		top = payout.place_below(top) + gap
+	return top
+
+
 func prompt_text() -> String:
 	return _prompt.text()
 

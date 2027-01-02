@@ -363,29 +363,102 @@ func test_core_and_beacon_have_distinct_models_and_charge_freezes_outside() -> v
 	assert_eq(reader.event_defend_progress(), 0.5)
 
 
+func test_beacon_gets_one_clear_row_between_notices_and_the_phase_change() -> void:
+	var w := EventLab.world(3)
+	w.spawner.curve = ContentCompiler.compile_floor_spawning(EventLab.repo(), 1).curve
+	w.actors.invuln[0] = 1000
+	EventLab.set_event(w, &"wandering_drone")
+	var reader := WorldReader.new(w)
+	var hud := Hud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	EventLab.open(w)
+	w.ev.roll_card[0] = Offers.power_code(RunPowers.Kind.BELL)
+	EventLab.pick(w, 1)
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	hud.sync(reader)
+	assert_false(hud.events.status_text().is_empty())
+	var status := hud.events.get_node("EventStatus") as Label
+	assert_gte(hud.phase_hud.offset_top, status.position.y + status.get_combined_minimum_size().y)
+	assert_true(reader.has_curve())
+	w.run_ticks += w.spawner.curve.ticks_to_next(w.run_ticks)
+	EventLab.idle(w, 1)
+	hud.sync(reader)
+	var payout := hud.events.payout
+	assert_true(payout.visible)
+	assert_true(hud.notices.is_empty(), "the Beacon card replaces the small pickup line")
+	assert_true(hud.phase_hud.banner.visible)
+	assert_false(hud.phase_hud.phase_label.visible, "announce a phase only once")
+	assert_gte(hud.phase_hud.offset_top, payout.position.y + payout.size.y + Hud.STACK_GAP)
+	# A simultaneous normal pickup stays visible, even with the same card and tick.
+	var paid := reader.beacon_received()
+	var pickup := w.emit_event(SimEvent.Kind.PICKUP, w.take_id(), 0, 0, w.player_pos())
+	pickup.tick = reader.event_done_tick()
+	pickup.amount = paid
+	hud.sync(reader)
+	assert_eq(hud.notices.line_count(), 1)
+	hud.notices.add_item(&"ember_core", Color.WHITE, "Fire")
+	hud.notices.add_item(&"frost_core", Color.WHITE, "Frost")
+	for ticks in [0, 12, 85, 16]:
+		EventLab.idle(w, ticks)
+		hud.sync(reader)
+		var lower := hud.notices.position.y + hud.notices.stack_height() + Hud.STACK_GAP
+		assert_gte(payout.position.y, lower, "the card clears unrelated pickups")
+		assert_gte(hud.phase_hud.offset_top, payout.position.y + payout.size.y + Hud.STACK_GAP)
+	hud.phase_hud._process(5.0)
+	hud.notices.clear()
+	await wait_process_frames(2)
+	EventLab.idle(w, 8)
+	hud.sync(reader)
+	assert_false(payout.visible)
+	assert_true(hud.phase_hud.phase_label.visible)
+	assert_eq(hud.phase_hud.offset_top, PhaseHud.TOP, "the freed row closes")
+
+
 func test_beacon_waits_for_a_three_of_a_kind_exchange_and_honours_a_skip() -> void:
-	for accept in [false, true]:
-		var w := EventLab.world(3)
-		EventLab.set_event(w, &"wandering_drone")
-		w.challenge_id = &"three_of_a_kind"
-		for k in [RunPowers.Kind.BELL, RunPowers.Kind.VALVE, RunPowers.Kind.HOSPITAL]:
-			assert_true(RunPowers.take(w, k))
-		var reader := WorldReader.new(w)
-		var hud := EventHud.new()
-		add_child_autofree(hud)
-		hud.sync(reader)
-		EventLab.open(w)
-		w.ev.roll_card[0] = Offers.power_code(RunPowers.Kind.SENTENCE)
-		EventLab.pick(w, 1)
-		w.ev.defend_ticks = w.ev.defend_total - 1
+	for delay in [0, 156]:
+		_check_beacon_swap(delay, false)
+		_check_beacon_swap(delay, true)
+
+
+func _check_beacon_swap(delay: int, accept: bool) -> void:
+	var w := EventLab.world(3)
+	EventLab.set_event(w, &"wandering_drone")
+	w.challenge_id = &"three_of_a_kind"
+	for k in [RunPowers.Kind.BELL, RunPowers.Kind.VALVE, RunPowers.Kind.HOSPITAL]:
+		assert_true(RunPowers.take(w, k))
+	var reader := WorldReader.new(w)
+	var hud := EventHud.new()
+	add_child_autofree(hud)
+	hud.sync(reader)
+	EventLab.open(w)
+	w.ev.roll_card[0] = Offers.power_code(RunPowers.Kind.SENTENCE)
+	EventLab.pick(w, 1)
+	w.ev.defend_ticks = w.ev.defend_total - 1
+	EventLab.idle(w, 1)
+	assert_true(reader.challenge_swap())
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
+	var resumed := EventHud.new()
+	add_child_autofree(resumed)
+	resumed.sync(reader)
+	assert_false(resumed.payout.visible)
+	for i in delay:
 		EventLab.idle(w, 1)
-		assert_true(reader.challenge_swap())
 		hud.sync(reader)
-		assert_false(hud.payout.visible)
-		EventLab.pick(w, InputFrame.PICK_SWAP_BASE if accept else InputFrame.PICK_CANCEL)
-		hud.sync(reader)
-		assert_eq(hud.payout.visible, accept)
-		assert_eq(RunPowers.copies(w, RunPowers.Kind.SENTENCE), int(accept))
+	assert_false(hud.payout.visible, "no grant while the player reads the choice")
+	EventLab.pick(w, InputFrame.PICK_SWAP_BASE if accept else InputFrame.PICK_CANCEL)
+	hud.sync(reader)
+	resumed.sync(reader)
+	assert_eq(resumed.payout.visible, accept, "a HUD opened at the choice sees the grant")
+	assert_eq(hud.payout.visible, accept)
+	assert_eq(RunPowers.copies(w, RunPowers.Kind.SENTENCE), int(accept))
+	EventLab.idle(w, 116)
+	hud.sync(reader)
+	assert_eq(hud.payout.visible, accept, "the two seconds start at acceptance")
+	EventLab.idle(w, 5)
+	hud.sync(reader)
+	assert_false(hud.payout.visible)
 
 
 func test_beacon_all_powers_capped_shows_the_epic_stat_granted_instead() -> void:

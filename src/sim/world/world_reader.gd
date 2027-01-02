@@ -1180,6 +1180,11 @@ func state_hash() -> String:
 	return _w.state_hash()
 
 
+## Active floor time. Unlike tick(), this waits while player choices pause gameplay.
+func run_ticks() -> int:
+	return _w.run_ticks
+
+
 ## Run time in seconds (counts while the player lives; 0 without a spawn director).
 func run_seconds() -> float:
 	return float(_w.run_ticks) / SimTick.TICKS_PER_SECOND
@@ -4529,6 +4534,30 @@ func event_choice_block(k: int, c: int) -> int:
 ## The tick a fight or defence last finished (-1 none).
 func event_done_tick() -> int:
 	return _w.ev.done_tick
+
+
+## The Beacon has a dedicated receipt. Ignore only its own pickup in the generic ticker,
+## even if an ordinary pickup of the same card arrived on that tick.
+func is_beacon_pickup(e: SimEvent) -> bool:
+	var k := _w.ev.done_pedestal
+	return (
+		k >= 0
+		and e.tick == _w.ev.done_tick
+		and e.source_id == _w.ev.ids[k]
+		and event_choice_reward(k, 0) == EVENT_REWARD_POWER
+	)
+
+
+## This grant is provisional until the player accepts the Three of a Kind exchange.
+func beacon_waiting() -> bool:
+	var k := _w.ev.done_pedestal
+	return (
+		k >= 0
+		and _w.swap_source == BuildSlots.Source.GRANT
+		and challenge_swap()
+		and event_choice_reward(k, 0) == EVENT_REWARD_POWER
+		and event_choice_card(k, 0) == _w.swap_code
+	)
 
 
 ## The charge that just completed. Its roll is the final grant, never a new draw.

@@ -804,6 +804,8 @@ func _sync_items(reader: WorldReader) -> void:
 	for e in reader.events_since(_last_seq):
 		_last_seq = e.seq
 		if e.kind == SimEvent.Kind.PICKUP:
+			if reader.is_beacon_pickup(e):
+				continue
 			var face := PickPanel.card_face(self, reader, e.amount)  # A ticker line, no card
 			notices.add_item(face["id"], face["color"], face["title"])
 		elif e.kind == SimEvent.Kind.COMBO_UNLOCKED:
@@ -969,7 +971,8 @@ func _stack_top_centre() -> void:
 		notices.position = Vector2(_top_frame.position.x, top)
 	notices.size = Vector2(TOP_W, notices.get_combined_minimum_size().y)
 	if not notices.is_empty():
-		y = maxf(y, top + notices.stack_height() + STACK_GAP)
+		top += notices.stack_height() + STACK_GAP
+	y = maxf(y, events.stack_feedback(top, STACK_GAP, _pick.visible))
 	if _pillars.visible:
 		_pillars.size = Vector2(TOP_W, _pillars.get_combined_minimum_size().y)
 		_pillars.position = Vector2(_top_frame.position.x, y)
