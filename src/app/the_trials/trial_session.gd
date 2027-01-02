@@ -145,6 +145,7 @@ func _build() -> void:
 	view.rig.shake_enabled = GameSettings.get_value(_profile, "shake") == "on"
 	view.ink.set_style(InkPass.style_from_setting(GameSettings.get_value(_profile, "outline")))
 	var controls := PlayerInput.new(view.rig, driver.reader, AimAssist.make(_repo, _profile))
+	controls.actors = view.actors
 	view.add_child(controls)
 	driver.input_source = controls.sample
 	_audio.attach(driver.reader, BIOME)

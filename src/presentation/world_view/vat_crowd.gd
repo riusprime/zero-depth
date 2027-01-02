@@ -58,7 +58,6 @@ const KINDS: Array[int] = [
 	WorldReader.KIND_SPLITTER,
 	WorldReader.KIND_SPLITLING,
 	WorldReader.KIND_SHIELD_BEARER,
-	WorldReader.KIND_MENDER,
 	WorldReader.KIND_MINE_LAYER,
 	WorldReader.KIND_SNIPER,  # The owner's model (SoloVat)
 	WorldReader.KIND_NEEDLE,

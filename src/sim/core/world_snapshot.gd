@@ -543,6 +543,8 @@ static func _copy(v: Variant) -> Variant:
 static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bool:
 	if obj is World:
 		match f:
+			&"wand_cycles", &"wand_queue", &"wand_lanes", &"wand_fields", &"wand_hit", &"wand_credit":
+				pass  # Pre-modifier shots have no pending beats or flight metadata.
 			&"starbound_crit_ticks", &"starbound_kill_ticks":
 				var key := (
 					&"starbound_crits" if f == &"starbound_crit_ticks" else &"starbound_kills"
@@ -586,6 +588,8 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		return true
 	if obj is PowerState and f in [&"spokes", &"mirror", &"light_ready", &"light_ticks"]:
 		return true
+	if obj is EliteState and f == &"left_sweeps":
+		return true  # Earlier Duelists always swept to the same side.
 	if obj is ItemMods and f == &"vampiric_index":
 		return true
 	if obj is AbilityState and f == &"ring_curve":

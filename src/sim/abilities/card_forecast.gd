@@ -162,6 +162,33 @@ static func of(w: World, code: int, _reward: int = -1) -> Dictionary:
 	return out
 
 
+## Base card values before form and lane limits. Percents are in basis points.
+static func _keeper_detail(id: StringName, rank: int, over: int, out: Dictionary) -> void:
+	var bonus := KeeperWandCards.bonus_bp(id, rank, over)
+	match id:
+		&"gun_accelerator", &"gun_expansion":
+			if over > 1000:
+				out["detail"] = &"UI_WAND_PEAK"
+				out["percent_bp"] = [roundi(10000000.0 / mini(2000, over))]
+			elif id == &"gun_accelerator":
+				out["detail"] = &"UI_WAND_SPEED"
+				out["percent_bp"] = [7500, [17500, 22500, 30000][rank - 1]]
+			else:
+				out["detail"] = &"UI_WAND_SIZE"
+				out["percent_bp"] = [6500 - 500 * rank, 10000 + 5000 * rank]
+		&"gun_shotgun":
+			out["detail"] = &"UI_WAND_FAN"
+			out["count"] = 1 + 2 * rank
+			out["percent_bp"] = [10000 + bonus, [7000, 6000, 5500][rank - 1]]
+		&"gun_burst":
+			out["detail"] = &"UI_WAND_BEATS"
+			out["count"] = rank + 2
+			out["percent_bp"] = [10000 + bonus]
+		&"gun_rewind":
+			out["detail"] = &"UI_WAND_RETURN"
+			out["percent_bp"] = [bonus, 10000 + 2500 * rank]
+
+
 ## A card's next material change, for the short second line. Use the actual
 ## compiled operation, including the form's alternate reading and Twin Star.
 static func _wand_detail(w: World, idx: int, out: Dictionary, base: int) -> void:
@@ -169,6 +196,9 @@ static func _wand_detail(w: World, idx: int, out: Dictionary, base: int) -> void
 	var rank := int(out["new"])
 	var over := int(out["over_new"])
 	if rank <= int(out["old"]) or item.modifiers.is_empty():
+		return
+	if KeeperWandCards.IDS.has(item.id):
+		_keeper_detail(item.id, mini(rank, base), over, out)
 		return
 	var m := item.modifiers[0].at(mini(rank, base)).overlevelled(over, maxi(0, rank - base))
 	if item.id == &"gun_twin":

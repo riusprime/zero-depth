@@ -229,7 +229,7 @@ func test_a_cut_follows_the_claw_and_an_offscreen_swing_uses_no_slot() -> void:
 	assert_eq(_layer.used(&"glow"), 1)
 
 
-func test_the_guard_braces_and_the_mender_lifts_its_crystal_under_a_face_on_star() -> void:
+func test_the_guard_braces_and_the_mender_lifts_its_crystal() -> void:
 	var guard: HordeAvatar = add_child_autofree(HordeAvatar.new())
 	guard.setup(WorldReader.KIND_SHIELD_BEARER)
 	var shield: Node3D = guard.parts.shield
@@ -247,21 +247,16 @@ func test_the_guard_braces_and_the_mender_lifts_its_crystal_under_a_face_on_star
 	assert_gt(boot.position.y, rest + 0.07)
 	var mender: HordeAvatar = add_child_autofree(HordeAvatar.new())
 	mender.setup(WorldReader.KIND_MENDER)
-	var halo: Node3D = mender.parts.cross
-	var crystal: Node3D = mender.parts.crystal
-	mender._pose_parts(Vector4.ZERO)
-	var idle := halo.position
-	var still := crystal.position
-	mender._pose_parts(Vector4(1, 0, 0, 0))
-	assert_gt(halo.position.y - idle.y, 0.05, "the star rises with the hands")
-	assert_gt(crystal.position.y - still.y, 0.07, "the crystal lifts vertically")
-	assert_gt(crystal.rotation.z, 0.2, "the raised cup pivots at the sleeves")
-	var raised := crystal.position
-	mender._pose_parts(Vector4(1, 0, 0, PI))
-	assert_almost_eq(halo.position.x, idle.x, 0.001, "the star stays mounted to the hood")
-	assert_gt(halo.basis.x.x, 0.95, "the star stays face-on")
-	assert_lt(halo.basis.y.y, -0.95, "a half turn in the face plane")
-	assert_almost_eq(crystal.position, raised, Vector3.ONE * 0.001)
+	var rig := mender._rig
+	rig.sample(&"idle", 0.0, 0.0)
+	var idle := rig.socket(&"HealTip")
+	var elbow := rig.socket(&"ElbowL")
+	rig.sample(&"heal", 0.0, 0.0)
+	assert_gt(rig.socket(&"HealTip").y - idle.y, .07)
+	assert_gt(rig.socket(&"ElbowL").distance_to(elbow), .01)
+	assert_true(mender.die())
+	mender.advance(.05)
+	assert_gt(mender.body.rotation.z, 0.0)
 
 
 func test_footfalls_require_travel_and_land_on_the_surface_not_in_midair() -> void:

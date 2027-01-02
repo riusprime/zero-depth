@@ -303,10 +303,19 @@ func sync(reader: WorldReader) -> void:
 		# The lens grows from a point to full size over its first GROW_TICKS.
 		var g := clampf((_tick - float(_born[id]) + 1.0) / GROW_TICKS, 0.0, 1.0)
 		g = 1.0 - (1.0 - g) * (1.0 - g)
+		# A modified well has a real starting diameter. Don't hide that
+		# footprint with a second six-frame expansion or clamp it halfway.
+		var factor := float(v.get("size", 1.0))
+		if v.get("modified", false):
+			g = 1.0
 		growth = g
 		var fade := float(v.get("fade", 1.0))
-		var size := body_size(float(v["aura"])) * fade
-		var moved := _moved(id, p)
+		var size := body_size(float(v["aura"]) / maxf(.001, factor)) * factor * fade
+		var tempo := float(v.get("tempo", 0.0))
+		if v.get("returning", false):
+			tempo = -maxf(1.0, tempo)
+		var flight := Vector2(dir.angle(), tempo) if tempo != 0.0 else Vector2.ZERO
+		var moved := _moved(id, p, tempo)
 		sizes.append(size)
 		moving.append(moved)
 		_drawn[id] = size * g
@@ -314,13 +323,14 @@ func sync(reader: WorldReader) -> void:
 		var aura := float(v["aura"]) * fade
 		if voids < DETAIL:
 			_place_shot(voids, p, dir, aura, id, g * size, moved)
+			_lenses[voids].set_instance_shader_parameter(&"flight", flight)
 			if element_id > 0:
 				_lenses[voids].set_instance_shader_parameter(&"contact", pulse)
 			_seed_shot(voids, latched, fresh)
 		else:
 			var dims := Vector3(CORE_SIZE * g * size, LENS_SIZE * maxf(g * size, 0.05), aura)
 			var before: Variant = latched.projectile_pos_before(id) if latched != null else null
-			_burst.put(voids - DETAIL, p, dims, _orbit(id), pulse, fresh, before)
+			_burst.put(voids - DETAIL, p, dims, _orbit(id), pulse, fresh, before, flight)
 		voids += 1
 	_burst.finish(maxi(0, voids - DETAIL))
 	for k in range(voids, mini(previous, DETAIL)):
@@ -377,6 +387,8 @@ class Trail:
 	var at: Vector2
 	var tick: float
 	var moving := false
+	var bias := 0.0
+	var returning := false
 	var points: Array[Vector2] = []
 
 	func _init(p: Vector2, now: float) -> void:
@@ -385,10 +397,17 @@ class Trail:
 		points.resize(TRAIL)
 		points.fill(p)
 
-	func advance(p: Vector2, now: float) -> void:
+	func advance(p: Vector2, now: float, tempo: float) -> void:
 		if tick == now:
 			return
 		moving = at.distance_squared_to(p) > 1e-6
+		if tempo != 0.0:
+			# Integrate the speed change, keeping orbital phase continuous.
+			bias += (clampf(tempo, -2.0, 2.0) - 1.0) * (now - tick) / 60.0
+		if returning != (tempo < 0.0):
+			returning = tempo < 0.0
+			points.fill(p)
+			moving = false
 		var follow := 1.0 - pow(0.7, now - tick)
 		var target := p
 		for i in TRAIL:
@@ -398,12 +417,13 @@ class Trail:
 		tick = now
 
 
-func _moved(id: int, p: Vector2) -> bool:
+func _moved(id: int, p: Vector2, tempo: float) -> bool:
 	if not _prev.has(id):
 		_prev[id] = Trail.new(p, _tick)
+		_prev[id].returning = tempo < 0.0
 		return false
 	var trail := _prev[id]
-	trail.advance(p, _tick)
+	trail.advance(p, _tick, tempo)
 	return trail.moving
 
 
@@ -413,7 +433,7 @@ static func impact(age: float) -> float:
 
 ## Keep the phase with the projectile through pool reuse and collapse.
 func _orbit(id: int) -> float:
-	return (_tick - float(_born[id])) / 60.0 + float(id % 97) * 0.37
+	return (_tick - float(_born[id])) / 60.0 + float(id % 97) * 0.37 + _prev[id].bias
 
 
 ## `g`: the growth times the body size; `moved`: the dust trail shows (W3-O8).

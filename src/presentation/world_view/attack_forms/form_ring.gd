@@ -19,6 +19,10 @@ static func draw(
 ) -> void:
 	r = maxf(r, 0.05)
 	var kind := cv._vfx_kind(look)
+	# Reserve the live rim even when the element or pack animation is culled.
+	var live := bool(look.get("live_ring", false))
+	if live:
+		_rim(cv, c, r, look, fade)
 	if kind != &"":
 		var sd := key if go else int(c.x * 97.0) * 31 + int(c.z * 89.0)
 		cv.vfx.ring(kind, c, r, fade, cv.vfx.now(), sd, go)
@@ -30,10 +34,15 @@ static func draw(
 		Transform3D(Basis.from_scale(Vector3(r, 1, r)), c),
 		AttackFormCanvas.lit_color(look["ground"], 0.55 * fade, look["energy"])
 	)
+	if not live:
+		_rim(cv, c, r, look, fade)
+	for j in 8:
+		points.append(c + Vector3(cos(TAU * j / 8.0), 0.1, sin(TAU * j / 8.0)) * r)
+
+
+static func _rim(cv: AttackFormCanvas, c: Vector3, r: float, look: Dictionary, fade: float) -> void:
 	cv._put(
 		&"ring_front",
 		Transform3D(Basis.from_scale(Vector3(r, 0.35 * float(look["width"]), r)), c),
 		AttackFormCanvas.lit_color(look["edge"], 0.75 * fade, look["energy"])
 	)
-	for j in 8:
-		points.append(c + Vector3(cos(TAU * j / 8.0), 0.1, sin(TAU * j / 8.0)) * r)

@@ -64,6 +64,8 @@ const INVENTORY := [
 	"gun_echo gun_homing gun_mine gun_pierce",
 	"gun_rapid_fire gun_ricochet gun_spiral gun_swirl",
 	"gun_threadline orbit_rounds split_shot gun_glaive",
+	# Keeper wand modifiers
+	"gun_accelerator gun_expansion gun_shotgun gun_burst gun_rewind",
 	# machines-13
 	"engineer_00 engineer_01 engineer_02 engineer_03",
 	"engineer_04 engineer_05 engineer_06 engineer_07",
@@ -141,7 +143,7 @@ func test_every_direct_painting_is_distinct_visible_and_clear_of_the_outer_edge(
 					if image.get_pixel(i, j).a > 0.62:
 						solid += 1
 			assert_gt(solid, 33, key)
-	assert_eq(found.size(), 282)
+	assert_eq(found.size(), 287)
 	for path in ResourceLoader.list_directory(A.ICON_DIR):
 		if not path.begins_with("icon_") or not path.ends_with(".png"):
 			continue

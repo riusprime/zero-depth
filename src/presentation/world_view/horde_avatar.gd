@@ -8,7 +8,7 @@ extends AvatarBase
 ## - Shield Bearer: a squat grey body under a red helm behind a tall grey tower shield (red trim) on its front; the
 ##   shield draws back through the windup and slams forward on the bash.
 ## - Mender: a leaf mantle and bent hood holding up a mint crystal, a four-petalled ivory star above it
-##   (the priority mark); the crystal flares while its beam heals (the beam itself is HordeVisuals').
+##   (the priority mark). The beam follows the crystal’s HealTip bone.
 ## - Mine Layer: the owner's model (MineLayerModel poses it: scuttling legs, a hopper that drops its mine through a
 ##   hatch); without the file, a low red crawler with a grey dome and a mine sitting in its rear hopper, lowered to
 ##   drop it.
@@ -33,7 +33,8 @@ const SplitterModel := preload("splitter_model.gd")
 const GREY_LIGHT := Color("#8A817C")
 const DARK := Color("#24272D")
 const BONE := Color("#D9CDB8")
-## The Mender's heal colour (beam, crystal, cross): pale green, not a reserved role (ART_DIRECTION).
+const MenderPose := preload("mender_pose.gd")
+## The Mender’s healing beam.
 const MEND := Color("#7CF29A")
 ## The stone’s centre in the raised pose, with the hover at mid-height.
 const MEND_LIFT := Vector3(-0.02, 0.071, 0)
@@ -96,6 +97,7 @@ var model: Node3D
 ## _pose() writes no node; the drives the crowd reads (windup_pose, strike_pose, crouch_amount, anim_time, vat_lift,
 ## glow_energy) are the very numbers the nodes' pose is made of. Only VatCrowd.supports() kinds.
 var vat := false
+var _rig: MenderPose
 
 ## The glowing accent (eye, seam, crystal): shared (EnemyLooks.accent), its energy this enemy's GLOW.
 var _glow_mat: ShaderMaterial
@@ -199,6 +201,8 @@ func setup(p_kind: int) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	kind = p_kind
 	height = height_of(kind)
+	if kind == WorldReader.KIND_MENDER:
+		vat = false
 	if vat:  # No nodes; the crowd draws the body
 		var m := EnemyModels.get_model(model_id(kind))
 		_is_model = not m.is_empty()  # The owner's model's numbers, no node
@@ -208,6 +212,14 @@ func setup(p_kind: int) -> void:
 		return
 	body = Node3D.new()
 	add_child(body)
+	if kind == WorldReader.KIND_MENDER:
+		_rig = MenderPose.new()
+		if _rig.build(self):
+			_is_model = true
+			model = _rig.model
+			_pose()
+			return
+		_rig = null
 	var glow := _col(&"eye")
 	_eye_mat = EnemyLooks.accent(glow, glow, 1.5)
 	if kind in [WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING]:
@@ -243,7 +255,7 @@ func setup(p_kind: int) -> void:
 			WorldReader.KIND_SHIELD_BEARER:
 				_build_shield_bearer()
 			WorldReader.KIND_MENDER:
-				_build_mender()
+				MenderPose.fallback(self)
 			WorldReader.KIND_MINE_LAYER:
 				_build_mine_layer()
 			_ when CritterBodies.is_critter(kind):  # v0.11.0 O9
@@ -256,7 +268,7 @@ func sync(reader: WorldReader, i: int) -> void:
 	_apply(
 		reader.tick(),
 		reader.actor_state(i),
-		reader.actor_heal_target(i) >= 0,
+		reader.actor_heal_target(i),
 		windup_progress(reader, i),
 	)
 
@@ -265,13 +277,18 @@ func sync(reader: WorldReader, i: int) -> void:
 ## windup's progress.
 func apply_state(s: Dictionary) -> void:
 	_apply(
-		int(s["tick"]), int(s["state"]), bool(s.get("healing", false)), float(s.get("windup", 0.0))
+		int(s["tick"]),
+		int(s["state"]),
+		1 if s.get("healing", false) else -1,
+		float(s.get("windup", 0.0)),
 	)
 
 
-func _apply(tick: int, state: int, healing: bool, windup: float) -> void:
+func _apply(tick: int, state: int, patient: int, windup: float) -> void:
 	_touch()
-	_healing = healing
+	_healing = patient >= 0
+	if _rig != null:
+		_rig.patient(patient, tick)
 	_tell_p = clampf(windup, 0.0, 1.0)
 	if _fresh or state != _state:
 		_state = state
@@ -292,6 +309,7 @@ func advance(delta: float) -> void:
 	_t += dt
 	if _die_t >= 0.0:
 		_die_t += dt
+	var travel := 0.0
 	# The walk's pace from how fast the body moves (the critters' too: the crab's slide)
 	if (_is_model or CritterBodies.is_critter(kind)) and (is_inside_tree() or detached):
 		var at := _view_position()
@@ -300,7 +318,9 @@ func advance(delta: float) -> void:
 			if _last_at == Vector3.INF
 			else Vector2(at.x - _last_at.x, at.z - _last_at.z).length() / dt
 		)
-		if kind == WorldReader.KIND_MINE_LAYER:  # Its stride's way and phase
+		if _rig != null:
+			travel = speed * dt
+		elif kind == WorldReader.KIND_MINE_LAYER:  # Its stride's way and phase
 			var f := get_parent() as Node3D
 			MineLayerModel.step(self, at, f.rotation.y if f != null else 0.0, dt)
 		elif SplitterModel.takes(kind):
@@ -334,7 +354,7 @@ func advance(delta: float) -> void:
 			_strike = 1.0
 		else:
 			_strike = move_toward(_strike, 0.0, dt * 4.0)
-	_pose()
+	_pose(dt, travel)
 
 
 ## How far into its windup pose the model is, 0..1 (tests).
@@ -391,7 +411,10 @@ func pose_at(wind: float, strike: float, crouch: float, t: float, rise: float) -
 	_bake_crouch = -1.0
 
 
-func _pose() -> void:
+func _pose(dt := 0.0, travel := 0.0) -> void:
+	if _rig != null:
+		_rig.pose(self, dt, travel)
+		return
 	var calm := ViewPrefs.reduced_motion
 	var bob := 0.0 if calm else sin(_t * BOB_RATE) * BOB_M
 	var crouch := crouch_amount()
@@ -840,43 +863,6 @@ func _build_shield_bearer() -> void:
 		_col(&"trim")
 	)
 	parts["shield"] = shield
-
-
-func _build_mender() -> void:
-	_piece(body, ArcCasterAvatar._frustum(0.32, 0.16, 0.9, 8), Vector3(0, 0.1, 0), _col(&"body"))
-	_piece(
-		body,
-		NeedleAvatar._chamfer_box(Vector3(0.26, 0.24, 0.26), 0.06, 0.02),
-		Vector3(0, 1.1, 0),
-		_col(&"trim")
-	)
-	if EnemyPalettes.eyes_on_all():
-		_eye(body, Vector3(0.012, 0.04, 0.16), Vector3(0.135, 1.1, 0))
-	for side in [-1.0, 1.0]:
-		_piece(
-			body,
-			NeedleAvatar._chamfer_box(Vector3(0.08, 0.3, 0.08), 0.02),
-			Vector3(0.1, 1.0, 0.22 * side),
-			_col(&"grey")
-		)
-	var crystal := MeshInstance3D.new()
-	crystal.mesh = _shared_mesh(ArcCasterAvatar._octahedron(0.1))
-	crystal.material_override = _glow_mat
-	crystal.position = Vector3(0.14, 1.36, 0)
-	crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(crystal)
-	_glow_pieces.append(crystal)
-	var cross := Node3D.new()
-	cross.position = Vector3(0, 1.62, 0)
-	body.add_child(cross)
-	for size in [Vector3(0.26, 0.07, 0.07), Vector3(0.07, 0.26, 0.07)]:
-		var bar := MeshInstance3D.new()
-		bar.mesh = _box(size)
-		bar.material_override = _glow_mat
-		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		cross.add_child(bar)
-		_glow_pieces.append(bar)
-	parts["cross"] = cross
 
 
 func _build_mine_layer() -> void:

@@ -10,6 +10,7 @@ const QUAD := [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
 var rebuilds := 0
 var material := ShaderMaterial.new()
 var _path := PackedVector2Array()
+var _radii := PackedFloat32Array()
 var _points := PackedVector3Array()
 var _lengths := PackedFloat32Array()
 var _length := 0.0
@@ -36,18 +37,22 @@ func style(form: FormLook) -> void:
 
 ## Coordinates are in the same world plane as the trace. Keep the cumulative
 ## lengths so Homing and Ricochet advance at the same rate as a straight beam.
-func trace(path: PackedVector2Array) -> void:
-	if path == _path:
+func trace(path: PackedVector2Array, radii := PackedFloat32Array()) -> void:
+	if path == _path and radii == _radii:
 		return
 	_path = path.duplicate()
+	_radii = radii.duplicate()
 	_points.clear()
 	_lengths.clear()
 	_length = 0.0
-	for p in path:
+	for i in path.size():
+		var p := path[i]
 		var q := SimPlane.to_3d(p, SimPlane.CORE_HEIGHT)
 		if not _points.is_empty():
 			var length_m := _points[-1].distance_to(q)
 			if length_m < 0.00001:
+				if not radii.is_empty():
+					_radii.remove_at(_points.size() - 1)
 				continue
 			_length += length_m
 		_points.append(q)
@@ -99,20 +104,27 @@ func _build() -> void:
 		if axis.length_squared() < 0.000001:
 			axis = _points[i] - _points[maxi(i - 1, 0)]
 		axis = axis.normalized()
-		for side in [-1.0, 1.0]:
-			verts.append(_points[i])
-			axes.append(axis)
-			uv.append(Vector2(_lengths[i], side))
-			corners.append(Vector2.ZERO)
+		# Adjacent legs share vertices except at a change in collision width.
+		# In that case keep a separate pair on each side of the join.
+		var incoming := 0.0 if _radii.is_empty() else _radii[maxi(0, i - 1)]
+		var outgoing := 0.0 if _radii.is_empty() else _radii[mini(n - 2, i)]
+		for j in 1 if incoming == outgoing else 2:
+			for side in [-1.0, 1.0]:
+				verts.append(_points[i])
+				axes.append(axis)
+				uv.append(Vector2(_lengths[i], side))
+				corners.append(Vector2(incoming if j == 0 else outgoing, 0))
 		if i + 1 < n:
-			_quad(indices, 2 * i)
+			_quad(indices, verts.size() - 2)
 	# UV.y = 2 at the muzzle, 3 at the tip. Their UV2 is the corner.
+	var last_axis := axes[-1]
 	for cap in 2:
 		var idx := 0 if cap == 0 else n - 1
+		var tangent := axes[0] if cap == 0 else last_axis
 		_quad(indices, verts.size())
 		for corner: Vector2 in QUAD:
 			verts.append(_points[idx])
-			axes.append(axes[2 * idx])
+			axes.append(tangent)
 			uv.append(Vector2(_lengths[idx], 2 + cap))
 			corners.append(corner)
 	var arrays := []

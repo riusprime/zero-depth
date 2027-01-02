@@ -96,24 +96,35 @@ static func accent(
 ## One trail mote as the element's own piece at `q`, `f` its strength (1 the newest): an ember, a crackling
 ## spark, a frost shard with a glint, a glossy drop, a wisp of void. Drawn even at Low (it replaces a round mote).
 static func mote(
-	layer: VfxCore, kind: StringName, element: StringName, q: Vector3, f: float, sd: int
+	layer: VfxCore,
+	kind: StringName,
+	element: StringName,
+	q: Vector3,
+	f: float,
+	sd: int,
+	size := 1.0
 ) -> void:
 	var u := 1.0 - f
 	match kind:
 		&"fire":
-			_ember(layer, q + Vector3(0, 0.1 * u, 0), u, sd, 0.2)
+			_ember(layer, q + Vector3(0, 0.1 * u * size, 0), u, sd, 0.2 * size)
 		&"storm":
 			var on := 1.0 if (int(layer.now() / 3.0) + sd) % 3 != 0 else 0.35
 			var c := _lit(ElementLooks.core(element).lerp(Color.WHITE, 0.3), 2.2, f * on)
 			layer.sprite(
-				&"spark", q, 0.2 * (0.6 + 0.4 * f), c, 0, _h(sd, int(layer.now() / 3.0)) * TAU
+				&"spark",
+				q,
+				0.2 * (0.6 + 0.4 * f) * size,
+				c,
+				0,
+				_h(sd, int(layer.now() / 3.0)) * TAU
 			)
 		&"frost":
-			_shard(layer, q, Vector3.ZERO, u, sd, 0.15)
+			_shard(layer, q, Vector3.ZERO, u, sd, 0.15 * size)
 		&"venom", &"bleed":
-			_drop(layer, q, u, sd, 0.12, kind)
+			_drop(layer, q, u, sd, 0.12 * size, kind)
 		&"void":
-			layer.sprite(&"tendril", q, 0.35, Color(0.5, 0.26, 0.9, f), sd % 4, 0.0)
+			layer.sprite(&"tendril", q, 0.35 * size, Color(0.5, 0.26, 0.9, f), sd % 4, 0.0)
 
 
 ## Fire's flame body behind a shot at `p` flying along `dir`: a flame tongue (the owner's flame sheet) licking back

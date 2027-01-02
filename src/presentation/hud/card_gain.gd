@@ -131,6 +131,13 @@ static func wand_face(ci: Object, face: Dictionary) -> void:
 		args.append(int(gain["shot_limit"]))
 	if gain.has("count"):
 		args.append(int(gain["count"]))
+	for bp: int in gain.get("percent_bp", []):
+		var number := str(bp / 100) if bp % 100 == 0 else String.num(bp / 100.0, 2)
+		if TranslationServer.get_locale().begins_with("es"):
+			number = number.replace(".", ",")
+		# Keep the Spanish percent sign with its number when a line wraps.
+		var size: String = ci.tr("UI_GAIN_PERCENT") % number
+		args.append(size.replace(" ", "\u00a0"))
 	if gain.has("share"):
 		args.append(percent(ci, int(gain["share"])))
 	for factor: int in gain.get("factors", []):

@@ -919,6 +919,40 @@ ITEM_GUN_SPIRAL,Spiral,Espiral
 ITEM_GUN_SPIRAL_DESC,Your shots corkscrew.,Tus disparos avanzan en espiral.
 ITEM_GUN_MINE,Mine,Mina
 ITEM_GUN_MINE_DESC,Your shots stop and wait as mines.,Tus disparos se quedan como minas.
+ITEM_GUN_ACCELERATOR,Accelerator,Acelerador
+ITEM_GUN_ACCELERATOR_DESC,Shots start slow and gain speed as they travel.,Los disparos salen lentos y aceleran al avanzar.
+ITEM_GUN_EXPANSION,Expansion,Expansión
+ITEM_GUN_EXPANSION_DESC,Shots start smaller than usual and grow as they travel.,Los disparos salen más pequeños de lo normal y crecen al avanzar.
+ITEM_GUN_SHOTGUN,Shotgun,Escopeta
+ITEM_GUN_SHOTGUN_DESC,Split each shot into a short fan that hits harder up close.,Cada disparo se abre en abanico y hace más daño de cerca a costa de alcance.
+ITEM_GUN_BURST,Burst,Ráfaga
+ITEM_GUN_BURST_DESC,Fire in short bursts for more total damage at the same heat cost.,Dispara en ráfagas cortas con más daño total y el mismo calor.
+ITEM_GUN_REWIND,Rewind,Rebobinado
+ITEM_GUN_REWIND_DESC,Shots retrace their path and can hit again on the way back.,Los disparos vuelven por su trayectoria y pueden golpear de nuevo.
+UI_WAND_SPEED,Speed %s → %s,Velocidad %s → %s
+UI_WAND_SIZE,Size %s → %s,Tamaño %s → %s
+UI_WAND_PEAK,Peak at %s of range,Máximo al %s del alcance
+UI_WAND_FAN,%d pellets · %s close damage · %s range,%d perdigones · %s de daño cerca · %s de alcance
+UI_WAND_BEATS,%d shots · %s total damage,%d disparos · %s de daño total
+UI_WAND_RETURN,Return · %s damage · %s speed,Vuelta · %s de daño · %s de velocidad
+FORMCARD_LASER_SHOTGUN,Short piercing rays spread in a fan,Rayos cortos y penetrantes en abanico
+FORMCARD_LASER_REWIND,The beam hits again as it retracts,El rayo vuelve a golpear al retraerse
+FORMCARD_VOID_SHOTGUN,Small wells share the pull and damage,Pozos pequeños se reparten la atracción y el daño
+FORMCARD_VOID_REWIND,The well returns before collapsing,El pozo regresa antes de colapsar
+FORMCARD_LANCE_SHOTGUN,One charge fires a fan of lances,Una carga lanza varias lanzas en abanico
+FORMCARD_LANCE_REWIND,The return keeps the stored charge,La vuelta conserva la carga
+FORMCARD_GLAIVE_SHOTGUN,Throw several blades in a short fan,Lanza varias hojas en un abanico corto
+FORMCARD_GLAIVE_REWIND,The same return hits harder and travels faster,La misma vuelta es más rápida y hace más daño
+FORMCARD_WAVE_SHOTGUN,Short wave fronts overlap,Se superponen varias ondas cortas
+FORMCARD_WAVE_REWIND,The wave sweeps back along its path,La onda vuelve por su trayectoria
+FORMCARD_RING_SHOTGUN,Short rings spread in the aimed direction,Aros cortos se abren hacia donde apuntas
+FORMCARD_RING_REWIND,The ring contracts to its center,El aro se contrae hacia su centro
+FORMCARD_RUNE_EXPLOSION_SHOTGUN,The shock front splits into short sectors,La onda expansiva se divide en sectores cortos
+FORMCARD_RUNE_EXPLOSION_REWIND,The shock front sweeps inward once,La onda expansiva regresa al centro una vez
+FORMCARD_SEEKERS_SHOTGUN,Darts fan out before seeking targets,Los dardos se abren antes de buscar objetivos
+FORMCARD_SEEKERS_REWIND,Darts retrace their curves without retargeting,Los dardos vuelven sin buscar otro objetivo
+FORMCARD_WISPS_SHOTGUN,Wisps share the pellet count,Los fuegos fatuos se reparten los perdigones
+FORMCARD_WISPS_REWIND,Shots return to where each wisp fired,Los disparos vuelven al origen de cada tiro
 ITEM_GUN_ECHO,Echo,Eco
 ITEM_GUN_ECHO_DESC,Fire again a moment later.,Disparas otra vez un instante después.
 ITEM_GUN_BACKFIRE,Backfire,Tiro Trasero

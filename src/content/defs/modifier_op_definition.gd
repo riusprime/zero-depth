@@ -124,6 +124,11 @@ const FIELD_STAGE := {
 	&"alive_max": [1, &"alive_max", ""],
 	# A Ring's share of the damage when it is more than one ring or pulse, and Swirl's motion
 	&"ring_share_permille": [3, &"ring_share_permille", ""],
+	&"gun_accelerator": [2, &"gun_accelerator", ""],
+	&"gun_expansion": [2, &"gun_expansion", ""],
+	&"gun_shotgun": [2, &"gun_shotgun", ""],
+	&"gun_burst": [2, &"gun_burst", ""],
+	&"gun_rewind": [2, &"gun_rewind", ""],
 	&"swirl": [2, &"swirl", ""],
 	# Dodge Imprint (a dash spec's): for this long after a dash, the next weapon attack is cast
 	# from where the dash began, × imprint_permille

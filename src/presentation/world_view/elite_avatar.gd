@@ -1,6 +1,6 @@
 class_name EliteAvatar
 extends AvatarBase
-## The three elites, drawn with the owner's models
+## The new four use KeeperRig. The three earlier elites use the owner's models
 ## (assets/models/enemies/elite_*.glb, cut into parts by scripts/assets/mi2_prep.py: the owner, "enemies are not
 ## animated, you will have to do it manually") and posed here in frame time from the sim's state (EI-07: it reads,
 ## never writes). Each part turns about its own pivot (+X the front, Y up). The surfaces are `base` (as delivered) and
@@ -17,10 +17,10 @@ extends AvatarBase
 ## A missing model file gives a code-made stand-in (L15: a box body and a glowing accent) so the game still runs.
 
 const Motion := preload("breaker_motion.gd")
-const Prototypes := preload("elite_prototypes.gd")
+const Poses := preload("elite_motion.gd")
 const Rig := preload("elite_rig.gd")
-## Shared launch point for the hook flash and live tether, in facing space.
-const HOOK_START := Vector3(.94, 1.23, 0.0)
+## The release frame. The tether follows HookTip after the flash.
+const HOOK_START := Vector3(2.009, 1.269, 0.0)
 const POLE_FORWARD := .42
 const HEIGHTS := {
 	WorldReader.KIND_BREAKER: 2.6,
@@ -51,8 +51,8 @@ var height := 2.6
 var body: Node3D
 var model: Node3D
 var parts := {}
+var posing: Poses
 var _charging := false
-var _special := 0.0
 var _pose_age := 0
 var _motion: Motion
 var _rest := {}
@@ -79,12 +79,20 @@ var _die_t := -1.0
 var _model_scale := 1.0
 
 
+## A spare avatar has no live actor id and cannot provide hit points.
+static func active(views: ActorViews, id: int) -> EliteAvatar:
+	var node := views.actor_node(id) if views != null else null
+	if node != null and node.has_meta(&"elite"):
+		return node.get_meta(&"enemy_avatar") as EliteAvatar
+	return null
+
+
 static func is_elite_kind(p_kind: int) -> bool:
-	return HEIGHTS.has(p_kind) or Prototypes.HEIGHTS.has(p_kind)
+	return HEIGHTS.has(p_kind) or Poses.HEIGHTS.has(p_kind)
 
 
 func has_model() -> bool:
-	return model != null or Prototypes.HEIGHTS.has(kind)
+	return model != null
 
 
 func setup(p_kind: int) -> void:
@@ -92,13 +100,16 @@ func setup(p_kind: int) -> void:
 	kind = p_kind
 	if kind == WorldReader.KIND_BREAKER:
 		_motion = Motion.new()
-	height = float(HEIGHTS.get(kind, Prototypes.HEIGHTS.get(kind, 2.4)))
+	height = float(HEIGHTS.get(kind, Poses.HEIGHTS.get(kind, 2.4)))
 	body = Node3D.new()
 	add_child(body)
-	if Prototypes.HEIGHTS.has(kind):
-		var color: Color = Prototypes.COLORS[kind]
+	if Poses.HEIGHTS.has(kind):
+		var color: Color = Poses.COLORS[kind]
 		_glow_mat = EnemyLooks.accent(color, color, 1.5)
-		Prototypes.new().build(self)
+		posing = Poses.new()
+		if not posing.build(self):
+			posing = null
+			_build_stand_in(color)
 		_pose()
 		return
 	var owner_model := EnemyModels.get_model(MODEL_IDS.get(kind, &""))
@@ -115,7 +126,8 @@ func setup(p_kind: int) -> void:
 func reset_pose() -> void:
 	if _motion != null:
 		_motion = Motion.new()
-	_special = 0.0
+	if posing != null:
+		posing.reset()
 	_pose_age = 0
 	_charging = false
 	_die_t = -1.0
@@ -162,8 +174,7 @@ func dying() -> bool:
 
 ## The values straight to _apply (no Dictionary per elite per sync).
 func sync(reader: WorldReader, i: int) -> void:
-	if Prototypes.HEIGHTS.has(kind):
-		_special = reader.elite_special(i)
+	if posing != null:
 		_pose_age = reader.actor_state_ticks(i)
 	if _motion != null:
 		_motion.sample(reader, i)
@@ -175,6 +186,8 @@ func sync(reader: WorldReader, i: int) -> void:
 		reader.elite_vanished(i),
 		reader.elite_vulnerable(i),
 	)
+	if posing != null:
+		posing.sync(self, reader, i)
 
 
 ## The same as sync() from plain values (tests drive the avatar with this).
@@ -188,6 +201,11 @@ func apply_state(s: Dictionary) -> void:
 		bool(s.get("vanished", false)),
 		bool(s.get("vulnerable", false)),
 	)
+	if posing != null:
+		posing.travel = int(s.get("travel", 0))
+		posing.turn = int(s.get("sweep_turn", 566))
+		posing.yaw = float(s.get("yaw", 0.0))
+		posing.attack(self, 0.0)
 
 
 func _apply(state: int, pick: int, windup: float, vanished: bool, vulnerable: bool) -> void:
@@ -214,6 +232,7 @@ func advance(delta: float) -> void:
 	_t += dt
 	if _die_t >= 0.0:
 		_die_t += dt
+	var distance := 0.0
 	if is_inside_tree():
 		var at := global_position
 		var speed := (
@@ -221,9 +240,12 @@ func advance(delta: float) -> void:
 			if _last_at == Vector3.INF
 			else Vector2(at.x - _last_at.x, at.z - _last_at.z).length() / dt
 		)
+		distance = speed * dt
 		_last_at = at
 		_walk = move_toward(_walk, clampf(speed / WALK_FULL_MPS, 0.0, 1.0), dt * 4.0)
 		_walk_t += dt * lerpf(0.0, WALK_HZ * TAU, _walk)
+	if posing != null:
+		posing.move(self, dt, distance)
 	var spawning := _state == WorldReader.STATE_SPAWN
 	_rise = move_toward(_rise, 0.0 if spawning else 1.0, dt * (4.0 if spawning else 1.6))
 	var ability := _pick == WorldReader.ELITE_ABILITY
@@ -279,13 +301,11 @@ func _pose() -> void:
 	var energy := 1.5 + _raise * (3.0 if ability else 1.5) + _snap * 2.0
 	if _vulnerable:  # the punish window: the accent dims and pulses (steady with reduced motion)
 		energy = 0.6 + (0.0 if calm else 0.5 * absf(sin(_t * 6.0)))
-	if Prototypes.HEIGHTS.has(kind):
-		Prototypes.pose(self, ability, calm)
-	elif model != null:
+	if model != null and posing == null:
 		var pose := _pose_model(ability, calm)
 		lift += pose.y
 		turn = Vector3(pose.x, 0, pose.z)
-	else:
+	elif model == null:
 		turn.z = -_raise * 0.15 + _snap * 0.2 + _slump * 0.25
 		if kind == WorldReader.KIND_CONDUIT:
 			lift += FLOAT_M * _float

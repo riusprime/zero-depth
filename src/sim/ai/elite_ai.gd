@@ -150,6 +150,8 @@ static func think(w: World, i: int) -> void:
 			if ElitePatterns.owns(a.kinds[i]):
 				rec = e.recover_ticks if vulnerable(w, i) else e.basic_recover_ticks
 			if a.state_t[i] >= rec:
+				if a.kinds[i] == ActorStore.Kind.IRON_DUELIST and w.elites != null:
+					w.elites.change_guard(a.ids[i])
 				EnemyAi.enter_state(a, i, EnemyAi.State.MOVE)
 
 
@@ -429,7 +431,7 @@ static func telegraph(w: World, i: int) -> Dictionary:
 	var progress := clampi(st * 1000 / maxi(1, a.windup[i]), 0, 1000)
 	var base := {"elite": a.kinds[i], "attack": a.pick[i], "progress": progress}
 	if ElitePatterns.owns(a.kinds[i]):
-		return ElitePatterns.warning(a, i, e, base)
+		return ElitePatterns.warning(w, i, e, base)
 	if a.pick[i] == Attack.BASIC:
 		if e.basic_pattern != null:
 			base.merge({"shape": &"cast", "ground": false, "look": e.basic_pattern.look})

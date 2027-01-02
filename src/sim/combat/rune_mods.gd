@@ -287,10 +287,12 @@ static func note_burst(s: ModifierState, uid: int, at: Vector2, flags: int) -> v
 
 
 ## The first burst of a cast at `at` with damage `dmg`, radius `r` (m): Echo's glyph and Mine's trap.
-static func on_cast(w: World, spec: AttackSpec, at: Vector2, dmg: int, r: float) -> void:
+static func on_cast(
+	w: World, spec: AttackSpec, at: Vector2, dmg: int, r: float, meta := {}
+) -> void:
 	var m := mask(spec)
 	var s := w.mx
-	if m & ECHO != 0 and s.rune_uid.size() < BURSTS_MAX:
+	if m & ECHO != 0 and s.rune_uid.size() < BURSTS_MAX and meta.is_empty():
 		var euid := s.rune_next
 		s.rune_next += 1
 		s.rune_uid.append(euid)
@@ -360,7 +362,14 @@ static func on_full(w: World, spec: AttackSpec, uid: int, at: Vector2, r: float,
 
 ## Burst `uid` hit actor `i` (now at `pos`) from `centre` (RuneExplosion._hit): Split throws its shards outward.
 static func on_hit(
-	w: World, spec: AttackSpec, uid: int, dmg: int, i: int, centre: Vector2, pos: Vector2
+	w: World,
+	spec: AttackSpec,
+	uid: int,
+	dmg: int,
+	i: int,
+	centre: Vector2,
+	pos: Vector2,
+	meta := {}
 ) -> void:
 	if mask(spec) & SPLIT == 0:
 		return
@@ -372,6 +381,12 @@ static func on_hit(
 	var n := maxi(1, param(w, "split_count")) + spec.split_extra
 	var spread := param(w, "split_spread_deg") * SimTick.ANGLE_UNITS / 360
 	var d := share(dmg, spec.split_value(param(w, "split_share")))
+	if not meta.is_empty():
+		var admitted := KeeperVolley.children(w, meta, n)
+		if admitted <= 0:
+			return
+		d = roundi(float(d * n) / admitted)
+		n = admitted
 	for j in n:
 		if _count(s, K_SHARD) >= param(w, "split_live_max"):
 			return

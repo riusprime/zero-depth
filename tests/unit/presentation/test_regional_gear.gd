@@ -72,7 +72,15 @@ func test_regional_shell_mesh_and_original_packed_pose_match_on_every_joint() ->
 				"same geometry as %s on %s" % [silhouettes.get(stamp, ""), key]
 			)
 			silhouettes[stamp] = key
-			var err := _error(view, kind, key)
+			var err := 0.0
+			if kind == WorldReader.KIND_MENDER:
+				var mender := view as HordeAvatar
+				for pair in [["crystal", "Crystal"], ["cross", "Flower"]]:
+					var anchor := mender.parts[pair[0]].get_parent() as BoneAttachment3D
+					assert_eq(anchor.bone_name, StringName(pair[1]))
+					assert_eq(anchor.get_parent(), mender._rig.skeleton)
+			else:
+				err = _error(view, kind, key)
 			if kind == WorldReader.KIND_CHARGER:
 				max_charger = maxf(err, max_charger)
 			else:
@@ -92,11 +100,17 @@ func test_regional_shell_mesh_and_original_packed_pose_match_on_every_joint() ->
 
 
 func _inspect(view: AvatarBase, key: String) -> Array:
-	var joints := VatBake.joints(view)
+	var pieces := []
+	if view is HordeAvatar and view.kind == WorldReader.KIND_MENDER:
+		for node in view.find_children("Fitting_*", "MeshInstance3D", true, false):
+			var anchor := node.get_parent().get_parent() as BoneAttachment3D
+			pieces.append({"node": node, "joint": anchor.bone_idx})
+	else:
+		pieces = VatBake.pieces(view, VatBake.joints(view))
 	var slots := {}
 	var signature := []
 	var triangles := 0
-	for p: Dictionary in VatBake.pieces(view, joints):
+	for p: Dictionary in pieces:
 		var mi: MeshInstance3D = p["node"]
 		if not mi.mesh.has_meta(Outfit.ARRAYS):
 			continue

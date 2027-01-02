@@ -13,7 +13,7 @@ func _init() -> void:
 
 
 func prepare(tint: Color, glow: float) -> void:
-	for kind: int in EliteAvatar.Prototypes.HEIGHTS:
+	for kind: int in EliteAvatar.Poses.HEIGHTS:
 		prepare_kind(kind, tint, glow)
 	for kind: int in EliteAvatar.HEIGHTS:
 		prepare_kind(kind, tint, glow)

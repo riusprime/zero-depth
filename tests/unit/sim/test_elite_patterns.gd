@@ -56,6 +56,36 @@ func test_guard_then_lunge_and_sweep_only_to_shield_side() -> void:
 		assert_eq(Damage.target_mult(w, 1, a.pos(1) + Vector2.LEFT)[0], 1450)
 
 
+func test_duelist_alternates_real_sweeps_and_preserves_the_next_side_on_continue() -> void:
+	var w := _fight(K.IRON_DUELIST)
+	for side: int in [1, -1, 1]:
+		var a := w.actors
+		a.set_pos(0, a.pos(1) + Vector2(4.5, 0))
+		a.cd[1] = 0
+		_wait(w, S.WINDUP, A.ABILITY)
+		_wait(w, S.WINDUP, A.BASIC)
+		var telegraph := EliteAi.telegraph(w, 1)
+		var expected := (a.lock_a[1] + side * ElitePatterns.SWEEP_TURN) & 4095
+		assert_eq(telegraph.angle, expected, "mirror the actual arc on the next pair")
+		var saved := World.from_snapshot(
+			bytes_to_var(var_to_bytes(w.to_snapshot())), _fight(K.IRON_DUELIST)
+		)
+		assert_not_null(saved)
+		if saved == null:
+			return
+		assert_eq(saved.state_hash(), w.state_hash())
+		assert_eq(EliteAi.telegraph(saved, 1), telegraph)
+		var origin := a.pos(1)
+		var before := a.hp[0]
+		a.set_pos(0, origin + Vector2(0, side * 1.65))
+		saved.actors.set_pos(0, origin - Vector2(0, side * 1.65))
+		_wait(w, S.RECOVER)
+		_wait(saved, S.RECOVER)
+		assert_lt(a.hp[0], before, "the warned side is dangerous")
+		assert_eq(saved.actors.hp[0], before, "the other flank is safe")
+		_wait(w, S.MOVE)
+
+
 func test_rampart_commits_once_then_banks_once() -> void:
 	var w := _fight(K.RAMPART)
 	var a := w.actors

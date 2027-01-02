@@ -36,6 +36,8 @@ const PREFILL := {
 ## Idle pack beams (the Conduit's, pack_ids) made at the floor's load (WorldViewRoot).
 const PACK_PREFILL := 2
 
+var actors: ActorViews
+
 
 ## The arrival sigil, kept and played again (prepare): a MagicArea that hides when its fade ends instead of
 ## freeing itself (a new one loads and compiles its shaders and builds its meshes, materials and particles).
@@ -171,7 +173,7 @@ func sync(reader: WorldReader) -> void:
 			continue
 		var tg := reader.telegraph(i)
 		if kind == WorldReader.KIND_HARPOONER:
-			_links.tether(reader, i)
+			_links.tether(reader, i, EliteAvatar.active(actors, id))
 		elif kind == WorldReader.KIND_STANDARD_BEARER:
 			_links.standard(reader, i)
 		elif kind == WorldReader.KIND_BREAKER:

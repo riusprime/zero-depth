@@ -111,6 +111,12 @@ static func hit(
 	var target_id := a.ids[target]
 	var from_player := owner_id == a.ids[0]
 	var outgoing := from_player and target != 0
+	var wand := w.wand_hit if outgoing and effect_id == &"" else {}
+	var unit := 1
+	if not wand.is_empty():
+		unit = WandAllowance.HP
+		amount = int(wand.get("contact_units", amount * unit))
+		wand.erase("contact_units")
 	# An Overkill splash is already scaled; so is a Shatter shard (half of a scaled hit)
 	var splash := (
 		effect_id == Stats.EFFECT_OVERKILL
@@ -127,16 +133,22 @@ static func hit(
 	var was_hot := a.burn_stacks[target] > 0  # Thermal Shock reads it before this hit's own statuses
 	var raw := amount
 	if w.stress != null and outgoing:  # A struck weak side, before crit
-		amount = StressMarks.on_hit(w, target, amount, tags, from, at, effect_id)
+		amount = StressMarks.on_hit(w, target, amount, tags, from, at, effect_id, unit)
 	# The hit before any of this target's multipliers (after the damage stat and the crit, without its
 	# weak side): an Arc Jump and a Starfall star are sized from it, so the next target applies only its own.
 	var carried := amount
 	if outgoing and not splash:  # Damage stats, crit (Stats)
 		var stressed := amount
-		var out := Stats.outgoing(w, amount, tags)
+		var out := Stats.outgoing(w, amount, tags, wand)
 		amount = out[0]
 		tags |= out[1]
-		carried = amount if stressed == raw else amount * raw / maxi(1, stressed)
+		carried = amount
+		if stressed != raw:
+			# Divide by the mark multiplier before multiplying large fixed values.
+			if unit > 1:
+				carried = amount * 1000 / maxi(1, stressed * 1000 / maxi(1, raw))
+			else:
+				carried = amount * raw / maxi(1, stressed)
 		amount = RuleCards.outgoing(w, target, amount, tags, root_id, effect_id)  # v0.10.5 O9
 	# Items: Executioner is an attacker multiplier, applied before the target's (SIM_CONTRACTS §8 step 2).
 	if w.item_mods.execute_bonus_permille > 0:
@@ -167,14 +179,14 @@ static func hit(
 			amount = ElementStack.scale(amount, ElementStack.mult(w, target, element))
 	var h := w.emit_event(SimEvent.Kind.HIT, source_id, owner_id, target_id, at)
 	h.root_id = root_id
-	h.amount = amount
+	h.amount = amount if unit == 1 else (amount + unit / 2) / unit
 	h.tags = tags
 	h.proc_pct = proc_pct
 	h.effect_id = effect_id
 	h.depth = w.engine_chain.size()  # Engines: the payoff chain this hit runs in.
 	if h.depth > 0:
 		h.ancestry = w.engine_chain.duplicate()
-	if amount <= 0 or a.invuln[target] > 0:
+	if (amount <= 0 and wand.is_empty()) or a.invuln[target] > 0:
 		return 0
 	if target == 0 and w.dash_iframes_active():
 		if owner_id > 0 and not from_player:
@@ -198,7 +210,7 @@ static func hit(
 	if (
 		target != 0
 		and a.kinds[target] == ActorStore.Kind.GLACIER_TURTLE
-		and CanyonShore.shell_takes(w, target, from, amount)
+		and CanyonShore.shell_takes(w, target, from, h.amount)
 	):  # The turtle's shell
 		h.tags |= SimEvent.TAG_BLOCKED
 		return 0
@@ -244,15 +256,29 @@ static func hit(
 		scaled = Matchups.scale(scaled, mu[0])
 	if outgoing and (boss or EliteAi.is_elite_kind(a.kinds[target])):
 		scaled = Constellations.scale(scaled, Constellations.hunt_permille(w, target))
+	var banner := false
 	if target != 0 and scaled > 0 and w.elites != null:
-		if ElitePatterns.planted(a, target):
-			if h.tags & SimEvent.TAG_AREA and scaled >= a.lock_len[target]:
-				_remember_guard(w, h, from)
-			scaled -= ElitePatterns.absorb(a, target, scaled)
-			h.tags |= SimEvent.TAG_GUARDED
-		elif ElitePatterns.guarded(w, target) or _same_impact(w, h, from):
-			scaled = maxi(1, scaled * 600 / 1000)
-			h.tags |= SimEvent.TAG_GUARDED
+		banner = ElitePatterns.planted(a, target)
+		if not banner:
+			if ElitePatterns.guarded(w, target) or _same_impact(w, h, from):
+				scaled = maxi(1, scaled * 600 / 1000)
+				h.tags |= SimEvent.TAG_GUARDED
+	if not wand.is_empty():
+		if m[0] <= 0 or h.tags & SimEvent.TAG_BLOCKED:
+			return 0
+		scaled = WandAllowance.settle(w, wand, target_id, scaled, "hp:")
+		carried = WandAllowance.settle(w, wand, target_id, carried, "carried:")
+		# Zero-point pellets still have fractional stack credit, but no
+		# damage or kill triggers. A blocked pellet receives neither.
+		if scaled <= 0:
+			w.wand_credit = WandAllowance.credit(w, wand, target_id)
+			Engines.on_hit(w, target, root_id, h.tags, effect_id)
+			return 0
+	if banner and scaled > 0:
+		if h.tags & SimEvent.TAG_AREA and scaled >= a.lock_len[target]:
+			_remember_guard(w, h, from)
+		scaled -= ElitePatterns.absorb(a, target, scaled)
+		h.tags |= SimEvent.TAG_GUARDED
 	if target == 0 and scaled > 0:
 		# Armour; times the held weapon's damage taken (the Blade's -25 %), one rounding.
 		var taken := Stats.armour_permille(w) * PlayerBuild.taken_permille(w) / 1000
@@ -290,11 +316,24 @@ static func hit(
 			sink_id
 		)
 		if h.tags & SimEvent.TAG_CRIT and outgoing and not splash:
-			Starfall.on_crit(w, target, carried, root_id)  # Every 5th crit calls a star
+			for n in WandAllowance.critical_count(w, wand, "crit:"):
+				Starfall.on_crit(w, target, carried, root_id)
+				if not wand.is_empty() and not w.starbound.is_empty():
+					Starbound.on_player_hit(w, target, carried, h.tags, effect_id, 0, root_id)
 	if got > 0 and target == 0 and w.powers != null and (h.tags & SimEvent.TAG_MELEE) != 0:
 		PowerGuard.struck(w, owner_id)
 	if got > 0 and outgoing:
-		if w.powers != null and effect_id == &"" and proc_pct >= 100:
+		if not wand.is_empty():
+			w.wand_credit = WandAllowance.credit(w, wand, target_id)
+		if (
+			not wand.is_empty()
+			and proc_pct >= 100
+			and (w.powers != null or not w.starbound.is_empty())
+		):
+			WandAllowance.collect(
+				w, target_id, carried, got, h.tags & ~SimEvent.TAG_CRIT, root_id, at
+			)
+		elif w.powers != null and effect_id == &"" and proc_pct >= 100:
 			PowerCombat.on_hit(w, target, carried, got, h.tags, effect_id, proc_pct, at)
 		if w.pair_mask != 0 and was_hot and was_frozen and a.dead[target] == 0:
 			ElementPairs.thermal_shock(w, target, scaled, h.tags, effect_id)  # X1
@@ -307,7 +346,7 @@ static func hit(
 				Spells.on_frozen_hit(w, target, root_id, effect_id)  # Frost Nova Lv 5 shatters it
 		if a.dead[target] == 1 and not splash:
 			Stats.overkill(w, target, scaled - got, root_id)  # The Overkill card
-		if not w.starbound.is_empty():  # Rising Edge counts a crit, Arc Jump jumps
+		if wand.is_empty() and not w.starbound.is_empty():  # Rising Edge counts a crit, Arc Jump jumps
 			Starbound.on_player_hit(w, target, carried, h.tags, effect_id, proc_pct, root_id)
 	w.last_hit_crit = (h.tags & SimEvent.TAG_CRIT) != 0  # ON_CRIT reads it (after any nested hit)
 	return got

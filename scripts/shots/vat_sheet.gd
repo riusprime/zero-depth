@@ -13,7 +13,7 @@ extends SceneTree
 ## v0.10.5 W3-V4b: `-- --kind=<name>` (splitter, splitling, shield_bearer, mender, mine_layer) draws that kind
 ## in its own states (KIND_PLANS: the walk, the death, the heal, the mine dropped) into
 ## vat_sheet_<name>.png and vat_diff_<name>.txt; `--version-dir=<v>` writes under build/shots/<v>/vat/. Every horde
-## sheet also gives each state's largest vertex error (the shader's arithmetic on the CPU).
+## VAT sheet gives the largest vertex error. Mender checks the live skeleton with VAT requested both off and on.
 ## v0.10.5 W3-V4c: `-- --kind=<name>` (needle, warden, arc_caster, bomb_drone; v0.11.0 O17c: stone_thrower) draws
 ## that stand-alone kind in SOLO_PLAN's states (its walk, wind-up, attack, recovery) into vat_sheet_<name>.png and
 ## vat_diff_<name>.txt, with the vertex error.
@@ -107,6 +107,8 @@ const KIND_PLANS := {
 		["idle", {}, "idle"],
 		["idle, 1.3 s later", {}, "idle_late"],
 		["walking (floats)", {}, "walk"],
+		["stopping", {}, "stop"],
+		["healing in motion", {}, "heal_walk"],
 		["healing", {}, "heal"],
 		["healing, later", {}, "heal_late"],
 		["death, 0.1 s in", {}, "death_early"],
@@ -275,6 +277,8 @@ func _initialize() -> void:
 		var label := Label.new()
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		label.text = "%s   (old | VAT)" % spec[0]
+		if _kind == WorldReader.KIND_MENDER:
+			label.text = "%s   (live | live, VAT requested)" % spec[0]
 		cell.add_child(label)
 		var row := HBoxContainer.new()
 		cell.add_child(row)
@@ -355,6 +359,11 @@ func _world(row: HBoxContainer, vat: bool, build: Dictionary, steps: String) -> 
 	facing.rotation.y = 0.6
 	actor.add_child(facing)
 	var a := _avatar(vat, build)
+	if _kind == WorldReader.KIND_MENDER:
+		var healer := a as HordeAvatar
+		assert(not healer.vat and healer._rig != null)
+		vat = healer.vat
+		VariantLooks.Outfit.mount(healer, _kind)
 	var kind: int = a.get(&"kind")
 	facing.add_child(a)
 	a.set_process(false)
@@ -442,13 +451,15 @@ func _drive(a: HordeAvatar, steps: String, actor: Node3D) -> void:
 		a.apply_state({"tick": tick, "state": WorldReader.STATE_MOVE, "healing": healing})
 		_run(a, 1)
 	match steps:
-		"walk":  # v0.10.5 W3-V4b: the actor walks 1.6 m/s (the models' stride comes from how fast they move)
+		"walk", "heal_walk", "stop":
 			actor.position.x = -0.4
 			for k in 30:
 				tick += 1
-				a.apply_state({"tick": tick, "state": WorldReader.STATE_MOVE})
+				a.apply_state({"tick": tick, "state": WorldReader.STATE_MOVE, "healing": healing})
 				actor.position.x += 1.6 * DT
 				_run(a, 1)
+			if steps == "stop":
+				_run(a, 12)
 		"death_early", "death_late":
 			a.die()
 			_run(a, 6 if steps == "death_early" else 18)
@@ -732,6 +743,8 @@ func _run(a: AvatarBase, frames: int) -> void:
 ## v0.10.5 W3-V4b: the largest distance (m) between the old avatar's posed vertices and the VAT one's, the shader's
 ## arithmetic run on the CPU (VatVerify.eval_vertices_at) at the drives it was drawn with; a hidden piece is skipped.
 func _vertex_error(live_vp: SubViewport, vat_vp: SubViewport) -> float:
+	if _kind == WorldReader.KIND_MENDER:
+		return -1.0  # Both sides use real skinning. The baked vertex test does not apply.
 	if SoloVat.is_solo(_kind):  # v0.10.5 W3-V4c
 		return _solo_error(live_vp, vat_vp)
 	var lives := live_vp.find_children("*", "HordeAvatar", true, false)
@@ -762,7 +775,12 @@ func _vertex_error(live_vp: SubViewport, vat_vp: SubViewport) -> float:
 
 func _finish() -> void:
 	var lines: PackedStringArray = []
-	lines.append("vat sheet: old (left) vs VAT (right), %dx%d px each, msaa 4x" % [CELL.x, CELL.y])
+	if _kind == WorldReader.KIND_MENDER:
+		lines.append("Live Mender with VAT off (left) and VAT requested (right)")
+	else:
+		lines.append(
+			"vat sheet: old (left) vs VAT (right), %dx%d px each, msaa 4x" % [CELL.x, CELL.y]
+		)
 	var proxy := VatCrowd.shadow_mesh(_kind)  # the old path's shadow stand-in (EnemyShadows), cached per kind
 	lines.append(
 		(

@@ -250,6 +250,13 @@ var blast_merged := 0
 ## only changes an outcome past the budget, and no golden build reaches it).
 var shot_window := PackedInt32Array()
 var shot_window_tick := -1
+## Active Keeper cycles are plain save data. Hit context exists only inside a contact.
+var wand_cycles := {}
+var wand_queue := []
+var wand_lanes := {}
+var wand_fields := {}
+var wand_hit := {}
+var wand_credit := 0
 ## ElementLevelsFsf: the hits that could chain while Lightning is Lv 3 (every el_strike_every-th calls
 ## a strike), and the ticks of the strikes and the shatters in the last second (their budgets). Hashed only while
 ## Lightning or Frost runs at Lv 3.
@@ -793,7 +800,14 @@ func queue_projectile(
 	)
 
 
-## Only forged shots have this optional tail. Preserve the existing columns for all other volleys.
+## The optional tail holds a fusion slot (or -1) and the Keeper lane when applicable.
+func set_pending_wand(meta: Dictionary) -> void:
+	var shot := _pending_projectiles[-1]
+	if shot.size() == 16:
+		shot.append(-1)
+	shot.append(meta)
+
+
 func set_pending_fusion(at: int) -> void:
 	_pending_projectiles[-1].append(at)
 
@@ -1042,6 +1056,8 @@ func _step(frame: InputFrame) -> void:
 	if powers != null and powers.light_ready:
 		PrizeCombat.intercept(self)
 	_projectile_hits()
+	if not wand_cycles.is_empty():
+		KeeperVolley.prune(self)
 	if pp != null:
 		pp.end(&"proj")
 		pp.begin(&"dash_abilities")
@@ -1051,6 +1067,8 @@ func _step(frame: InputFrame) -> void:
 	if pp != null:
 		pp.begin(&"da.abilities")
 	Abilities.advance(self)  # Auto abilities, the blink shock, stat regen.
+	if not wand_cycles.is_empty():
+		WandAllowance.flush(self)
 	if pp != null:
 		pp.end(&"da.abilities")
 		pp.begin(&"da.starfall_spells")
@@ -1855,6 +1873,7 @@ func state_hash() -> String:
 		final_fight.hash_into(h)
 	actors.hash_into(h)
 	projectiles.hash_into(h)
+	KeeperVolley.hash_into(self, h)
 	h.add_int(walls.size())
 	for w in walls:
 		h.add_f32(w.center.x)
@@ -2232,7 +2251,9 @@ func _apply_spawns() -> void:
 		GlaiveMods.on_spawn(self, projectiles.size() - 1)  # A disc with cards gets its row
 		WaveMods.on_spawn(self, projectiles.size() - 1)  # A wave with cards gets its row
 		SeekerMods.on_spawn(self, projectiles.size() - 1, s[15])  # A dart with cards gets its row
-		if s.size() > 16:
+		if s.size() > 17:
+			KeeperFlight.spawn(self, projectiles.size() - 1, s[17])
+		if s.size() > 16 and s[16] >= 0:
 			FusionFlight.spawn(self, projectiles.size() - 1, s[16])
 		emit_event(SimEvent.Kind.SPAWN, id, s[0], id, s[2])
 		if s[13] != "":  # Threadline links it to the bolt before

@@ -138,6 +138,12 @@ func sync(reader: WorldReader) -> void:
 			_born[id] = tick
 		var age := tick - int(_born[id])
 		var grow := smoothstep(0.0, UNROLL_TICKS, float(age + 1))
+		# A modified wave already starts at its damaging width. Leave the launch
+		# curl to the shader and never restart a returning crest after a reload.
+		if s.get("modified", false):
+			grow = 1.0
+			if s.returning:
+				age = maxi(age, 13)
 		widths.append(half * 2.0)
 		_pos.append(s["pos"])
 		_dir.append(s["dir"])

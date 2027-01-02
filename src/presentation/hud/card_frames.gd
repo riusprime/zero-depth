@@ -74,6 +74,11 @@ const FAMILY_OF := {
 	# The Gun pool's new cards (G5, G9, G10, G16 keep theirs above)
 	&"gun_backfire": &"projectile",
 	&"gun_big_shot": &"damage",
+	&"gun_accelerator": &"projectile",
+	&"gun_expansion": &"area",
+	&"gun_shotgun": &"damage",
+	&"gun_burst": &"time",
+	&"gun_rewind": &"time",
 	&"gun_echo": &"time",
 	&"gun_homing": &"projectile",
 	&"gun_mine": &"area",

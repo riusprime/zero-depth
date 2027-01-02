@@ -23,6 +23,8 @@ const ASSISTED: Array[Device] = [Device.MOUSE_KEYBOARD, Device.GAMEPAD]
 var device := Device.MOUSE_KEYBOARD
 ## null: no assist (the hub).
 var assist: AimAssist
+## Raised banners use the same moving joints as the shape on screen.
+var actors: ActorViews
 ## Set only for a Summoner. Read each tick because a form card changes reach.
 var order_reach: Callable
 var _rig: IsoRig
@@ -122,7 +124,7 @@ func sample() -> Array:
 func _flag_direction() -> Vector2:
 	if device != Device.MOUSE_KEYBOARD or order_reach.is_valid():
 		return Vector2.ZERO
-	if not _reader.any_kind(WorldReader.KIND_STANDARD_BEARER):
+	if actors == null or not _reader.any_kind(WorldReader.KIND_STANDARD_BEARER):
 		return Vector2.ZERO
 	var reach := assist.active_range()
 	if reach <= 0:
@@ -141,7 +143,12 @@ func _flag_direction() -> Vector2:
 		var delta := _reader.actor_pos(i) - _reader.player_pos()
 		if delta.length_squared() > reach * reach:
 			continue
-		var depth := EliteAvatar.Prototypes.flag_distance(_reader, i, eye, ray)
+		if _reader.elite_special(i) <= 0.0:
+			continue
+		var bearer := EliteAvatar.active(actors, _reader.actor_id(i))
+		if bearer == null or bearer.posing == null or not bearer.is_visible_in_tree():
+			continue
+		var depth := bearer.posing.flag_distance(bearer.body.global_transform, eye, ray)
 		if depth < nearest:
 			nearest = depth
 			target = delta.normalized()

@@ -28,12 +28,14 @@ func test_clicking_a_live_flag_aims_at_its_hit_volume_without_moving_the_world_t
 	rig.snap_to(SimPlane.to_3d(a.pos(1)))
 	var assist := AimAssist.make(null, null)
 	var controls := PlayerInput.new(rig, reader, assist)
+	controls.actors = views
 	autofree(controls)
 	var avatar := views.actor_node(id).get_meta(&"enemy_avatar") as EliteAvatar
 	var original := w.state_hash()
-	for side in [-1, 1]:
-		var flag := avatar.parts["flag%d" % side] as Node3D
-		var point := flag.global_transform * Vector3(0, -.45, 0)
+	var skin := avatar.posing.rig
+	for side: StringName in [&"BannerA3", &"BannerC3"]:
+		var local := skin.socket(side).lerp(skin.socket(&"BannerB3"), .3)
+		var point := avatar.body.to_global(local)
 		var mouse := InputEventMouseMotion.new()
 		mouse.position = rig.camera.unproject_position(point)
 		controls._input(mouse)
@@ -57,7 +59,7 @@ func test_clicking_a_live_flag_aims_at_its_hit_volume_without_moving_the_world_t
 	controls._input(off)
 	var sample := controls.sample()
 	assert_eq(sample[1], assist.assisted(controls.raw_aim(), reader), "off cloth")
-	off.position = rig.camera.unproject_position(avatar.parts.flag1.global_position)
+	off.position = rig.camera.unproject_position(avatar.body.to_global(skin.socket(&"BannerB3")))
 	controls._input(off)
 	a.lock_len[1] = -1
 	sample = controls.sample()

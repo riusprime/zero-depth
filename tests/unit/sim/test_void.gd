@@ -8,6 +8,8 @@ const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
 const TOP_STEP := 1.0 / 60.0
 const VOID_ON: Array[StringName] = [
+	&"gun_shotgun",
+	&"gun_rewind",
 	&"gun_twin",
 	&"gun_ring",
 	&"gun_backfire",
