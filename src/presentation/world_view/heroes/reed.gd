@@ -43,6 +43,7 @@ func setup() -> void:
 	pin.pin(Vector3.ZERO, Vector3.RIGHT * 0.027, 0.044, GOLD, 6, 0.23)
 	pin.attach(self, _wrap, "ReedPin", Vector3(0.208, 0.197, -0.057)).rotation.y = 0.32
 	_gloves()
+	Cut.finish_cloth(self)
 	_rebuild_cloak()
 
 
@@ -92,7 +93,9 @@ func _folded_hat() -> ArrayMesh:
 		var r := apex.lerp(u, 0.29) + fold
 		var t := apex.lerp(v, 0.29) + fold
 		hat.tri(apex, r, t, Vector3.ZERO, cloak_color)
-		hat.quad(r, u, v, t, Vector3.ZERO, cloak_color)
+		# Bias the hat's broad outer slope toward the teal lining and
+		# press a ridge out of the brim without touching its bound edge.
+		hat.fold(r, t, v, u, Vector3.ZERO, cloak_color.lerp(REEF, 0.095))
 		hat.quad(u, v, q, p, Vector3.ZERO, GOLD)
 		hat.quad(a, b, q, p, Vector3.ZERO, binding)
 		hat.quad(a, a + lip, b + lip, b, Vector3.UP * 0.074, SHADE)
@@ -189,5 +192,5 @@ func _weave() -> void:
 			p.y = minf(p.y, 0.539)
 		if j in [2, 6]:
 			q.y = minf(q.y, 0.539)
-		fabric.panel(a, b, q * fold, p * fold, cloak_color)
+		fabric.pleat(a, b, q * fold, p * fold, cloak_color)
 	fabric.end(self, top[4], hem[4])

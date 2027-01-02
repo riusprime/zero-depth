@@ -2,13 +2,12 @@
 class_name HordeAvatar
 extends AvatarBase
 
-## The six horde kinds, code-built low-poly in the enemy sheet's red and grey (no concept sheet yet; the
-## agent's reading of the enemy style, ART_DIRECTION "Horde enemies"). One class builds each kind:
+## Code-built, low-poly horde actors with separate poses for each silhouette.
 ## - Swarmer: a tiny red beetle on six grey legs with bone mandibles that open through its windup.
 ## - Splitter: a hooded rider and carrier with separate knives. A Splitling is one running imp.
 ## - Shield Bearer: a squat grey body under a red helm behind a tall grey tower shield (red trim) on its front; the
 ##   shield draws back through the windup and slams forward on the bash.
-## - Mender: a floating red robe and grey hood holding up a pale-green heal crystal, a spinning green cross over it
+## - Mender: a leaf mantle and bent hood holding up a mint crystal, a four-petalled ivory star above it
 ##   (the priority mark); the crystal flares while its beam heals (the beam itself is HordeVisuals').
 ## - Mine Layer: the owner's model (MineLayerModel poses it: scuttling legs, a hopper that drops its mine through a
 ##   hatch); without the file, a low red crawler with a grey dome and a mine sitting in its rear hopper, lowered to
@@ -36,6 +35,9 @@ const DARK := Color("#24272D")
 const BONE := Color("#D9CDB8")
 ## The Mender's heal colour (beam, crystal, cross): pale green, not a reserved role (ART_DIRECTION).
 const MEND := Color("#7CF29A")
+## The stone’s centre in the raised pose, with the hover at mid-height.
+const MEND_LIFT := Vector3(-0.02, 0.071, 0)
+const MEND_SOURCE := Vector3(0.395, 0.761 + 0.22, 0) + MEND_LIFT
 const SPLITLING_SCALE := 0.62
 const HEIGHTS := {
 	WorldReader.KIND_SWARMER: 0.36,
@@ -530,18 +532,16 @@ func _pose_parts(d: Vector4) -> void:
 			)
 			shield.rotation = Vector3(0.18 * d.x, -0.36 * d.x + 0.08 * d.y, 0.27 * d.x - 0.16 * d.y)
 		WorldReader.KIND_MENDER:
-			# The crystal cluster fans toward the beam. The circlet
-			# floats in counterphase with the trailing robe.
+			# The hands and cup rise as a single piece, pivoting at the sleeves.
+			# The star turns in the face plane, never disappearing edge-on.
 			var cross := parts["cross"] as Node3D
 			var gems := parts["crystal"] as Node3D
 			var robe := parts["body"] as Node3D
-			var reach := 0.021 + 0.063 * d.x
-			cross.position += Vector3(cos(d.w), 0.68 * sin(2.0 * d.w), sin(d.w)) * reach
-			cross.position.y += 0.077 * d.x
-			cross.rotation = Vector3(0.17 * cos(d.w), d.w, 0.16 * sin(d.w))
-			gems.position += Vector3(0.073, 0.123, 0) * d.x
-			gems.rotation.y = -0.23 * d.x
-			robe.rotation = Vector3(-0.04 * sin(d.w), -0.11 * cos(d.w), -0.057 * d.x)
+			cross.position.y += 0.018 * sin(d.w) + 0.053 * d.x
+			cross.rotation = Vector3(d.w, 0.19 * cos(d.w), 0.14 * sin(d.w))
+			gems.position += MEND_LIFT * d.x
+			gems.rotation.z = 0.27 * d.x
+			robe.rotation = Vector3(-0.037 * sin(d.w), -0.07 * cos(d.w), -0.026 * d.x)
 		WorldReader.KIND_MINE_LAYER:
 			(parts["hopper"] as Node3D).position.y = 0.42 - d.x * 0.25
 			(parts["mine"] as Node3D).visible = d.y > 0.5

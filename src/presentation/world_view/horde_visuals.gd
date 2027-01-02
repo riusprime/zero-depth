@@ -49,7 +49,7 @@ func sync(reader: WorldReader) -> void:
 				beams[id] = true
 				var from := reader.actor_pos(i)
 				var to := reader.actor_pos(j)
-				_beam(id, from, to)
+				_beam(id, from, to, reader.actor_facing(i))
 				var key := reader.regional_motion(i)
 				if key != &"":
 					if _pulse.batch.used == 0:
@@ -124,7 +124,7 @@ func _sync_mines(reader: WorldReader) -> void:
 			_mines.erase(id)
 
 
-func _beam(id: int, from: Vector2, to: Vector2) -> void:
+func _beam(id: int, from: Vector2, to: Vector2, facing: int) -> void:
 	var n: MeshInstance3D = _beams.get(id)
 	if n == null:
 		n = MeshInstance3D.new()
@@ -133,7 +133,8 @@ func _beam(id: int, from: Vector2, to: Vector2) -> void:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_beams[id] = n
 		add_child(n)
-	var a := SimPlane.to_3d(from, 1.55)
+	var socket := HordeAvatar.MEND_SOURCE.rotated(Vector3.UP, SimPlane.yaw_of(facing))
+	var a := SimPlane.to_3d(from) + socket
 	var b := SimPlane.to_3d(to, 0.6)
 	var packed: Node3D = null
 	if _hold != null:

@@ -84,17 +84,24 @@ func test_the_menders_beam_is_the_packs_and_its_box_gives_way() -> void:
 	var v: HordeVisuals = _under(HordeVisuals.new())
 	v._hold = BossPackHold.new(_fx)
 	v._hold.begin()
-	v._beam(5, Vector2.ZERO, Vector2(4, 0))
+	var facing := 1024
+	var source := HordeAvatar.MEND_SOURCE.rotated(Vector3.UP, SimPlane.yaw_of(facing))
+	v._beam(5, Vector2.ZERO, Vector2(4, 0), facing)
 	v._hold.end()
 	assert_eq(_fx.live_count(&"beam"), 1)
 	assert_false((v._beams[5] as Node3D).visible)
+	var beam: Node3D = v._hold._held[5].node
+	assert_almost_eq(beam.global_position.distance_to(source), 0.0, 0.001)
 	v._hold.begin()
 	v._hold.end()
 	assert_eq(_fx.live_count(&"beam"), 0, "let go when the beam is")
 	_fill(&"beam", &"bx_beam_01")
 	v._hold.begin()
-	v._beam(6, Vector2.ZERO, Vector2(4, 0))
-	assert_true((v._beams[6] as Node3D).visible, "the box where the family is full")
+	v._beam(6, Vector2.ZERO, Vector2(4, 0), facing)
+	var box: Node3D = v._beams[6]
+	assert_true(box.visible, "the box where the family is full")
+	var midpoint := (source + SimPlane.to_3d(Vector2(4, 0), 0.6)) * 0.5
+	assert_almost_eq(box.position.distance_to(midpoint), 0.0, 0.001)
 
 
 func test_the_blink_flash_is_the_pack_flash_and_keeps_its_light() -> void:

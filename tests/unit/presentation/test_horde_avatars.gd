@@ -358,6 +358,26 @@ func test_the_mender_model_raises_its_crystals_while_it_heals() -> void:
 	var idle := crystal.position.y
 	_run(a, 30, STATE.MOVE, 30, true)
 	assert_gt(crystal.position.y, idle + 0.05, "raised while its beam heals")
+	assert_lt(crystal.global_position.distance_to(HordeAvatar.MEND_SOURCE), 0.1)
+	var star := a.parts["cross"] as Node3D
+	for t in range(60, 156):
+		_run(a, t, STATE.MOVE, 1, true)
+		assert_gt(star.basis.x.x, 0.9, "the star turns around its face, never edge-on")
+		assert_lt(crystal.global_position.distance_to(HordeAvatar.MEND_SOURCE), 0.1)
+
+
+func test_mender_materials_keep_the_trim_and_stone_independent_of_leaf_tint() -> void:
+	var model := EnemyModels.get_model(&"mender")
+	assert_false(model.is_empty())
+	if model.is_empty():
+		return
+	var parts: Dictionary = model.parts
+	assert_true(parts.body.surfaces.has(&"base"))
+	assert_true(parts.body.surfaces.has(&"role"))
+	assert_true(parts.crystal.surfaces.has(&"base"))
+	assert_true(parts.crystal.surfaces.has(&"glow"))
+	assert_false(parts.crystal.surfaces.has(&"role"))
+	assert_almost_eq(float(model.height), 1.45, 0.01)
 
 
 ## v0.8.0 MI: the Lens Drone is the owner's model: its ring of feet spins and its eye flares through a windup.
