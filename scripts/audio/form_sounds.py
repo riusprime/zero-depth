@@ -48,12 +48,10 @@ def ring(m, gain, hz, length, at, rise=.002):
 
 
 def gravity(m, contact=False):
-    """One continuous pitch arc. The bright leading buzz closes down to a
-    rounded bass vowel, with a shorter version for the pull on a target."""
+    """A rough low scrape settles into a bass vowel. No high harmonic stack."""
     seconds = .269 if contact else .887
     t = np.arange(round(seconds * RATE)) / RATE
-    # Keep the harmonics phase locked as the pitch settles. Vary the length
-    # of the bright opening a little without detuning the bass between casts.
+    # Keep the original bass curve and phase alignment across all three takes.
     u = t * (1., .94, 1.06)[m.take]
     if contact:
         hz = 61 + 56*np.exp(-25*u)
@@ -61,6 +59,7 @@ def gravity(m, contact=False):
         phase = 2*np.pi*np.cumsum(hz)/RATE
         body = np.sin(phase) + .41*np.sin(2*phase) + .15*np.sin(3*phase)
         m.put(body*env, 1., 0, .009, .083)
+        m.rush(.11, .002, .154, 396, 93, .12)
         return
 
     glide = .5 + .5*np.tanh((u-.256)/.068)
@@ -70,19 +69,14 @@ def gravity(m, contact=False):
     # bringing the bass back into phase with the original tail.
     lift = np.cumsum(1-glide)
     phase += 4*np.pi*lift/lift[-1]
-    # A narrow group of upper harmonics imitates the voiced 'z'. Spread
-    # their phases to avoid a hard click once per cycle.
-    buzz = np.zeros_like(t)
-    for k in range(10, 49):
-        focus = np.exp(-.5*((k - (30 - 16*glide))/5.6)**2)
-        buzz += .065*focus*np.sin(k*phase + k*k*.36)
     body = np.sin(phase) + .41*np.sin(2*phase) + .21*np.sin(3*phase) + .085*np.sin(4*phase)
-    opening = (.47 + .42*np.sin(np.pi*np.minimum(1, u/.5))) * (1-glide)
     swell = .22 + .85*glide
     tail = np.exp(-4.6*np.maximum(0, u-.355))
-    m.rush(.062, 0, .345, 3700, 1350, .36)
+    # Keep both passes of air in their original places. A low, broad
+    # rasp carries the launch over the sustained bass of the previous shot.
+    m.rush(.21, 0, .345, 630, 165, .36)
     m.rush(.13, .084, .47, 730, 127, .41)
-    m.put((opening*buzz + swell*body)*tail, 1., 0, .014, .28)
+    m.put(swell*body*tail, 1., 0, .014, .28)
 
 
 def ray(m, gain, length, pitch=1., at=0):
@@ -267,15 +261,15 @@ def contact(m, cue):
         p("chop", .56, .87, .004)
         m.air(.94, .012, .226, 190, 2580, .005)
     elif cue == "rune_hit":
-        p(("stone01", "mining1", "mining2"), .82, 1.1)
-        m.debris(["gravel", "glassheavy0", "stone01"], .75, 8, .164)
+        p(("stone01", "field_pebble1", "field_pebble2"), .82, 1.1, hi=3300)
+        m.debris(["gravel", "stage_splinters", "stone01"], .59, 8, .164)
         weight(m, .78, 118, .188)
-        ring(m, .4, 473, .226, .015)
+        m.rush(.41, .015, .212, 730, 147, .18)
     elif cue == "glaive_hit":
-        p(("knifeSlice", "drawKnife3", "sword-unsheathe2"), .56, 1.34)
+        p(("swish_2", "swish_3", "stage_cloth"), .56, 1.34)
         p("chop", .72, .87, .002)
         m.rush(.85, 0, .124, 3100, 172, .13)
-        ring(m, .3, 780, .14, .005)
+        weight(m, .52, 140, .128, .005)
     elif cue == "seekers_hit":
         p(("chop", "woodmedium1", "woodlight1"), .62, 1.28)
         weight(m, .77, 185, .108)
@@ -289,10 +283,10 @@ def contact(m, cue):
     elif cue == "wisp_hit":
         p(("leaves01", "cloth1", "clothBelt"), .42, 1.23, hi=5210)
         m.air(.55, 0, .095, 830, 3600, .002)
-        m.bloom("glassheavy0", .43, .83, 0, .099)
+        m.bloom("spellMist", .43, .83, 0, .099)
     elif cue == "blade_hit":
         p(("punchheavy0", "punchheavy1", "chop"), .73, .86, hi=2610)
-        p("knifeSlice", .61, .94, .003)
+        p("stage_cloth", .61, 1.38, .003, 107, 3350)
         m.air(.57, 0, .087, 940, 4700, .002)
         weight(m, .75, 105, .144, .005)
     else:

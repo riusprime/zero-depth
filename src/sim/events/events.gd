@@ -83,6 +83,7 @@ static func place(
 	if rare:
 		placed = w.events_seen.duplicate()  # never the same event twice in a run
 	var shut := taken.duplicate()
+	shut.append_array(layout.pillar_rooms)
 	if Gamble.present(w):  # The shrine's room (a no-op for the start hall, never a candidate)
 		shut.append(layout.room_of(w.gamble_pos))
 	shut.append_array(layout.purpose_rooms())  # A purpose room is no event's room
@@ -331,12 +332,40 @@ static func draw_event(w: World, placed: PackedInt32Array, pool: int = POOL_ANY)
 			ok = ok and t.id in [&"wandering_drone", &"unstable_core"]
 		elif pool == POOL_CURSE:
 			ok = ok and t.curse_room
+			if ok and w.ev.rules.scheduled_pacts:
+				ok = _pact_available(w, t)
 		if t.id == &"wound_spiral":
 			ok = ok and _can_bind_spiral(w)
 		weights.append(t.weight if ok else 0)
 		deep_weights.append(t.weight if ok and t.deep_only else 0)
 		any_deep = any_deep or (ok and t.deep_only and t.weight > 0)
 	return Offers.pick(w.ev.rng, deep_weights if any_deep else weights)
+
+
+## Eligibility is checked without drawing the price or the card. In long
+## loops the pool of remaining curses or uncapped rewards may be empty.
+static func _pact_available(w: World, t: EventTable) -> bool:
+	if t.choice_count() == 0:
+		return false
+	if t.curse[0] == CURSE_RANDOM:
+		var available := false
+		for i in w.ev.curses.size():
+			if w.ev.curses[i].weight > 0 and not Curses.owned(w, i):
+				available = true
+				break
+		if not available:
+			return false
+	if t.reward[0] == Reward.PACT:
+		return _can_bind_spiral(w)
+	if t.reward[0] == Reward.STAT_ECHO:
+		return strongest_stat(w) >= 0
+	if t.reward[0] == Reward.STAT_EPIC:
+		for i in w.stat_tables.size():
+			var stat := w.stat_tables[i]
+			if stat != null and stat.weight > 0 and not Stats.at_cap(w, i):
+				return true
+		return false
+	return true
 
 
 static func _can_bind_spiral(w: World) -> bool:
@@ -379,6 +408,9 @@ static func nearest(w: World) -> int:
 			continue
 		var d := Kin.length(w.ev.pos(k) - p) - Solids.reach_bonus(w, Solids.Kind.EVENT, w.ev.ids[k])
 		if d <= best_d and (best < 0 or d < best_d):
+			# An intervening chest can exhaust the prices at a previously visited Pact.
+			if is_curse_altar(w, k) and not _pact_available(w, table(w, k)):
+				continue
 			best = k
 			best_d = d
 	return best
@@ -395,11 +427,16 @@ static func interact(w: World) -> bool:
 	w.consume_buffered(InputFrame.INTERACT)
 	# Keep a preview when the player walks away. A new build may make the
 	# original offer impossible before the player accepts the challenge.
+	var t := table(w, k)
+	var pact := is_curse_altar(w, k)
 	if (
 		w.ev.rolled[k] == 0
-		or (table(w, k).reward[0] == Reward.POWER and not _reward_applies(w, k, 0))
+		or ((pact or t.reward[0] == Reward.POWER) and not _reward_applies(w, k, 0))
 	):
 		roll(w, k)
+	elif pact and t.curse[0] == CURSE_RANDOM and not _price_available(w, k, 0):
+		# Leave the displayed card intact. Only replace a price the player can no longer pay.
+		w.ev.roll_curse[k * MAX_CHOICES] = _price(w, PackedInt32Array())
 	w.ev.open = k
 	return true
 
@@ -426,14 +463,22 @@ static func roll(w: World, k: int) -> void:
 		w.ev.roll_card[k * MAX_CHOICES + c] = code
 		var curse := t.curse[c]
 		if curse == CURSE_RANDOM:
-			curse = Curses.roll(w, cursed, Curses.Pool.PLAIN)  # An event's price is a plain curse
-			if curse < 0:  # The five flat curses are gone, so with no plain curse left any curse is drawn
-				curse = Curses.roll(w, cursed, Curses.Pool.ANY)
+			curse = _price(w, cursed)
 		elif curse >= 0 and Curses.owned(w, curse):
 			curse = CURSE_NONE  # the panel shows the choice blocked (curse_block)
 		if curse >= 0:
 			cursed.append(curse)
 		w.ev.roll_curse[k * MAX_CHOICES + c] = curse
+
+
+static func _price(w: World, skip: PackedInt32Array) -> int:
+	var curse := Curses.roll(w, skip, Curses.Pool.PLAIN)
+	return curse if curse >= 0 else Curses.roll(w, skip, Curses.Pool.ANY)
+
+
+static func _price_available(w: World, k: int, c: int) -> bool:
+	var price := w.ev.roll_curse[k * MAX_CHOICES + c]
+	return price >= 0 and price < w.ev.curses.size() and not Curses.owned(w, price)
 
 
 static func _beacon_power(w: World) -> int:
@@ -522,8 +567,8 @@ static func block(w: World, k: int, c: int) -> int:
 	var why := _cost_block(w, k, c)
 	if why == OK and not _reward_applies(w, k, c):
 		why = NEED_NOTHING_TO_GAIN
-	if why == OK and t.curse[c] != CURSE_NONE and w.ev.roll_curse[k * MAX_CHOICES + c] < 0:
-		why = NEED_NOTHING_TO_GAIN  # every curse is already held: the price can't be paid
+	if why == OK and t.curse[c] != CURSE_NONE and not _price_available(w, k, c):
+		why = NEED_NOTHING_TO_GAIN
 	return why
 
 
@@ -653,6 +698,8 @@ static func advance(w: World) -> void:
 					code = _beacon_power(w)
 				if code < 0:
 					code = _stat_card(w, Stats.Rarity.EPIC)
+				# Retain the actual payout, including a replacement for a legacy preview.
+				s.roll_card[k * MAX_CHOICES] = code
 				if code >= 0:
 					var me := w.actors.ids[0]
 					var prize := w.emit_event(SimEvent.Kind.PICKUP, s.ids[k], me, me, s.pos(k))

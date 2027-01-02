@@ -22,6 +22,7 @@ var _rewards_key := PackedInt64Array()
 var _portal_open := false
 var _loop_open := false
 var _door_sealed := false
+var _lit := 0
 
 
 ## Reads the world. True when the map's picture changed (beyond the player's own position and facing).
@@ -51,6 +52,9 @@ func update(reader: WorldReader) -> bool:
 		changed = true
 	if room >= 0 and discovered[room] == 0:
 		discovered[room] = 1
+		changed = true
+	if reader.pillars_lit() != _lit:
+		_lit = reader.pillars_lit()
 		changed = true
 	var hidden_now := reader.hidden_rooms()
 	if hidden_now != hidden:

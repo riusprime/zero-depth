@@ -2,7 +2,7 @@
 extends GutTest
 ## v0.9.5 FC3 (FORM_COMBOS.md V1-V10): what ten cards do to the Void form (VoidMods), one test a row with the table's
 ## numbers. The plain void deals 20 every 18 ticks, flies 0.09 m a tick for 120 ticks
-## from 0.86 m out, one every 36 ticks; aim 0 is +x, the hero stands at the origin and the aim point is 3.0 m out.
+## from 0.86 m out, one every 48 ticks; aim 0 is +x, the hero stands at the origin and the aim point is 3.0 m out.
 
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
@@ -70,7 +70,7 @@ func test_each_card_sets_its_bit_and_a_plain_void_has_none() -> void:
 		var s := Modifiers.bolt(w)
 		assert_eq(
 			[s.void_mm, s.period_ticks, s.damage, s.life_ticks],
-			[1000, 36, 20, 120],
+			[1000, 48, 20, 120],
 			"its generic ops are skipped"
 		)
 		assert_true(s.hooks.is_empty(), "no hook from %s" % VoidMods.CARD_IDS[k])
@@ -268,10 +268,11 @@ func _big_shots_pull_reaches_4_m_and_never_a_boss() -> void:
 
 
 # --- V7 Rapid Fire ----------------------------------------------------------------------------------------------------
-func test_v7_rapid_fire_throws_every_0_4_s_smaller_voids_with_half_the_life_at_70_percent() -> void:
+func test_v7_rapid_fire_throws_every_32_ticks_smaller_voids_with_half_the_life_at_70_percent(
+) -> void:
 	var w := _world([&"gun_rapid_fire"])
-	assert_eq(ItemEffects.shot_period_ticks(w), 24, "0.4 s")
-	assert_eq(ItemEffects.shot_period_ticks(_world([])), 36)
+	assert_eq(ItemEffects.shot_period_ticks(w), 32, "1.5 times the base rate")
+	assert_eq(ItemEffects.shot_period_ticks(_world([])), 48)
 	W.run(w, 2, 0, W.S)
 	var i := _voids(w)[0]
 	assert_eq(w.projectiles.damage[i], 14, "x 0.7 a tick")
@@ -283,7 +284,7 @@ func test_v7_rapid_fire_throws_every_0_4_s_smaller_voids_with_half_the_life_at_7
 	W.run(plain, 240, 0, W.S)
 	var made := W.events(w, SimEvent.Kind.SPAWN).size()
 	var made_plain := W.events(plain, SimEvent.Kind.SPAWN).size()
-	assert_eq([made, made_plain], [10, 7], "ten voids in 4 s against seven")
+	assert_eq([made, made_plain], [8, 5], "eight voids in 4 s against five")
 
 
 # --- V8 Split ---------------------------------------------------------------------------------------------------------

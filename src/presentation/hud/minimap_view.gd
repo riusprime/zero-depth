@@ -542,6 +542,20 @@ func _draw_icons() -> void:
 					to_map(reader.floor_room(room).get_center()),
 					k
 				)
+	var pillars := reader.pillar_rooms()
+	for i in pillars.size():
+		if not state.is_discovered(pillars[i]):
+			continue
+		var point := to_map(reader.floor_room(pillars[i]).get_center())
+		var done := reader.pillar_charge(i) >= 1.0
+		var tint := Color("#89ffe6") if done else Color("#dcafff")
+		_ci.draw_circle(point, 7.0 * k, Color("#1c1434"))
+		_ci.draw_arc(point, 6.0 * k, 0, TAU, 20, tint, 1.4 * k, true)
+		if done:
+			_ci.draw_line(point + Vector2(-3, 0) * k, point + Vector2(-1, 2) * k, tint, 2 * k)
+			_ci.draw_line(point + Vector2(-1, 2) * k, point + Vector2(3, -2) * k, tint, 2 * k)
+		else:
+			_ci.draw_line(point - Vector2.UP * 3 * k, point + Vector2.UP * 3 * k, tint, 3 * k)
 	_draw_boss_skull(k)
 	if reader.has_shop() and state.is_discovered(reader.shop_room()):
 		draw_icon(&"shop", to_map(reader.shop_pos()), k)  # The shop terminal

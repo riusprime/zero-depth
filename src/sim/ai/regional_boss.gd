@@ -138,6 +138,11 @@ static func sequence(w: World, i: int, atk: BossAttackTable) -> Array[Dictionary
 ## Remember the last muzzle direction while the separate ground lane can
 ## still track. Leave a successful counter live during the stagger.
 static func windup(w: World, i: int, b: int, atk: BossAttackTable, head: int) -> bool:
+	if atk.id == &"petal_fan":
+		GraftheartEscorts.fan(w, i, b, _arena(w, i))
+		return false
+	if atk.id == &"seed_snare":
+		GraftheartEscorts.yield_lane(w, atk.windup_ticks - w.actors.state_t[i], _arena(w, i))
 	if atk.id == &"silk_chord":
 		var row := w.boss_fight.regional
 		if row[C.SOLVED] == 0:

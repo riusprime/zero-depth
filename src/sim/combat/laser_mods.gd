@@ -83,6 +83,8 @@ const KINDS: Array[StringName] = [K_MAIN, K_HALO, K_RING, K_BACK, K_SPLIT]
 const F_IMPACT := 1
 const F_END := 2
 const F_WALL := 4
+const F_FRONT := 8
+const F_RETURN := 16
 ## The most legs of one path (a curve of short legs through eight targets, a bounce).
 const MAX_LEGS := 256
 ## A path's enemies are searched this many legs at a time (_near_span(): the long curve never scans the
@@ -343,7 +345,9 @@ static func lane_start(w: World, origin: Vector2, ang: int, offset: float) -> Di
 ## (its last
 ## leg's), first (the first enemy hit, or -1), first_at, first_heading, seen}. Straight unless Homing bent it through
 ## its targets or Ricochet reflects it off its first wall (the rest of the curve is then dropped: it runs straight on).
-static func _path(w: World, spec: AttackSpec, m: int, way: Dictionary, r: float) -> Dictionary:
+static func _path(
+	w: World, spec: AttackSpec, m: int, way: Dictionary, r: float, meta := {}
+) -> Dictionary:
 	var seen := {}
 	var legs: Array[Dictionary] = []
 	var from: Vector2 = way["from"]
@@ -376,7 +380,22 @@ static func _path(w: World, spec: AttackSpec, m: int, way: Dictionary, r: float)
 			hd = Kin.angle_of(d)
 			if k == pts.size():
 				hd = way_end  # the curve's end tangent: straight on from here
-		var leg := _sweep(w, pos, dir, len, r, Laser.ALL, seen, scan, not on_curve)
+		var radius := r
+		if not meta.is_empty():
+			if meta.expansion > 0 and not on_curve:
+				len = minf(len, spec.reach_m / 14.0)
+			len = minf(len, spec.reach_m - traveled)
+			var distance := traveled
+			if traveled + len >= spec.reach_m - 0.001:
+				distance = spec.reach_m
+			KeeperVolley.ramp(meta, distance / maxf(0.001, spec.reach_m))
+			radius = r * meta.size
+		var leg := _sweep(
+			w, pos, dir, len, radius, Laser.ALL, seen, scan, not on_curve or not meta.is_empty()
+		)
+		if not meta.is_empty():
+			leg.width = radius
+			leg.start = traveled
 		for id in leg["hits"]:
 			seen[id] = true
 		if int(out["first"]) < 0 and leg["hits"].size() > 0:
@@ -390,11 +409,13 @@ static func _path(w: World, spec: AttackSpec, m: int, way: Dictionary, r: float)
 			remain -= went
 		pos = leg["to"]
 		out["heading"] = hd
+		if not meta.is_empty() and traveled >= spec.reach_m - 0.001:
+			break
 		if leg["wall"]:
 			if bounces <= 0:
 				break
 			var box: Obb = w.walls[leg["wall_k"]]
-			var n := _normal(box, pos, r)
+			var n := _normal(box, pos, radius)
 			hd = Kin.angle_of(dir - n * (2.0 * dir.dot(n)))
 			pos += n * 0.03
 			bounces -= 1
@@ -406,7 +427,7 @@ static func _path(w: World, spec: AttackSpec, m: int, way: Dictionary, r: float)
 		if on_curve and k == pts.size():
 			remain = TAIL_MAX_M
 			continue
-		if not on_curve:
+		if not on_curve and (meta.is_empty() or meta.expansion == 0):
 			break
 	out["tip"] = legs.back()["to"] if not legs.is_empty() else from
 	out["seen"] = seen
@@ -538,6 +559,8 @@ static func _tag(b: Dictionary, kind: StringName, lane: int, share: int, wmul: i
 ## is dropped when the Gun's shot is no Laser. A plain Laser (no card here) touches nothing else.
 static func advance(w: World) -> void:
 	var s := w.mx
+	if w.wand_fields.has("beams"):
+		WandLaser.advance(w)
 	var spec := Modifiers.bolt(w) if PlayerBuild.has_gun(w) else null
 	var held := Laser.held(spec)
 	if not held and s.lz_shot_tick >= 0:
@@ -577,13 +600,14 @@ static func after_shot(
 
 
 ## The view's copy of the shot just fired (WorldReader.beams draws it for its glow; it decides nothing): each path's
-## from and to, and its kind (KINDS index), lane, width per mille and flags (F_IMPACT, F_END, F_WALL).
-static func record(w: World, beams: Array[Dictionary]) -> void:
+## from and to, and its kind (KINDS index), lane, width per mille and flags (impact, end, wall, moving front, return).
+static func record(w: World, beams: Array[Dictionary], append := false) -> void:
 	var s := w.mx
+	var merge := append and s.lz_shot_tick == w.tick
 	s.lz_shot_tick = w.tick
-	var from := PackedVector2Array()
-	var to := PackedVector2Array()
-	var row := PackedInt32Array()
+	var from := s.lz_shot_from if merge else PackedVector2Array()
+	var to := s.lz_shot_to if merge else PackedVector2Array()
+	var row := s.lz_shot_row if merge else PackedInt32Array()
 	for b in beams:
 		from.append(b["from"])
 		to.append(b["to"])
@@ -591,6 +615,8 @@ static func record(w: World, beams: Array[Dictionary]) -> void:
 			(F_IMPACT if bool(b.get("impact", false)) else 0) | (F_END if bool(b["end"]) else 0)
 		)
 		f |= F_WALL if bool(b["wall"]) else 0
+		f |= F_FRONT if b.get("front", false) else 0
+		f |= F_RETURN if b.get("returning", false) else 0
 		row.append_array([KINDS.find(b["kind"]), int(b["lane"]), int(b["wmul"]), f])
 	s.lz_shot_from = from
 	s.lz_shot_to = to

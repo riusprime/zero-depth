@@ -384,3 +384,49 @@ func test_no_event_reward_is_a_card_that_cannot_be_taken() -> void:
 					Abilities.can_take(w, Offers.ability_of(code)),
 					"%s (%s): the ability card it rolled can be taken" % [w.ev.events[t].id, build]
 				)
+
+
+func test_canceled_pact_refreshes_an_owned_price_without_changing_the_card() -> void:
+	var w := _world(&"wraith_pact")
+	w.ev.curse_k = 0
+	EventLab.open(w)
+	var code := w.ev.roll_card[0]
+	var cost := w.ev.roll_curse[0]
+	assert_gte(cost, 0)
+	EventLab.pick(w, InputFrame.PICK_CANCEL)
+	assert_true(Curses.add(w, cost), "a chest granted the old price before the player came back")
+	assert_eq(Events.block(w, 0, 0), Events.NEED_NOTHING_TO_GAIN)
+	EventLab.open(w)
+	assert_eq(w.ev.roll_card[0], code)
+	var other := w.ev.roll_curse[0]
+	assert_gte(other, 0)
+	assert_ne(other, cost)
+	assert_eq(Events.block(w, 0, 0), Events.OK)
+	EventLab.pick(w, InputFrame.PICK_CANCEL)
+	EventLab.open(w)
+	assert_eq(w.ev.roll_curse[0], other, "a valid new price cannot be rerolled by walking away")
+	EventLab.pick(w, 1)
+	assert_eq(w.curses_owned, PackedInt32Array([cost, other]))
+	assert_eq(w.ev.state[0], Events.State.DONE)
+
+
+func test_exhausted_pact_cannot_give_a_free_stat_or_an_empty_prompt() -> void:
+	var w := _world(&"wraith_pact")
+	w.ev.curse_k = 0
+	EventLab.open(w)
+	var code := w.ev.roll_card[0]
+	var price := w.ev.roll_curse[0]
+	for curse in w.ev.curses.size():
+		if w.ev.curses[curse].weight > 0:
+			Curses.add(w, curse)
+	var before := w.stat_values.duplicate()
+	EventLab.pick(w, 1)
+	assert_eq(w.stat_values, before, "a stale choice is denied even when already displayed")
+	assert_eq(w.ev.state[0], Events.State.READY)
+	EventLab.pick(w, InputFrame.PICK_CANCEL)
+	assert_ne(Events.nearest(w), 0)
+	assert_true(Curses.cleanse(w, price))
+	EventLab.open(w)
+	assert_eq(w.ev.open, 0)
+	assert_eq(w.ev.roll_card[0], code)
+	assert_eq(Events.block(w, 0, 0), Events.OK)

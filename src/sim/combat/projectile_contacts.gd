@@ -44,10 +44,16 @@ static func apply(
 			if projectiles.owner[i] == actors.ids[0]:
 				Matchups.arm(w, best_actor, w.hit_spec)  # The bolt's form and elements
 			var frost := not w.fusions.is_empty() and FusionArsenal.icy(w, best_actor)
+			var meta := KeeperVolley.lane(w, i)
+			var amount := projectiles.damage[i]
+			if not meta.is_empty():
+				KeeperFlight.contact(w, i, meta, a + v * best_t)
+				amount = KeeperVolley.damage(w, meta, actors.ids[best_actor], meta.base)
+				w.wand_hit = meta
 			var got := Damage.hit(
 				w,
 				best_actor,
-				projectiles.damage[i],
+				amount,
 				projectiles.ids[i],
 				projectiles.owner[i],
 				projectiles.root_id[i],
@@ -67,6 +73,17 @@ static func apply(
 				w.killer_attack = projectiles.cause_of(i)  # The recap names the shot's attack
 			# Items: Frost Core and Static Chain react to the player's landed bolts.
 			ItemProcs.on_bolt_hit(w, best_actor, i, got, a + v * best_t)
+			if (
+				not meta.is_empty()
+				and got == 0
+				and amount == 0
+				and actors.invuln[best_actor] == 0
+				and meta.children > 0
+			):
+				Attacks.on_projectile_hit(w, best_actor, i, a + v * best_t)
+			if not meta.is_empty():
+				w.wand_hit = {}
+				w.wand_credit = 0
 			BladeForms.hit_push_bolt(w, best_actor, i, got, a, crit_now)
 			LanceMods.on_hit(w, i, best_actor)  # Split spits its shards
 			GlaiveMods.on_hit(w, i, best_actor)  # Split sheds its small discs
@@ -81,12 +98,19 @@ static func apply(
 			if pp != null:
 				pp.end(&"proj.procs")
 				pp.begin(&"proj.pierce")
+			if not meta.is_empty() and meta.returning and not meta.disc:
+				if pp != null:
+					pp.end(&"proj.pierce")
+				return false
 			var hot := Heat.pierce(w, i, best_actor, a)
 			var through := not hot and ProjectileMoves.pierce(w, i, best_actor, a)
 			if hot or (through and projectiles.life[i] > 0):
 				BladeForms.clear_pierce_exit(w, best_actor, i)
 			if pp != null:
 				pp.end(&"proj.pierce")
+			if not meta.is_empty() and not meta.returning and (hot or through):
+				if KeeperFlight.clip_pierce(w, i, meta, a):
+					return true
 			if hot:
 				return false
 			if through:  # Edge Rounds, Boomerang
@@ -110,6 +134,10 @@ static func apply(
 			return false
 		if pp != null:
 			pp.begin(&"proj.end")
+		if not mirrored and KeeperFlight.turn(w, i, a + v * best_t, best_actor):
+			if pp != null:
+				pp.end(&"proj.end")
+			return false
 		if w.powers != null and best_actor < 0 and best_wall >= 0:
 			PowerSalvos.embed_projectile(w, i, best_wall, a + v * best_t)
 		Attacks.on_projectile_end(w, i, a + v * best_t)  # ON_END, Flame Trail

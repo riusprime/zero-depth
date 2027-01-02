@@ -21,7 +21,8 @@ enum Kind {
 	ARRIVAL,
 	BREAKABLE,
 	TERMINAL,
-	ROOM_DEVICE
+	ROOM_DEVICE,
+	CROWN_ALTAR
 }
 
 ## Half the side of a 1.2 m prop (altars, chests, pedestals, pillars, the dais, the mural's plinth).

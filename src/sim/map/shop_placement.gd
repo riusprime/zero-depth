@@ -44,7 +44,7 @@ static func pick(f: FloorLayout, params: FloorParams = null) -> int:
 		dead[j] = swap
 	dead.append_array(other)
 	for room in dead:
-		if _place_in(f, p, room):
+		if not f.pillar_rooms.has(room) and _place_in(f, p, room):
 			return room
 	return -1
 

@@ -8,6 +8,8 @@ extends GutTest
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
 const WAVE_ON: Array[StringName] = [
+	&"gun_shotgun",
+	&"gun_rewind",
 	&"gun_twin",
 	&"gun_backfire",
 	&"gun_ricochet",  # v0.9.5 FC8: the eight cards of FORM_COMBOS W1-W8

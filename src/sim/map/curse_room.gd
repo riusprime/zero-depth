@@ -48,25 +48,7 @@ const _DOOR_APPROACH := 1.0
 static func furnish(f: FloorLayout, room: int, at: Vector2, p: FloorParams = null) -> Array[Obb]:
 	var params := p if p != null else FloorParams.defaults()
 	var r := f.rooms[room]
-	var inside := r.grow(0.01)
-	var walls: Array[Obb] = []
-	for i in f.walls.size():
-		var w := f.walls[i]
-		if i >= f.slab_first and inside.encloses(w.bounds()):
-			f.piece_tags.erase(FloorLayout.piece_key(w))
-			f.piece_heights.erase(FloorLayout.piece_key(w))
-			continue
-		walls.append(w)
-	f.walls = walls
-	var props: Array = []
-	for prop: Array in f.layout_props:
-		if not r.has_point(prop[1]):
-			props.append(prop)
-	f.layout_props = props
-	if room < f.room_layout.size():
-		f.room_layout[room] = LAYOUT_ID
-		f.room_turn[room] = 0
-		f.room_mirror[room] = 0
+	clear_interior(f, room, LAYOUT_ID)
 	var solids: Array[Obb] = [Obb.make(at, Vector2(ALTAR_HALF_M, ALTAR_HALF_M), 0)]
 	var base: Array[Obb] = f.room_walls(room)
 	base.append(solids[0])
@@ -94,7 +76,30 @@ static func furnish(f: FloorLayout, room: int, at: Vector2, p: FloorParams = nul
 	return solids
 
 
-## The crystal spots of room interior `r` (CRYSTAL_SPOTS), each a cluster's centre hugging the walls.
+## Clear old blockers and prop references before furnishing a dedicated room.
+static func clear_interior(f: FloorLayout, room: int, id: StringName) -> void:
+	var r := f.rooms[room]
+	var inside := r.grow(0.01)
+	var walls: Array[Obb] = []
+	for i in f.walls.size():
+		var w := f.walls[i]
+		if i >= f.slab_first and inside.encloses(w.bounds()):
+			f.piece_tags.erase(FloorLayout.piece_key(w))
+			f.piece_heights.erase(FloorLayout.piece_key(w))
+			continue
+		walls.append(w)
+	f.walls = walls
+	var props: Array = []
+	for prop: Array in f.layout_props:
+		if not r.has_point(prop[1]):
+			props.append(prop)
+	f.layout_props = props
+	if room < f.room_layout.size():
+		f.room_layout[room] = id
+		f.room_turn[room] = 0
+		f.room_mirror[room] = 0
+
+
 static func crystal_spots(r: Rect2) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var pad := CRYSTAL_HALF_M + CRYSTAL_INSET_M

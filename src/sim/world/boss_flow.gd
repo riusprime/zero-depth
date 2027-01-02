@@ -100,6 +100,10 @@ var final_next := false
 ## The door (Door) and the tick it was pressed (-1 = not yet).
 var door := Door.PASSAGE
 var door_press_tick := -1
+## Keeper Void chambers use the same physical barrier as ordinary doors.
+var pillar_ticks := PackedInt32Array()
+var pillar_lit_tick := -1
+var pillar_pan := false
 
 
 static func create(p_boss_index: int) -> BossFlow:
@@ -133,12 +137,14 @@ func door_progress(tick: int) -> float:
 		return 1.0
 	if door != Door.OPENING:
 		return 0.0
-	return clampf(float(tick - door_press_tick) / float(DOOR_OPEN_TICKS), 0.0, 1.0)
+	return clampf(float(tick - door_press_tick) / float(VoidPillars.door_ticks(self)), 0.0, 1.0)
 
 
 ## The interact press would open the door now: it is shut, and `p` stands in front of its outer face
 ## (on the host room's side, within DOOR_REACH_M of it and of its sides).
 func door_in_reach(f: FloorLayout, p: Vector2) -> bool:
+	if not pillar_ticks.is_empty():
+		return false
 	if door != Door.SHUT or state != State.WAITING or f == null or f.boss_door_index < 0:
 		return false
 	var half := f.door_depths[f.boss_door_index] * 0.5
@@ -180,10 +186,13 @@ func _advance_door(w: World, f: FloorLayout) -> void:
 	if door == Door.SET:
 		door = Door.SHUT
 		w.add_wall_now(f.boss_door_wall)
-	elif door == Door.OPENING and w.tick - door_press_tick >= DOOR_OPEN_TICKS:
+	elif door == Door.OPENING and w.tick - door_press_tick >= VoidPillars.door_ticks(self):
 		door = Door.OPEN
 		w.remove_wall_now(f.boss_door_wall, true)
-		w.emit_event(SimEvent.Kind.BOSS_DOOR_OPENED, 0, 0, 0, f.boss_door_center)
+		if pillar_ticks.is_empty():
+			w.emit_event(SimEvent.Kind.BOSS_DOOR_OPENED, 0, 0, 0, f.boss_door_center)
+	if door == Door.SHUT and not pillar_ticks.is_empty():
+		VoidPillars.advance(w)
 
 
 ## The boss room has been entered (the door sealed once): the fight began, or is over.
@@ -352,7 +361,7 @@ func blink_may_land(w: World, from: Vector2, at: Vector2) -> bool:
 	var area := f.boss_cells_rect
 	if area.has_point(from) == area.has_point(at):
 		return true
-	if door_sealed():
+	if door_sealed() or (not pillar_ticks.is_empty() and door != Door.OPEN):
 		return false
 	for wall in w.walls:
 		if Collide.sweep_vs_obb(from, at, 0.0, wall) != Collide.NO_HIT:
@@ -383,6 +392,10 @@ static func in_gate(pos: Vector2, angle: int, p: Vector2) -> bool:
 
 
 func hash_into(h: StateHasher) -> void:
+	if not pillar_ticks.is_empty():
+		h.add_ints(pillar_ticks)
+		h.add_int(pillar_lit_tick)
+		h.add_int(int(pillar_pan))
 	for v in [state, boss_index, sealed_tick, opened_tick, exit_tick]:
 		h.add_int(v)
 	for v in [enter_tick, enter_ticks, arrive_ticks, arrive_left]:  # v0.3.5 PT

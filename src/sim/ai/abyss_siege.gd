@@ -26,7 +26,10 @@ static func reset(w: World, z: AbyssState) -> void:
 	z.quiet()
 	z.cycle += 1
 	z.trial = T.PATTERNS
-	z.invaders.clear()
+	# During a same-tick break a high-damage volley can immediately trigger
+	# the next defense. Keep those IDs through phase 9 to suppress drops.
+	if z.defense_ticks < 0:
+		z.invaders.clear()
 	z.cracked = 0
 	z.shattered = 0
 	z.cursor = 0
@@ -37,7 +40,10 @@ static func reset(w: World, z: AbyssState) -> void:
 	z.duration = 0
 	z.remaining = 0
 	z.pull_break = 0
-	z.shift(S.IDLE, 54)
+	if z.defense_ticks >= 0:
+		AbyssWaves.begin(w, z)
+	else:
+		z.shift(S.IDLE, 54)
 	z.checkpoint_tick = w.tick
 	z.cue(w, &"abyss_reform", z.center)
 
@@ -58,6 +64,7 @@ static func mouth(z: AbyssState, side: int, hunter: bool) -> Vector2:
 
 static func begin(w: World, z: AbyssState) -> void:
 	z.quiet()
+	z.defense_ticks = -1
 	z.trial = T.DEFENSE
 	z.need = 2 if z.cycle == 1 else 3
 	# Columns 0..3 hold each pillar's lead Stalker, 4..7 its reinforcement.
@@ -67,7 +74,7 @@ static func begin(w: World, z: AbyssState) -> void:
 
 
 static func focused(z: AbyssState) -> bool:
-	return z.trial == T.DEFENSE and z.invaders.size() == 8
+	return z.trial == T.DEFENSE and not z.defending() and z.invaders.size() == 8
 
 
 static func _warn(w: World, z: AbyssState) -> void:
@@ -142,6 +149,9 @@ static func move(w: World, i: int) -> void:
 ## after projectile iteration and cannot act or be struck on their arrival tick.
 static func resolve(w: World, z: AbyssState) -> void:
 	if w.player_dead():
+		return
+	if z.defending() or z.traversing():
+		AbyssWaves.resolve(w, z)
 		return
 	if not focused(z):
 		_legacy(w, z)

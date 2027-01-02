@@ -18,6 +18,8 @@ const CARDS := {
 	&"gun_pierce": "pierce",
 	&"gun_ricochet": "ricochet",
 	&"gun_homing": "homing",
+	&"gun_shotgun": "shotgun",
+	&"gun_rewind": "rewind",
 	&"gun_echo": "echo",
 	&"gun_big_shot": "big_shot",
 	&"gun_rapid_fire": "rapid_fire",

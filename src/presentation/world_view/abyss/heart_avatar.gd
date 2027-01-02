@@ -137,10 +137,12 @@ func advance(delta: float) -> void:
 	if not ViewPrefs.reduced_motion and _story.state != &"victory":
 		var accelerated := float(_story.phase)
 		var stress := 0.0
+		var cast: StringName = _story.get("cast_state", _story.state)
 		if _story.state in [&"consume", &"collapse"]:
 			stress = 1.0
-		elif _story.attack == &"ray" and _story.state in [&"charge", &"target", &"lock"]:
+		elif _story.attack == &"ray" and cast in [&"charge", &"target", &"lock"]:
 			stress = 0.79
+		stress = maxf(stress, float(_story.get("gravity", 0.0)))
 		heat += dt * (1.0 + 1.64 * stress + 0.37 * accelerated)
 		orbit = fposmod(orbit + dt * (0.021 + 0.023 * accelerated + 0.052 * stress), 1.0)
 		loose = fposmod(loose + dt * (0.049 + 0.053 * accelerated + 0.19 * stress), 1.0)
@@ -150,7 +152,7 @@ func advance(delta: float) -> void:
 func _pose(_dt: float) -> void:
 	if disk == null:
 		return
-	var state: StringName = _story.get("state", &"idle")
+	var state: StringName = _story.get("cast_state", _story.get("state", &"idle"))
 	var attack: StringName = _story.get("attack", &"")
 	var phase := float(_story.get("phase", 0))
 	var u := 0.0 if _story.is_empty() else Art.progress(_story, _since_sync * 60.0)
@@ -222,6 +224,12 @@ func _pose(_dt: float) -> void:
 			reveal *= 1.0 - smoothstep(gift - 3.0, gift + 1.0, age)
 			bright = 1.0 - smoothstep(gift - 1.0, gift + 1.0, age)
 			stress = 0.78 * sin(before * PI)
+	var lift := float(_story.get("lift", 0.0))
+	var gravity := float(_story.get("gravity", 0.0))
+	contraction = maxf(contraction, 0.64 * lift)
+	stress = maxf(stress, 0.46 * lift + 0.54 * gravity)
+	if not reduced:
+		crown += Art.SCREEN.x * (sin(heat * 24.0) * gravity * 0.027)
 	if state != &"victory":
 		crown.y *= 0.39 + 0.61 * reveal
 		if not reduced:

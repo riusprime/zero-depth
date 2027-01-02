@@ -123,6 +123,8 @@ func sync(reader: WorldReader) -> void:
 	banner.visible = announce.visible
 	if announce.visible:
 		announce.text = line(_current)
+	# A phase transition briefly gets the larger banner. Keep only one copy of its name.
+	phase_label.visible = not announce.visible or _current[0] != String(reader.phase_name_key())
 
 
 ## True when every kind in `kinds` was met before this floor (an empty list is not).

@@ -260,12 +260,16 @@ func _history_pages(dim: Vector2i, count: int) -> void:
 				var step: Dictionary = d.journey[idx]
 				assert_eq(cell._void, step.route == &"ROUTE_VOID")
 				assert_eq(cell._cleared, idx < count - 1)
-				var words: Label = cell.get_child(0)
-				assert_true(words.text.contains(tr(step.route)))
-				var edge := 20.0 if cell._void else 6.0
-				assert_lte(words.position.x + words.size.x, cell.size.x - edge, words.text)
-				assert_eq(words.text.contains(tr("UI_RECAP_STOP")), idx == count - 1)
-				assert_eq(cell.get_child(1).text, tr("BIOME_" + String(step.biome).to_upper()))
+				var number: Label = cell.get_child(0)
+				assert_eq(number.text, "%02d" % (k + 1))
+				assert_true(cell.tooltip_text.contains(tr(step.route)))
+				assert_eq(cell.tooltip_text.contains(tr("UI_RECAP_STOP")), idx == count - 1)
+				assert_eq(cell._next, k < 4 and idx < count - 1)
+				var prefix := "UI_ROUTE_" if step.biome in cell.SHORT else "BIOME_"
+				assert_eq(cell.get_child(1).text, tr(prefix + String(step.biome).to_upper()))
+				for label: Label in cell.get_children():
+					assert_gte(label.position.x, 0.0, label.text)
+					assert_lte(label.position.x + label.size.x, cell.size.x, label.text)
 		if n > 0:
 			await _key(vp, KEY_ENTER)
 	assert_eq(seen, count)

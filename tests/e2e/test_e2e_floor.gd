@@ -168,6 +168,18 @@ func test_a_pickup_is_a_ticker_line_that_goes_after_its_hold() -> void:
 		"under the top plate"
 	)
 	assert_ne(hud.card_mode(), &"pickup", "no pickup card")
-	var frames := int((NoticeTicker.HOLD + NoticeTicker.FADE_OUT) * 60.0) + 10
-	await e.frames(frames)
+	# The ticker waits behind the outgoing cards. Measure the hold from its first visible frame.
+	assert_false(hud.notices.is_visible_in_tree(), "no text behind the card animation")
+	for frame in ceili(PickPanel.OUTRO_S * 60.0) + 2:
+		if hud.notices.is_visible_in_tree():
+			break
+		await e.frames(1)
+	assert_true(hud.notices.is_visible_in_tree(), "the ticker returns with the HUD")
+	await e.frames(int(NoticeTicker.HOLD * 60.0) - 3)
+	assert_eq(hud.notices.line_count(), 1, "the entire hold is readable")
+	var line := hud.notices.get_child(0) as Control
+	assert_eq(line.modulate.a, 1.0, "the hidden interval did not eat into the hold")
+	await e.frames(int(NoticeTicker.FADE_OUT * 30.0) + 3)
+	assert_between(line.modulate.a, 0.3, 0.7, "the notice fades after its hold")
+	await e.frames(ceili(NoticeTicker.FADE_OUT * 30.0) + 3)
 	assert_true(hud.notices.is_empty(), "never permanent: gone after its hold")

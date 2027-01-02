@@ -231,6 +231,8 @@ static func _cargo(w: World, site: Dictionary, age: int) -> bool:
 		site.targets.append(a.ids[j])
 		var sign_side := 1.0 if (q - hit).dot(lateral) >= 0.0 else -1.0
 		var push := _stop(w, q, q + lateral * sign_side * 1.45, a.radius[j])
+		var anchored := ElitePatterns.braced(a, j)
 		Damage.hit(w, j, DRUM_DAMAGE, 0, 0, w.take_root(), 0, hit, q, &"cargo_drum")
-		a.set_pos(j, push)
+		if not anchored:
+			a.set_pos(j, push)
 	return end != step or end == goal

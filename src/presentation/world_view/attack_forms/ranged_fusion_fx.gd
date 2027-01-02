@@ -51,17 +51,24 @@ static func draw(fx, m: Dictionary) -> void:
 		&"orrery":
 			_orbit(fx, m, a.lerp(b, t), t, fade)
 		&"crownfall":
-			_crown(fx, a, age, r, fade)
+			_crown(fx, a, float(m.get("descent", age)), r, fade, m.get("wand", {}))
 		&"starcrusher":
 			_gravity(fx, a, t, r, fade)
 		&"prism_bloom", &"fault_star":
 			_splinter(fx, m, a, age, fade)
 		&"afterimage":
-			_afterimage(fx, a, b, d, age, fade)
+			var since := age - float(m.n)
+			if since < 0:
+				return
+			if m.has("wand"):
+				_replay(fx, m, since, fade)
+			else:
+				_afterimage(fx, a, b, d, since, fade)
 		&"relay_sigil":
 			_relay(fx, a, b, d, r, age - float(m.n), fade)
 		&"murmuration", &"twin_reap":
-			_wing(fx, m, d, t, fade)
+			if not m.has("wand") or age >= m.wand.delay:
+				_wing(fx, m, d, t, fade)
 		&"comet_nest":
 			_comet(fx, a, b, d, age, r, fade)
 		&"riptide":
@@ -74,6 +81,9 @@ static func _orbit(fx, m: Dictionary, p: Vector3, t: float, fade: float) -> void
 	var spin := 0.0 if fx._still else t * TAU * 2.0
 	var d := Vector3.RIGHT.rotated(Vector3.UP, spin)
 	var radius := 1.75 * minf(1.0, (t + 0.02) * 6.42)
+	if m.target >= 0:
+		radius = 1.75 * clampf(float(m.span - m.left) / 7.0, 0.01, 1.0)
+	var moon := float(m.radius) / 0.52
 	p.y = 0.41
 	if not fx._accent:
 		var rail := _basis(d, radius * 2, 0.77, radius * 2)
@@ -82,7 +92,12 @@ static func _orbit(fx, m: Dictionary, p: Vector3, t: float, fade: float) -> void
 			var q := p + d * (radius if i == 0 else -radius)
 			if i < m.points.size():
 				q = SimPlane.to_3d(m.points[i], 0.57)
-			fx._piece(&"votive", q, _basis(d, 0.77, 0.89, 0.77), ICE if i == 0 else SKY)
+			fx._piece(
+				&"votive",
+				q,
+				_basis(d, 0.77, 0.89, 0.77).scaled(Vector3.ONE * moon),
+				ICE if i == 0 else SKY
+			)
 		return
 	_spill(fx, p, d, radius, ICE, fade)
 	if not fx._compact:
@@ -94,9 +109,16 @@ static func _orbit(fx, m: Dictionary, p: Vector3, t: float, fade: float) -> void
 			fx._spray(SimPlane.to_3d(m.points[i], 0.36), fmod(t * 3.0, 1.0), 4, 0.56, ICE)
 
 
-static func _crown(fx, p: Vector3, age: float, r: float, fade: float) -> void:
+static func _crown(fx, p: Vector3, age: float, r: float, fade: float, wand: Dictionary) -> void:
 	var u := clampf(age / 17.0, 0, 1)
-	var hit := clampf((age - 17.0) / 19.0, 0, 1)
+	var since := age - 17.0
+	var back := false
+	if not wand.is_empty():
+		for pulse: Vector2i in wand.pulses:
+			if pulse.x <= age:
+				since = age - pulse.x
+		back = wand.rewind > 0 and age > wand.pulses[-1].x
+	var hit := clampf(since / 19.0, 0, 1)
 	var d := Vector3.RIGHT.rotated(Vector3.UP, 0.0 if fx._still else u * 1.65)
 	if not fx._accent:
 		var diameter := r * (0.62 + 0.26 * u) * fade
@@ -104,14 +126,20 @@ static func _crown(fx, p: Vector3, age: float, r: float, fade: float) -> void:
 		var crown := _basis(d, diameter, 1.45 * fade, diameter)
 		fx._piece(&"coronet", p + Vector3.UP * (h + 0.06), crown, GOLD)
 		fx._piece(&"votive", p + Vector3.UP * (h + 0.55), _basis(d, 1.1, 1.29, 1.1), VIOLET)
-		var width := 2.0 * r * (1.0 + 0.08 * hit)
+		if back and since > 8.0:
+			return
+		var width := 2.0 * r * ((8.5 - since) / 8.0 if back else 1.0)
 		fx._piece(
-			&"astrolabe", p + Vector3.UP * 0.08, _basis(d, width, fade, width), Color(VIOLET, u)
+			&"astrolabe",
+			p + Vector3.UP * 0.08,
+			_basis(d, width, fade, width),
+			Color(ICE if back else VIOLET, u)
 		)
 		return
-	_spill(fx, p, d, r, VIOLET, 0.45 + hit)
-	if age > 17.0:
-		fx._spray(p, hit, 12, 2.33, MAGENTA)
+	if not back:
+		_spill(fx, p, d, r, VIOLET, 0.45 + hit)
+		if since >= 0.0:
+			fx._spray(p, hit, 12, r, MAGENTA)
 
 
 static func _gravity(fx, p: Vector3, t: float, r: float, fade: float) -> void:
@@ -157,7 +185,7 @@ static func _splinter(fx, m: Dictionary, p: Vector3, age: float, fade: float) ->
 		var d := axis.normalized()
 		var tint: Color = (GOLD if k % 2 == 0 else ORANGE) if fault else FAN[k % 3]
 		if not fx._accent:
-			var scale := (0.59 if fault else 0.31) * fade
+			var scale := (0.59 if fault else 0.31 * float(m.radius) / 0.32) * fade
 			var direction := d + Vector3.UP * (0.25 if fault else 0.0)
 			var q := p + d * length * 0.5 + Vector3.UP * (0.4 if fault else 0.58)
 			fx._piece(&"facet_ray", q, _basis(direction, length, scale, scale), tint)
@@ -165,6 +193,46 @@ static func _splinter(fx, m: Dictionary, p: Vector3, age: float, fade: float) ->
 			fx._light(p + d * length * 0.5, d, length * 1.2, 0.67, Color(tint, fade * 0.67))
 			var gleam := p + d * length * 0.89 + Vector3.UP * 0.49
 			fx._piece(&"spark", gleam, _basis(d, 0.67, 0.2, 0.2), PEARL)
+
+
+## Replay from the original tip. One facet per recorded leg instead of a
+## straight line across bounces. Draw a single travelling glint per path.
+static func _replay(fx, m: Dictionary, age: float, fade: float) -> void:
+	var points: PackedVector2Array = m.points
+	var widths: PackedFloat32Array = m.wand.widths
+	var hit := age >= 17.0
+	var left := INF
+	if not hit:
+		left = 0.0
+		for j in widths.size():
+			left += points[j].distance_to(points[j + 1])
+		left *= 0.07 + age * 0.025
+	for j in range(widths.size() - 1, -1, -1):
+		var start := SimPlane.to_3d(points[j + 1], 0.55)
+		var delta := SimPlane.to_3d(points[j], 0.55) - start
+		var span := minf(delta.length(), left)
+		var d := _dir(delta)
+		var width := widths[j] * fade * (1.6 if hit else 0.48)
+		if not fx._accent:
+			fx._piece(
+				&"facet_ray",
+				start + d * span * 0.5,
+				_basis(d, span, width, width),
+				ICE if hit else VIOLET
+			)
+		left -= span
+		if left <= 0.001 or j == 0:
+			if fx._accent:
+				var tip := start + d * span
+				fx._piece(
+					&"astrolabe",
+					tip,
+					_basis(d, 0.92, 0.65, 0.92).rotated(d.cross(Vector3.UP), PI * 0.5),
+					ICE
+				)
+				if hit and not fx._compact:
+					fx._spray(tip, (age - 17.0) / 13.0, 8, 1.27, VIOLET)
+			break
 
 
 static func _afterimage(fx, a: Vector3, b: Vector3, d: Vector3, age: float, fade: float) -> void:
@@ -224,20 +292,26 @@ static func _wing(fx, m: Dictionary, d: Vector3, t: float, fade: float) -> void:
 		if delta.length_squared() > 0.00001:
 			d = delta.normalized()
 	var blade: bool = m.kind == &"twin_reap"
+	var size := float(m.radius) / 0.47 if m.has("wand") else 1.0
 	var col := MAGENTA if blade else VIOLET
 	var flank := d.cross(Vector3.UP) * float(m.n)
 	var spin := 0.0 if fx._still else t * 7.3 * float(m.n)
 	if not fx._accent:
 		if blade:
 			var b := _basis(d.rotated(Vector3.UP, spin), 1.37, 1.55, 1.37)
-			fx._piece(&"sickle", p, b.rotated(d, 0.21), col)
+			fx._piece(&"sickle", p, b.rotated(d, 0.21).scaled(Vector3.ONE * size), col)
 		else:
 			var pitch := 0.17 if fx._still else sin(t * TAU * 1.5) * 0.45
 			for j in 3:
-				var arm := p + flank * (0.18 * j) - d * (0.14 * j)
+				var arm := p + (flank * (0.18 * j) - d * (0.14 * j)) * size
 				var aim := _dir(d - flank * (0.24 + j * 0.18))
 				var shape := _basis(aim, 1.42 - j * 0.18, 0.43, 0.42)
-				fx._piece(&"feather", arm, shape.rotated(d, pitch), PEARL if j == 0 else col)
+				fx._piece(
+					&"feather",
+					arm,
+					shape.rotated(d, pitch).scaled(Vector3.ONE * size),
+					PEARL if j == 0 else col
+				)
 		return
 	_spill(fx, p, d, 0.79, col, fade)
 	if fx._compact:
@@ -259,7 +333,7 @@ static func _comet(
 ) -> void:
 	var t := clampf((age - 15.0) / 19.0, 0.0, 1.0)
 	var q := a.lerp(b, t)
-	var size := minf(1.0, 0.32 + age * 0.052) * fade
+	var size := minf(1.0, 0.32 + age * 0.052) * fade * r / 1.68
 	var turn := 0.0 if fx._still else age * 0.24
 	q.y = (1.0 - t * t) * (0.85 if fx._still else 1.94) + 0.25
 	if not fx._accent:

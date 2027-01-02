@@ -117,7 +117,7 @@ func test_every_boss_hit_kills_the_base_hero_in_its_class_hits() -> void:
 	assert_eq(
 		seen,
 		# NB1: Tidecaller 7; NB2: Twin Wardens 5; NB3: Judge 6; NB4: Shade 8; BH2: +1; O3: facet_lances; v0.11.0 O5: +6
-		146,  # 144 plus Gatekeeper's unshielded rings and one-time Stone Spikes.
+		147,  # 144 plus two Gatekeeper attacks and the Fallen's Broken Crown.
 		"every classed attack of the fourteen floor bosses and the three Hollow Crown bodies"
 	)
 

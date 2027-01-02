@@ -13,9 +13,9 @@ extends Node3D
 const WIDTH := 1.4
 const HEIGHT := 0.11
 const FRAME := 0.03
-## The chunk holds this long after a hit, then drains at DRAIN a second (bar shares).
-const HOLD_S := 0.4
-const DRAIN := 0.8
+## Hold once per burst, then follow continuous damage without restarting the pause.
+const HOLD_S := 0.1
+const DRAIN_S := 0.2
 const GOLD := Color("#F2C14E")
 const TRACK := Color(0.06, 0.05, 0.05, 0.85)
 const CHUNK := Color("#FFD9B0")
@@ -52,6 +52,7 @@ var _name := Label3D.new()
 var _frac := 1.0
 var _shown := 1.0
 var _hold := 0.0
+var _rate := 0.0
 
 
 func setup(name_text: String) -> void:
@@ -83,9 +84,14 @@ func set_fraction(frac: float) -> void:
 	var before_shown := _shown
 	var before_frac := _frac
 	if f < _frac:
-		_hold = HOLD_S
-	else:
-		_shown = maxf(_shown, f)
+		if _shown <= _frac:
+			_hold = HOLD_S
+			_rate = 0.0
+		_rate = maxf(_rate, (_shown - f) / DRAIN_S)
+	elif f > _frac:
+		_shown = f
+		_hold = 0.0
+		_rate = 0.0
 	_frac = f
 	if f != before_frac or _shown != before_shown:  # The layout is a function of these two only
 		_layout()
@@ -115,9 +121,12 @@ func advance_bar(delta: float, has_camera: bool, facing: Basis) -> void:
 	if _shown <= _frac:
 		return
 	if _hold > 0.0:
-		_hold -= delta
-		return
-	_shown = maxf(_frac, _shown - DRAIN * delta)
+		var waited := minf(_hold, delta)
+		_hold -= waited
+		delta -= waited
+		if delta <= 0.0:
+			return
+	_shown = maxf(_frac, _shown - _rate * delta)
 	_layout()
 
 

@@ -55,6 +55,10 @@ func update(w, spirit: bool) -> void:
 	if active(w.tick):
 		if spirit and not swapped:
 			var start: Vector2 = w.player_pos()
+			# A room can seal after the lure lands. A refused exchange leaves
+			# the lure intact so it can still be used from a legal position.
+			if not w.blink_may_land(start, at):
+				return
 			w.actors.set_pos(0, at)
 			w.actors.invuln[0] = maxi(w.actors.invuln[0], 22)
 			w.dash_ticks_left = 0

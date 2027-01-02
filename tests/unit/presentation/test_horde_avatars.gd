@@ -39,8 +39,12 @@ func test_every_kind_is_built_flashable_and_outlined() -> void:
 		a.setup(kind)
 		# v0.8.0 MI: an owner's model has two body materials (its frame, its role plates); a code body more.
 		var looks := a.body_looks()
-		assert_gt(looks.size(), 1 if a.has_model() else 2, "kind %d has a model" % kind)
-		assert_gt(a.hit_pieces().size(), 1, "kind %d: pieces that flash" % kind)
+		if kind == WorldReader.KIND_MENDER:
+			assert_eq(looks.size(), 1)
+			assert_eq(a.hit_pieces(), [a._rig.mesh])
+		else:
+			assert_gt(looks.size(), 1 if a.has_model() else 2, "kind %d has a model" % kind)
+			assert_gt(a.hit_pieces().size(), 1, "kind %d: pieces that flash" % kind)
 		assert_gt(a.height, 0.3, "kind %d: a height for its bar" % kind)
 		assert_eq(a.hit_look(), EnemyLooks.HIT_OFF, "kind %d: dark until flashed" % kind)
 		for m: ShaderMaterial in looks:
@@ -104,12 +108,58 @@ func test_the_shield_draws_back_then_slams_forward() -> void:
 	assert_gt(shield.position.x, rest, "bashed forward")
 
 
-func test_the_mender_crystal_flares_while_it_heals() -> void:
+func test_mender_uses_glide_distance_stop_and_patient_pulse() -> void:
 	var a := _avatar(WorldReader.KIND_MENDER)
-	_run(a, 0, STATE.MOVE, 30)
-	var idle := a.glow_energy()
-	_run(a, 30, STATE.MOVE, 30, true)
-	assert_gt(a.glow_energy(), idle + 0.5, "brighter while its beam heals")
+	_run(a, 0, STATE.MOVE, 1)
+	var rig := a._rig
+	assert_eq(rig.clip, &"idle")
+	for t in range(1, 16):
+		a.position.x += 2.8 * DT
+		_run(a, t, STATE.MOVE, 1)
+	assert_eq(rig.clip, &"walk")
+	assert_almost_eq(rig.at, 15.0, 0.001)
+	_run(a, 16, STATE.MOVE, 6)
+	assert_eq(rig.clip, &"stop")
+	_run(a, 22, STATE.MOVE, 48)
+	assert_eq(rig.clip, &"idle")
+	_run(a, 70, STATE.MOVE, 10, true)
+	assert_eq(rig.clip, &"heal")
+	a.position.x += 2.8 * DT
+	_run(a, 80, STATE.MOVE, 1, true)
+	assert_eq(rig.clip, &"heal_walk")
+	assert_almost_eq(rig.at, 10.0, 0.001)
+	_run(a, 81, STATE.MOVE, 20, true)
+	assert_eq(rig.clip, &"heal")
+	assert_almost_eq(rig.at, 0.0, 0.001)
+
+
+func test_mender_robe_is_weighted_and_turns_independently_of_the_crystal() -> void:
+	var a := _avatar(WorldReader.KIND_MENDER)
+	var rig := a._rig
+	var hem := rig.skeleton.find_bone(&"RobeC3")
+	var fold := rig.skeleton.find_bone(&"RobeC2")
+	assert_eq(rig.skeleton.get_bone_parent(hem), fold)
+	var arrays := rig.mesh.mesh.surface_get_arrays(0)
+	var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var weighted := 0
+	for k in weights.size():
+		if weights[k] <= .01 or weights[k] >= .99:
+			continue
+		var bind := joints[k]
+		var skin := rig.mesh.skin
+		if skin.get_bind_name(bind) == &"RobeC3" or skin.get_bind_bone(bind) == hem:
+			weighted += 1
+	assert_gt(weighted, 0, "the robe hem has blended vertex weights")
+	var calm := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = false
+	rig.sample(&"idle", 10.0, DT)
+	var rest := rig.skeleton.get_bone_pose_rotation(hem)
+	var crystal := rig.socket(&"HealTip")
+	rig.sample(&"idle", 10.0, DT, 1.0)
+	assert_gt(rest.angle_to(rig.skeleton.get_bone_pose_rotation(hem)), .01)
+	assert_almost_eq(crystal, rig.socket(&"HealTip"), Vector3.ONE * .001)
+	ViewPrefs.reduced_motion = calm
 
 
 func test_actor_views_build_every_horde_model() -> void:
@@ -153,12 +203,20 @@ func test_a_wounded_horde_has_a_bar_above_every_model_in_the_crowd() -> void:
 		w.actors.hp[i] = maxi(1, w.actors.max_hp[i] / 3)
 	views.sync(reader)
 	views.bar_chunks.advance(DT)
-	assert_eq(views.batched_count(), KINDS.size())
+	assert_eq(views.batched_count(), KINDS.size() - 1)
 	if views.batch != null:
 		views.batch.write_furniture()
 		for id in ids:
 			var body := views.actor_node(id)
 			var avatar: HordeAvatar = body.get_meta(&"enemy_avatar")
+			if avatar.kind == WorldReader.KIND_MENDER:
+				assert_false(avatar.vat)
+				assert_false(VatCrowd.supports(avatar.kind))
+				assert_true(avatar._rig.skeleton.is_inside_tree())
+				var bar := body.get_meta(&"bar") as Node3D
+				assert_true(bar.visible)
+				assert_gt(bar.get_parent().position.y, avatar.height)
+				continue
 			var bars := views.batch.parts_of(id, EnemyBatch.Part.BAR)
 			assert_eq(bars.size(), 1, "one rendered bar for kind %d" % avatar.kind)
 			if bars.size() == 1:
@@ -257,7 +315,12 @@ func test_the_owners_models_replace_three_code_bodies() -> void:
 		var a := _avatar(kind)
 		var want := HordeAvatar.model_id(kind) != &""
 		assert_eq(a.has_model(), want, "kind %d: the owner's model when one is delivered" % kind)
-		if want:
+		if kind == WorldReader.KIND_MENDER:
+			var skin := a._rig.mesh
+			assert_not_null(skin.skin)
+			assert_gt(skin.skin.get_bind_count(), 20)
+			assert_not_null(a.body_looks()[0].get_shader_parameter("texture_albedo"))
+		elif want:
 			var role_found := false
 			for m: ShaderMaterial in a.body_looks():
 				assert_not_null(m.get_shader_parameter("texture_albedo"), "kind %d: his map" % kind)
@@ -348,16 +411,33 @@ func test_the_shield_bearer_model_walks_on_its_legs() -> void:
 	assert_gt(swing, 0.2, "the legs swing while it walks")
 
 
-func test_the_mender_model_raises_its_crystals_while_it_heals() -> void:
-	var a := _avatar(WorldReader.KIND_MENDER)
-	if not a.has_model():
-		pass_test("no model installed")
-		return
-	var crystal: Node3D = a.parts["crystal"]
-	_run(a, 0, STATE.MOVE, 30)
-	var idle := crystal.position.y
-	_run(a, 30, STATE.MOVE, 30, true)
-	assert_gt(crystal.position.y, idle + 0.05, "raised while its beam heals")
+func test_the_beam_follows_the_moving_mender_socket_after_sync() -> void:
+	var w := CombatLab.world()
+	var id := w.add_enemy(WorldReader.KIND_MENDER, Vector2(3, 5))
+	var target := Vector2(4, 6)
+	var ally := w.add_enemy(WorldReader.KIND_SHIELD_BEARER, target)
+	var i := w.actors.index_of(id)
+	w.actors.pick[i] = ally
+	w.actors.state[i] = STATE.MOVE
+	var views: ActorViews = add_child_autofree(ActorViews.new())
+	var fx: HordeVisuals = add_child_autofree(HordeVisuals.new())
+	fx.actors = views
+	var reader := WorldReader.new(w)
+	views.sync(reader)
+	var root := views.actor_node(id)
+	var a := root.get_meta(&"enemy_avatar") as HordeAvatar
+	var facing := root.get_meta(&"facing") as Node3D
+	facing.rotation.y = PI / 2.0
+	fx.sync(reader)
+	var beam := fx._beams[id] as Node3D
+	var end := SimPlane.to_3d(target, 0.6)
+	var first := beam.position
+	_run(a, 1, STATE.MOVE, 15, true)
+	fx._process(DT)
+	assert_ne(first, beam.position)
+	var joint := a._rig.skeleton.find_bone(&"HealTip")
+	var tip := a._rig.skeleton.to_global(a._rig.skeleton.get_bone_global_pose(joint).origin)
+	assert_almost_eq(beam.position * 2.0 - end, tip, Vector3.ONE * .001)
 
 
 ## v0.8.0 MI: the Lens Drone is the owner's model: its ring of feet spins and its eye flares through a windup.

@@ -26,7 +26,7 @@ def record(group: str, relative: str) -> None:
 
 for enemy in ("breaker", "rift_hunter", "conduit"):
     record("models", f"assets/models/enemies/elite_{enemy}_weights.res")
-for field in ("stone_fields", "frontier_fields"):
+for field in ("stone_fields", "frontier_fields", "shore_ice"):
     record("textures", f"assets/textures/kit/{field}.png")
 record("textures", "assets/textures/kit/scatter_contact.res")
 manifest["studio_preview"] = (

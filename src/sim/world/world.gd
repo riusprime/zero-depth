@@ -250,6 +250,13 @@ var blast_merged := 0
 ## only changes an outcome past the budget, and no golden build reaches it).
 var shot_window := PackedInt32Array()
 var shot_window_tick := -1
+## Active Keeper cycles are plain save data. Hit context exists only inside a contact.
+var wand_cycles := {}
+var wand_queue := []
+var wand_lanes := {}
+var wand_fields := {}
+var wand_hit := {}
+var wand_credit := 0
 ## ElementLevelsFsf: the hits that could chain while Lightning is Lv 3 (every el_strike_every-th calls
 ## a strike), and the ticks of the strikes and the shatters in the last second (their budgets). Hashed only while
 ## Lightning or Frost runs at Lv 3.
@@ -793,7 +800,14 @@ func queue_projectile(
 	)
 
 
-## Only forged shots have this optional tail. Preserve the existing columns for all other volleys.
+## The optional tail holds a fusion slot (or -1) and the Keeper lane when applicable.
+func set_pending_wand(meta: Dictionary) -> void:
+	var shot := _pending_projectiles[-1]
+	if shot.size() == 16:
+		shot.append(-1)
+	shot.append(meta)
+
+
 func set_pending_fusion(at: int) -> void:
 	_pending_projectiles[-1].append(at)
 
@@ -897,6 +911,7 @@ func step(frame: InputFrame) -> void:
 func _step(frame: InputFrame) -> void:
 	if _nav_deferred:  # A floor whose build left its flow fields (FloorPlan builds them first)
 		build_nav()
+	var panning := boss_flow != null and boss_flow.pillar_pan
 	# Story beats and the fusion book take exclusive input. A wand drag
 	# cannot move either ingredient or dismiss a reveal by accident.
 	var revealing := boss_flow != null and boss_flow.reveal_tick >= 0
@@ -904,8 +919,13 @@ func _step(frame: InputFrame) -> void:
 		boss_fight.abyss != null and boss_fight.abyss.trial == AbyssState.Trial.COLLAPSE
 	)
 	var victory := boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY
-	if victory or collapsing or revealing or forge.open:
-		if collapsing:
+	if victory or collapsing or revealing or forge.open or panning:
+		if panning:
+			tick_seq0 = _event_seq
+			if tick - boss_flow.door_press_tick >= VoidPillars.PAN_TICKS:
+				boss_flow.pillar_pan = false
+				boss_flow._advance_door(self, floor_layout)
+		elif collapsing:
 			tick_seq0 = _event_seq
 			AbyssSiege.collapse(self, boss_fight.abyss)
 		elif victory:
@@ -1036,6 +1056,8 @@ func _step(frame: InputFrame) -> void:
 	if powers != null and powers.light_ready:
 		PrizeCombat.intercept(self)
 	_projectile_hits()
+	if not wand_cycles.is_empty():
+		KeeperVolley.prune(self)
 	if pp != null:
 		pp.end(&"proj")
 		pp.begin(&"dash_abilities")
@@ -1045,6 +1067,8 @@ func _step(frame: InputFrame) -> void:
 	if pp != null:
 		pp.begin(&"da.abilities")
 	Abilities.advance(self)  # Auto abilities, the blink shock, stat regen.
+	if not wand_cycles.is_empty():
+		WandAllowance.flush(self)
 	if pp != null:
 		pp.end(&"da.abilities")
 		pp.begin(&"da.starfall_spells")
@@ -1076,10 +1100,13 @@ func _step(frame: InputFrame) -> void:
 	if final_fight != null:
 		FinalBoss.advance(self)  # The shatter, the next body, the win (before the dead leave)
 	var abyss := boss_fight.abyss
-	if abyss != null and abyss.trial == AbyssState.Trial.DEFENSE:
+	if abyss != null and (abyss.trial == AbyssState.Trial.DEFENSE or abyss.traversing()):
 		AbyssSiege.resolve(self, abyss)
 	if abyss != null and abyss.checkpoint_tick == tick:
-		if abyss.state == AbyssState.Mode.CONSUME or abyss.state == AbyssState.Mode.VICTORY:
+		if (
+			abyss.state == AbyssState.Mode.VICTORY
+			or (abyss.state == AbyssState.Mode.CONSUME and not abyss.traversing())
+		):
 			AbyssGuard.clear_danger(self)
 	_remove_dead()
 	if pp != null:
@@ -1251,6 +1278,8 @@ func blink_may_land(from: Vector2, at: Vector2) -> bool:
 		and abyss.sealed()
 		and Kin.length(abyss.center - at) + player.radius_m > abyss.arena_radius
 	):
+		return false
+	if approach != null and approach.crosses_rim(self, from, at):
 		return false
 	if not Arenas.blink_may_land(self, at):  # Never out of a sealed arena
 		return false
@@ -1844,6 +1873,7 @@ func state_hash() -> String:
 		final_fight.hash_into(h)
 	actors.hash_into(h)
 	projectiles.hash_into(h)
+	KeeperVolley.hash_into(self, h)
 	h.add_int(walls.size())
 	for w in walls:
 		h.add_f32(w.center.x)
@@ -2110,6 +2140,8 @@ func _move_and_collide() -> void:
 		for i in actors.size():
 			through.append(1 if BossAi.passes_through(self, i) or RuinsRocks.hidden(self, i) else 0)
 			heavy.append(1 if BossAi.is_boss_kind(actors.kinds[i]) else 0)
+	if elites != null and not elites.ids.is_empty():
+		ElitePatterns.brace_pairs(self, through, heavy)
 	NativeMove.resolve(self, through, heavy)
 	if boss_fight.abyss != null:
 		AbyssBattle.after_move(self, hero_from)
@@ -2192,6 +2224,17 @@ func _remove_dead() -> void:
 
 
 func _apply_spawns() -> void:
+	var heart := boss_fight.abyss
+	if (
+		heart != null
+		and heart.state == AbyssState.Mode.RUPTURE
+		and heart.defense_ticks >= 0
+		and heart.cycle > 0
+	):
+		# Late effects can enqueue attacks after the last crystal hits. Player shots still land.
+		_pending_enemies.clear()
+		if not _pending_projectiles.is_empty():
+			drop_pending_hostile()
 	for s in _pending_projectiles:
 		var id := take_id()
 		projectiles.add(id, s[0], s[1], s[2], s[3], s[5], s[6], s[4], s[7], s[8])
@@ -2208,7 +2251,9 @@ func _apply_spawns() -> void:
 		GlaiveMods.on_spawn(self, projectiles.size() - 1)  # A disc with cards gets its row
 		WaveMods.on_spawn(self, projectiles.size() - 1)  # A wave with cards gets its row
 		SeekerMods.on_spawn(self, projectiles.size() - 1, s[15])  # A dart with cards gets its row
-		if s.size() > 16:
+		if s.size() > 17:
+			KeeperFlight.spawn(self, projectiles.size() - 1, s[17])
+		if s.size() > 16 and s[16] >= 0:
 			FusionFlight.spawn(self, projectiles.size() - 1, s[16])
 		emit_event(SimEvent.Kind.SPAWN, id, s[0], id, s[2])
 		if s[13] != "":  # Threadline links it to the bolt before
@@ -2219,8 +2264,15 @@ func _apply_spawns() -> void:
 	WaveMods.cull(self)  # And so many waves
 	SeekerMods.cull(self)  # And so many darts
 	WispMods.cull(self)  # And so many wisp mines
+	var places := _pending_enemies.size()
+	if places > 0 and heart != null and (heart.defending() or heart.traversing()):
+		# Late reinforcements can use only space not already promised by an open rift.
+		places = maxi(0, AbyssHunters.space(self, heart) - AbyssHunters.count(heart))
 	for s in _pending_enemies:  # Bosses: eggs and turrets.
+		if places == 0:
+			break
 		if enemy_table(s[0]) != null:
+			places -= 1
 			add_enemy(s[0], s[1])
 			SpawnDirector.scale_arrival(self, actors.size() - 1, run_ticks)  # Tier scaling too
 			if s.size() > 2:  # An egg

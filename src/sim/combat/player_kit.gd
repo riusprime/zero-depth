@@ -117,8 +117,12 @@ static func advance(w: World) -> void:
 	# Shooting: while held (and not swinging), a bolt every shot_period_ticks; the first one comes at once.
 	# The primary attack is active (every form): heat fills by firing time. a charging Gun
 	# (the Lance, Charge) counts its firing time in GunForms.hold, so holding a charge that never fires adds nothing.
+	if shooting(w) and can_attack and w.shot_cd <= 1 and KeeperWandCards.active(w):
+		can_attack = KeeperPatterns.live_room(w, Modifiers.bolt(w), 1) > 0
 	if shooting(w) and can_attack and w.swing_t == 0 and not GunForms.charging(w):
 		Heat.fire_tick(w)
+	if not w.wand_cycles.is_empty():
+		KeeperVolley.advance(w)
 	if w.shot_cd > 0:
 		w.shot_cd -= 1
 	var choir := FurnaceChoir.slot(w) if not w.fusions.is_empty() else -1
@@ -250,6 +254,7 @@ static func _fire_bolt(w: World, charge: int = 1000) -> void:
 	Starfall.on_root_attack(w, dmg)  # Every 5th root attack calls a meteor
 	if w.powers != null:
 		PowerCombat.primary(w, ctx.angle, false)
+	ctx.keeper = KeeperWandCards.active(w)
 	Attacks.launch(w, spec, ctx)
 	if w.trial_spells != null:
 		# A shallow fan covers a pursuing file. Keep the centre shot at full power

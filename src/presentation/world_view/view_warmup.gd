@@ -149,9 +149,11 @@ static func finish_common() -> void:
 
 
 static func _warm_shared(kit: bool, shop: bool, boot := false) -> void:
-	# The owner's enemy models (read here, so a Mender's first spawn never reads a file mid-fight) and the
+	# The owner's enemy models (read here, so an enemy's first spawn never reads a file mid-fight) and the
 	# two devices' models (the Loop device's pad, the Ascension portal).
 	for id: StringName in EnemyModels.SPECS:
+		if id == &"mender":  # ShaderWarmup builds its weighted GLB directly.
+			continue
 		if boot and _stop_models.try_wait():
 			return
 		EnemyModels.get_model(id)

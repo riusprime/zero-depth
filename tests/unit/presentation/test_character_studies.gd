@@ -162,3 +162,34 @@ func test_dash_afterimages_keep_the_boots_sleeves_and_gauntlets() -> void:
 				assert_has(meshes, hero.find_child(name, true, false).mesh)
 		if rig == Heroes.Summoner:
 			assert_has(meshes, hero.find_child("BellSleeve", true, false).mesh)
+
+
+func test_a_pleat_shares_its_four_seams_and_casts_light_across_the_crease() -> void:
+	var cloth := preload("res://src/presentation/world_view/heroes/garment.gd").new()
+	var edges := [
+		Vector3(0.18, 0.72, -0.07),
+		Vector3(0.18, 0.72, 0.07),
+		Vector3(0.25, 0.27, 0.14),
+		Vector3(0.25, 0.27, -0.14)
+	]
+	cloth._st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	cloth.pleat(edges[0], edges[1], edges[2], edges[3], Color("#794584"))
+	var arrays := cloth._st.commit_to_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var tones: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var dyes := {}
+	var planes := {}
+	for p: Vector3 in edges:
+		assert_true(points.has(p))
+	for i in points.size():
+		var p := points[i]
+		var normal := normals[i]
+		assert_true(normal.is_normalized())
+		assert_gt(normal.x, 0.0, "the folds all face outward")
+		dyes[tones[i]] = true
+		planes[normal] = true
+		if not edges.has(p):
+			assert_between(p.y, 0.28, 0.71, "the ridges stop inside the panel")
+	assert_gte(dyes.size(), 3)
+	assert_gte(planes.size(), 4)

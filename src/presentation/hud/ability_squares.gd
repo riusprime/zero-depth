@@ -165,14 +165,19 @@ func sync(reader: WorldReader, practice: Dictionary = {}) -> void:
 	if reader.has_blink():
 		var charges := 0
 		var left := reader.blink_cooldown()
+		var total := reader.blink_cooldown_total()
 		for a in reader.abilities():
 			if int(a["kind"]) == WorldReader.ABILITY_BLINK:
 				charges = int(a["charges"])
-				if a["ready"]:
-					left = 0
-		_slots.append(
-			_slot(&"blink", &"blink", &"utility", left, reader.blink_cooldown_total(), charges)
+				break
+		var blink := _slot(
+			&"blink", &"blink", &"utility", 0 if charges > 0 else left, total, charges
 		)
+		if charges > 0 and left > 0:
+			# The stored Blink is still ready. Only the next charge is on cooldown.
+			blink["refill"] = 1.0 - clampf(float(left) / maxi(1, total), 0.0, 1.0)
+			blink["refill_seconds"] = maxf(0.1, float(left) / SimTick.TICKS_PER_SECOND)
+		_slots.append(blink)
 	elif reader.has_bubble():
 		var b := reader.bubble()
 		_slots.append(
@@ -375,6 +380,23 @@ func _medallion(ink: CanvasItem, r: Rect2, s: Dictionary) -> void:
 			0,
 			700
 		)
+	if s.has("refill"):
+		var angle := -PI * 0.5
+		var end := angle + TAU * float(s.refill)
+		ink.draw_arc(c, rad + 4, angle, end, 64, Color("#77F5DA"), 2.5, true)
+		var center := c + Vector2(0, 15)
+		ink.draw_rect(Rect2(center - Vector2(16, 8), Vector2(32, 16)), Color(HudStyle.A_INK, 0.94))
+		AstralHudParts.serif_text(
+			ink,
+			seconds_text(s.refill_seconds),
+			center + Vector2(-16, 5),
+			13,
+			Color("#A7FFE5"),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			32,
+			0,
+			700
+		)
 	if s.get("shard", false):
 		ink.draw_arc(c, rad + 1.5, 0, TAU, 48, Color("#88DCFF"), 2.5, true)
 	if s.has("window"):
@@ -474,7 +496,7 @@ func drawn_rect() -> Rect2:
 	return Rect2(out.position + global_position, out.size)
 
 
-## Blink's charge count is printed in the corner circle only above one.
+## Blink's corner count stays visible while one charge refills.
 func charges_shown(id: StringName) -> bool:
 	return int(slot_of(id).get("charges", 0)) > 0
 

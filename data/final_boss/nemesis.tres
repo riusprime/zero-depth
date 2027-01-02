@@ -294,10 +294,33 @@ cooldown_seconds = 0.5
 cause_key = &"CAUSE_FALLEN_RETURN"
 lock_seconds = 0.45
 
+[sub_resource type="Resource" id="A_fallen_recall"]
+script = ExtResource("1_atk")
+id = &"fallen_recall"
+shape = 4
+shape_params = {
+"radius_m": 0.32,
+"length_m": 18.0,
+"gap_seconds": 0.8,
+"weapon": "own"
+}
+telegraph_seconds = 1.2
+active_seconds = 2.8
+recovery_seconds = 1.2
+damage = 24
+hit_class = &"small"
+move = &"crown_recall"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.5
+cause_key = &"CAUSE_FALLEN_RECALL"
+lock_seconds = 1.1833
+
 [sub_resource type="Resource" id="P_0"]
 script = ExtResource("2_ph")
 hp_threshold_permille = 1000
-attack_ids = PackedStringArray("nemesis_combo", "nemesis_crescents", "nemesis_volley", "nemesis_point_blank", "nemesis_card_1", "nemesis_card_2", "nemesis_card_3", "fallen_storm", "fallen_rush", "fallen_severance", "fallen_return")
+attack_ids = PackedStringArray("nemesis_combo", "nemesis_crescents", "nemesis_volley", "nemesis_point_blank", "nemesis_card_1", "nemesis_card_2", "nemesis_card_3", "fallen_storm", "fallen_rush", "fallen_severance", "fallen_return", "fallen_recall")
 entry_attack = &""
 speed_permille = 1000
 cooldown_permille = 1000
@@ -443,6 +466,6 @@ dash_read_seconds = 0.0
 gap_close_attack = &""
 gap_close_distance_m = 5.0
 gap_close_seconds = 2.0
-attacks = Array[ExtResource("1_atk")]([SubResource("A_nemesis_combo"), SubResource("A_nemesis_crescents"), SubResource("A_nemesis_volley"), SubResource("A_nemesis_point_blank"), SubResource("A_nemesis_card_1"), SubResource("A_nemesis_card_2"), SubResource("A_nemesis_card_3"), SubResource("A_fallen_storm"), SubResource("A_fallen_rush"), SubResource("A_fallen_riptide"), SubResource("A_fallen_shade"), SubResource("A_fallen_severance"), SubResource("A_fallen_return")])
+attacks = Array[ExtResource("1_atk")]([SubResource("A_nemesis_combo"), SubResource("A_nemesis_crescents"), SubResource("A_nemesis_volley"), SubResource("A_nemesis_point_blank"), SubResource("A_nemesis_card_1"), SubResource("A_nemesis_card_2"), SubResource("A_nemesis_card_3"), SubResource("A_fallen_storm"), SubResource("A_fallen_rush"), SubResource("A_fallen_riptide"), SubResource("A_fallen_shade"), SubResource("A_fallen_severance"), SubResource("A_fallen_return"), SubResource("A_fallen_recall")])
 phases = Array[ExtResource("2_ph")]([SubResource("P_0")])
 id = &"nemesis"

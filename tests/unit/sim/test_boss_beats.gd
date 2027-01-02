@@ -345,23 +345,23 @@ func test_gatekeeper_second_phase_braces_once_then_releases_stone_spikes() -> vo
 		var i := w.actors.index_of(aid)
 		if read.boss_shielded(i):
 			shield_ticks += 1
-		if tick < 420:
+		if tick < 144:
 			assert_eq(w.actors.state[i], S.WINDUP)
 			assert_eq(w.actors.state_t[i], tick, "The warning never starts over")
 			assert_true(read.boss_invulnerable(i))
 			var tg := BossAi.telegraph(w, i)
-			assert_eq(tg["locked"], tick >= 387, "0.55 s to dodge a fixed line")
-			if tick == 387:
+			assert_eq(tg["locked"], tick >= 111, "0.55 s to dodge a fixed line")
+			if tick == 111:
 				locked_at = BossDodge.mark_of(w, i, 0)
 				w.actors.set_pos(0, Vector2(-2, 3))  # Sidestep once the lock flashes.
-			elif tick > 387:
+			elif tick > 111:
 				assert_eq(BossDodge.mark_of(w, i, 0), locked_at)
-		elif tick == 420:
+		elif tick == 144:
 			assert_eq(w.actors.state[i], S.ACTIVE)
 			assert_false(read.boss_invulnerable(i), "The shield falls on release")
 			var atk := BossAi.attack_of(w, i)
 			assert_eq(atk.move, M.ROW_LANES)
-			assert_eq(BossDodge.mark_state(atk, 0, tick), 2, "Stone spikes strike at 7 s")
+			assert_eq(BossDodge.mark_state(atk, 0, tick), 2, "Stone spikes strike at 2.4 s")
 			assert_eq(BossDodge.mark_of(w, i, 0), locked_at)
 			assert_eq(BossHard.strike_at(atk, 1), 24, "The echo is still 0.4 s later")
 		if w.actors.state[i] == S.WINDUP and w.actors.state_t[i] == 0:
@@ -370,7 +370,7 @@ func test_gatekeeper_second_phase_braces_once_then_releases_stone_spikes() -> vo
 			if read.boss_attack_id(i) == &"rock_rings_open":
 				rings += 1
 		w.step(InputFrame.new())
-	assert_eq(shield_ticks, 7 * SimTick.TICKS_PER_SECOND)
+	assert_eq(shield_ticks, 144)
 	assert_gt(rings, 0, "Ranged pressure stays, without another shield")
 	assert_gte(lanes, 2, "Shock Lanes still follows successive quake cycles")
 

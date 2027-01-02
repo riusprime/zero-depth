@@ -26,8 +26,9 @@ var core_mod_weight := 10
 ## The chance a boss's core is Legendary, in per mille (350 as shipped; else an Epic card).
 var boss_core_legendary_permille := 350
 var drop_offset_m := 0.9
-## The chance a
-## floor has a curse room, in per mille (Events.curse_site, on `map:curse_room`).
+## Campaign floors schedule the entire Pact pool together. Legacy floors
+## regenerate from their original room probabilities.
+var scheduled_pacts := false
 var curse_room_floor_chance_permille := 400
 ## The chance on a Deep floor (1000: every Deep floor has one, as Whispering
 ## Deep lives at its altar).

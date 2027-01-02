@@ -12,7 +12,7 @@ static func sound(w: World) -> Dictionary:
 	var z := w.boss_fight.abyss
 	if z == null:
 		return {}
-	return {
+	var data := {
 		"active": z.active(),
 		"state": z.display_state(),
 		"cycle": z.cycle,
@@ -26,6 +26,11 @@ static func sound(w: World) -> Dictionary:
 		"burst_tick": z.burst_tick(),
 		"actor_id": z.actor_id
 	}
+	if z.defending() or z.traversing():
+		data.cast_state = AbyssState.STATES[z.state]
+		data.gravity = AbyssWaves.force(z)
+		data.lift = AbyssWaves.lift(z)
+	return data
 
 
 static func read(w: World) -> Dictionary:
@@ -37,6 +42,16 @@ static func read(w: World) -> Dictionary:
 	var extent := Vector2.ONE * z.arena_radius
 	var rect := f.rooms[room] if room >= 0 else Rect2(z.center - extent, extent * 2.0)
 	var focused := AbyssSiege.focused(z)
+	var timed := z.defending()
+	var side := AbyssSiege.point(z, z.cursor) if focused else -1
+	var following := AbyssSiege.point(z, z.cursor + 1) if focused and z.cursor < 3 else -1
+	var age := z.age if focused else 0
+	var tell := AbyssSiege.TELL if focused else 0
+	if timed:
+		side = z.lane
+		following = AbyssWaves.next_side(z)
+		age = z.defense_ticks % AbyssWaves.WAVE
+		tell = AbyssWaves.TELL
 	var anchors := PackedVector2Array()
 	var crystals := []
 	var rules := z.rules(w)
@@ -66,13 +81,20 @@ static func read(w: World) -> Dictionary:
 		"cycle": z.cycle,
 		"absorbing": z.absorbing(),
 		"clock": z.clock,
-		"defense_side": AbyssSiege.point(z, z.cursor) if focused else -1,
-		"next_side": AbyssSiege.point(z, z.cursor + 1) if focused and z.cursor < 3 else -1,
-		"wave_index": z.cursor if focused else -1,
-		"wave_age": z.age if focused else 0,
-		"wave_left": maxi(0, z.length - z.age) if focused else 0,
-		"warning_left": maxi(0, AbyssSiege.TELL - z.age) if focused else 0,
-		"wave_tell": AbyssSiege.TELL if focused else 0,
+		"defense_side": side,
+		"lane_clear": timed and age >= tell and w.actors.index_of(z.invaders[side]) < 0,
+		"next_side": following,
+		"cast_state": AbyssState.STATES[z.state] if timed else z.display_state(),
+		"defense_left": AbyssWaves.DURATION - z.defense_ticks if timed else 0,
+		"gravity": AbyssWaves.force(z),
+		"drift": _drift(z),
+		"lift": AbyssWaves.lift(z),
+		"wave_index": z.defense_ticks / AbyssWaves.WAVE if timed else (z.cursor if focused else -1),
+		"wave_age": age,
+		"wave_left":
+		AbyssWaves.WAVE - age if timed else (maxi(0, z.length - z.age) if focused else 0),
+		"warning_left": maxi(0, tell - age),
+		"wave_tell": tell,
 		"age": z.age,
 		"length": z.length,
 		"attack": AbyssState.ATTACKS[z.attack] if z.attack >= 0 else &"",
@@ -91,7 +113,9 @@ static func read(w: World) -> Dictionary:
 		"remaining": z.remaining,
 		"duration": z.duration,
 		"exposed": z.exposed,
+		"broken_shell": AbyssWaves.broken_shell(z),
 		"first_clear": z.first_clear,
+		"bonus_pick": z.state == S.VICTORY and BossReward.heart_bonus(w),
 		"retry_remaining":
 		maxi(0, z.retry_tick + 120 - z.clock) if z.state == S.CONSUME and z.retry_tick >= 0 else 0,
 		"failures": z.failures,
@@ -162,6 +186,8 @@ static func _launches(w: World, z: AbyssState) -> Array:
 ## pillar marked even when a push interrupts the attack.
 static func _incursions(w: World, z: AbyssState) -> Array:
 	var out := []
+	if z.defending() or z.traversing():
+		return _waves(w, z)
 	if z.trial != AbyssState.Trial.DEFENSE:
 		return out
 	if AbyssSiege.focused(z):
@@ -193,6 +219,29 @@ static func _incursions(w: World, z: AbyssState) -> Array:
 	return out
 
 
+static func _waves(w: World, z: AbyssState) -> Array:
+	var entries := []
+	var age := z.defense_ticks % AbyssWaves.WAVE
+	var tell := AbyssWaves.TELL
+	if z.defending():
+		var i := w.actors.index_of(z.invaders[z.lane])
+		if i > 0 or age < tell + 28:
+			entries.append(_incursion(w, z, z.lane, i, age, tell))
+	age = AbyssHunters.age(z)
+	if age >= tell or z.hunter_bearing < 0:
+		return entries
+	var missing := AbyssHunters.count(z)
+	var front := AbyssHunters.first_group(z, missing)
+	for flank in 2:
+		var amount := front if flank == 0 else missing - front
+		if amount > 0:
+			var warning := _incursion(w, z, z.lane, -1, age, tell)
+			warning.mouth = AbyssHunters.mouth(z, flank)
+			warning.hunters = amount
+			entries.append(warning)
+	return entries
+
+
 static func _incursion(
 	w: World, z: AbyssState, side: int, i: int, age: int, tell: int
 ) -> Dictionary:
@@ -211,3 +260,20 @@ static func _incursion(
 		"pos": w.actors.pos(i) if i > 0 else mouth,
 		"windup": float(w.actors.state_t[i]) / AbyssSiege.HAMMER if casting else 0.0
 	}
+
+
+## Integral of the force envelope, in ticks at full pull. Debris follows
+## this even when the frame rate varies or Continue skips the initial lift.
+static func _drift(z: AbyssState) -> float:
+	var age := clampi(
+		AbyssWaves.beat(z) - AbyssWaves.WARN,
+		0,
+		AbyssWaves.RAMP + AbyssWaves.HOLD + AbyssWaves.RELEASE
+	)
+	var ramp := minf(AbyssWaves.RAMP, age)
+	var release := maxf(0.0, age - AbyssWaves.RAMP - AbyssWaves.HOLD)
+	return (
+		ramp * ramp / (2.0 * AbyssWaves.RAMP)
+		+ maxf(age - AbyssWaves.RAMP, 0.0)
+		- release * release / (2.0 * AbyssWaves.RELEASE)
+	)

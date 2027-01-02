@@ -11,8 +11,8 @@ var min_gap_rooms := 2
 var max_alive := 1
 ## A killed elite drops its core's card with this chance (per mille).
 var core_drop_permille := 300
-## Breaker, Rift Hunter, Conduit (Elites.KINDS order).
-var kind_weights := PackedInt32Array([1, 1, 1])
+## Shared elite weights (Elites.KINDS order).
+var kind_weights := PackedInt32Array([1, 1, 1, 1, 1, 1, 1])
 ## The normal enemies with an Elite Lockdown's elite.
 var lockdown_escort := 3
 ## How many enemies an elite counts as in a closed fight's at-once cap (ClosedFights.weight).

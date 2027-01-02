@@ -19,6 +19,10 @@ var _panned: Array[AudioStreamPlayer3D] = []
 ## When each player's sound ends (director clock, seconds), parallel to the arrays above.
 var _flat_end: PackedFloat64Array = []
 var _panned_end: PackedFloat64Array = []
+## Every live voice retains its dry level. Never add a change to an already attenuated level.
+var _dry_db := PackedFloat32Array()
+var _source := PackedInt64Array()
+var _reader: WorldReader
 
 
 ## Makes the players under `parent`: as many of each kind as the cues could sound at once (`cues`: cue id ->
@@ -42,6 +46,43 @@ func build(parent: Node, cues: Dictionary) -> void:
 	_flat_end.fill(0.0)
 	_panned_end.resize(_panned.size())
 	_panned_end.fill(0.0)
+	_dry_db.resize(_panned.size())
+	_source.resize(_panned.size())
+
+
+## End the previous room's positional tails before actor IDs can be reused.
+func attach(reader: WorldReader) -> void:
+	for i in _panned.size():
+		if _panned_end[i] > 0.0:
+			_panned[i].stop()
+			_panned_end[i] = 0.0
+	_reader = reader
+
+
+func update(now: float) -> void:
+	if _reader == null:
+		return
+	for i in _panned_end.size():
+		if _panned_end[i] > now and _source[i] != SfxMixer.BOSS:
+			_follow(i)
+
+
+func _follow(i: int) -> void:
+	var p := _panned[i]
+	var at := SimPlane.to_sim(p.position)
+	if _source[i] > 0:
+		var actor := _reader.actor_index(_source[i])
+		if actor < 0 or _reader.actor_dead(actor):
+			p.stop()
+			_panned_end[i] = 0.0
+			return
+		at = _reader.actor_pos(actor)
+		p.position = SimPlane.to_3d(at, 0.5)
+		if not SfxMixer.same_room(_reader, at):
+			p.volume_db = -100.0
+			return
+	var gain := SfxMixer.world_gain(_reader.player_pos().distance_to(at))
+	p.volume_db = _dry_db[i] + linear_to_db(gain) if gain > 0.0 else -100.0
 
 
 ## (screen-wide, panned) player counts for `cues`: each voice key's limit summed over the cues that can sound
@@ -76,7 +117,9 @@ func start(
 	panned: bool,
 	at: Vector3,
 	now: float,
-	seconds: float
+	seconds: float,
+	source := SfxMixer.LOCAL,
+	offset_s := 0.0
 ) -> bool:
 	var ends := _panned_end if panned else _flat_end
 	var k := _pick(ends, now)
@@ -90,9 +133,13 @@ func start(
 	if panned:
 		(p as AudioStreamPlayer3D).position = at
 		_panned_end[k] = now + seconds + TAIL_S
+		_dry_db[k] = volume_db
+		_source[k] = source
+		if _reader != null and source != SfxMixer.BOSS:
+			_follow(k)
 	else:
 		_flat_end[k] = now + seconds + TAIL_S
-	p.call(&"play")
+	p.call(&"play", offset_s)
 	return true
 
 

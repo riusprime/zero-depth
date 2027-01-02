@@ -67,7 +67,8 @@ func test_placement_over_many_seeds() -> void:
 		var wanted := 0
 		var cands_n := 0
 		var floors_with := 0
-		var kinds := [0, 0, 0]
+		var kinds := PackedInt32Array()
+		kinds.resize(Elites.KINDS.size())
 		var lock_elites := 0
 		for s in SEEDS:
 			var f := _layout(7001 + s * 7919 + floor_index * 104729, run, floor_index)
@@ -107,7 +108,7 @@ func test_placement_over_many_seeds() -> void:
 			(
 				(
 					"EL_PLACEMENT| floor=%d seeds=%d candidates=%d wanted=%d placed=%d share=%.3f"
-					+ " floors_with=%d breaker=%d rift=%d conduit=%d elite_lockdowns=%d"
+					+ " floors_with=%d kinds=%s elite_lockdowns=%d"
 				)
 				% [
 					floor_index,
@@ -117,9 +118,7 @@ func test_placement_over_many_seeds() -> void:
 					placed,
 					float(placed) / maxi(1, cands_n),
 					floors_with,
-					kinds[0],
-					kinds[1],
-					kinds[2],
+					str(kinds),
 					lock_elites
 				]
 			)
@@ -133,7 +132,7 @@ func test_placement_over_many_seeds() -> void:
 				float(placed) / cands_n, 0.17, 0.26, "about 25 % of floor 5's (less where spacing)"
 			)
 		if floor_index >= 4:
-			for k in 3:
+			for k in kinds.size():
 				assert_gt(kinds[k], 0, "every archetype appears on floor %d" % floor_index)
 	for l in lines:
 		gut.p(l)

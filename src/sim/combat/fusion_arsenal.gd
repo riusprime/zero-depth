@@ -97,16 +97,23 @@ static func lift(w: World, m: Dictionary) -> void:
 ## fan or a piercing dart can never immediately spend the marks their own volley planted.
 static func volley(w: World, pi: int, at: int) -> void:
 	var p := w.projectiles
+	var meta := KeeperVolley.lane(w, pi)
+	var born := int(meta.get("start", w.tick))
 	for m in w.forge.marks:
-		if m.kind == &"flock" and m.n == w.tick:
+		if m.kind == &"flock" and m.n == born:
 			m.hits.append(p.ids[pi])
+			if not meta.is_empty():
+				m.left = maxi(m.left, p.life[pi] * 2 + 3)
 			return
 	var t := maxi(1, p.life[pi]) + 3
 	var gain := w.fusions[at + Fusions.UPGRADES]
 	var charge := w.fusions[at + Fusions.SECONDARY_LEVEL] - 1
 	var power := 1000 + 100 * charge
 	var flock := w.forge.add(R.STORM_ROOST, &"flock", Vector2.ZERO, Vector2.ZERO, t, power, 0.0)
-	flock.n = w.tick
+	flock.n = born
+	if not meta.is_empty():
+		flock.left = t * 2
+		flock.span = t * 2
 	flock.target = BASE_FEATHERS + gain
 	flock.hits.append(p.ids[pi])
 
@@ -137,8 +144,14 @@ static func _dart(w: World, pi: int, i: int) -> void:
 		return
 	if count >= FEATHER_LIMIT or held >= int(flock.target):
 		return
+	var meta := KeeperVolley.lane(w, pi)
+	if not meta.is_empty():
+		var pool := KeeperVolley.pool(w, meta)
+		if meta.returning or int(pool.get("feathers", 0)) >= flock.target:
+			return
+		pool.feathers = int(pool.get("feathers", 0)) + 1
 	var spot := w.actors.pos(i)
-	var damage := maxi(1, p.damage[pi] * int(flock.dmg) / 1000)
+	var damage := maxi(1, int(meta.get("base", p.damage[pi])) * int(flock.dmg) / 1000)
 	var feather := w.forge.add(R.STORM_ROOST, &"feather", spot, spot, FEATHER_TIME, damage, 0.3)
 	feather.target = owner
 	feather.n = flock.n

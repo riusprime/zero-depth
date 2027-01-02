@@ -52,3 +52,10 @@ func test_the_line_is_in_english_and_spanish() -> void:
 	TranslationServer.set_locale("es")
 	assert_eq(tr("HUD_MAX_HP_GROWN") % 15, "Vida máxima +15")
 	TranslationServer.set_locale(was)
+
+
+func test_portal_receipt_separates_auto_collection_from_loss_and_retained_total() -> void:
+	var h := Hud.new()
+	add_child_autofree(h)
+	h.show_floor(2, "BIOME_RUINS", false, 16, 1, 0, &"", true, 21, 15)
+	assert_string_contains(h.floor_card_text(), tr("HUD_SHARD_RECEIPT") % [21, 16, 15])

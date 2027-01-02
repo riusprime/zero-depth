@@ -29,7 +29,7 @@ func _stick(e: E2e, x_axis: JoyAxis, y_axis: JoyAxis, dir: Vector2) -> void:
 
 
 ## [run seed, elite room] for the first floor-4 world whose elite room the hero walks to without sealing anything.
-func _find() -> Array:
+func _find(bearer: bool) -> Array:
 	for s in range(FIRST_SEED, FIRST_SEED + TRIES):
 		var w := SaveLab.floor_world(s, FLOOR)
 		if w.elites == null:
@@ -40,7 +40,10 @@ func _find() -> Array:
 		if f.overrun_room >= 0:
 			shut.append(f.overrun_room)
 		var seen := LockdownRooms.reached(f, shut)
-		for r in w.elites.rooms:
+		for slot in w.elites.rooms.size():
+			if (w.elites.room_kinds[slot] == WorldReader.KIND_STANDARD_BEARER) != bearer:
+				continue
+			var r := w.elites.rooms[slot]
 			for nb in f.neighbours(r):
 				if seen[nb] == 1:  # its doorway opens off a room reached with everything shut
 					return [s, r]
@@ -48,7 +51,15 @@ func _find() -> Array:
 
 
 func test_meet_an_elite_on_floor_4_and_kill_it() -> void:
-	var found := _find()
+	await _fight(false)
+
+
+func test_lone_standard_bearer_warns_before_the_staff_sweep() -> void:
+	await _fight(true)
+
+
+func _fight(bearer: bool) -> void:
+	var found := _find(bearer)
 	assert_false(
 		found.is_empty(), "a floor-4 seed with a reachable elite room within %d seeds" % TRIES
 	)
@@ -103,6 +114,9 @@ func test_meet_an_elite_on_floor_4_and_kill_it() -> void:
 	var ei := w.actors.index_of(id)
 	gut.p("EL_E2E| the elite arrived with %d HP (floor 4's scaling)" % w.actors.hp[ei])
 	w.actors.hp[ei] = mini(w.actors.hp[ei], SHORT_HP)  # test setup: a short fight for the base Blade
+	# Without allies the Bearer never raises a banner. Its damaging staff sweep
+	# uses the basic slot. Every other elite warns on its special ability.
+	var strike := WorldReader.ELITE_BASIC if bearer else WorldReader.ELITE_ABILITY
 	var saw_mark := false
 	var trigger := false
 	for fr in MAX_FRAMES:
@@ -122,14 +136,17 @@ func test_meet_an_elite_on_floor_4_and_kill_it() -> void:
 			trigger = true
 		await e.frames(1)
 		var j := w.actors.index_of(id)
-		if j >= 0 and r.elite_attack(j) == WorldReader.ELITE_ABILITY:
-			if r.actor_state(j) == WorldReader.STATE_WINDUP:
-				saw_mark = saw_mark or main.view.telegraphs.count() > 0
+		if j >= 0 and r.elite_attack(j) == strike and r.actor_state(j) == WorldReader.STATE_WINDUP:
+			var mark: Node3D = main.view.telegraphs._nodes.get(id)
+			if mark != null and mark.is_visible_in_tree():
+				saw_mark = true
+				if bearer:
+					assert_eq(mark.get_meta(&"shape"), &"disc", "the staff warns in a circle")
 	e.joy_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	E2e.center_sticks()
 	await e.frames(3)
 	assert_eq(w.actors.index_of(id), -1, "the elite fell to the swings")
-	assert_true(saw_mark, "its ability's mark showed on the ground while it wound up")
+	assert_true(saw_mark, "the elite's own ground mark showed during the damaging windup")
 	assert_gte(w.elites.kill_tick, 0, "the kill is known")
 	await e.frames(60)
 	assert_null(main.view.actors.actor_node(id), "its body and bar are gone")

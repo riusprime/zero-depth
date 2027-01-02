@@ -8,6 +8,13 @@ uniform vec4 phase;
 uniform float strength = 1.0;
 uniform bool calm = false;
 uniform bool art_burst = false;
+// Half width in local units, cosine of half arc, direction of travel.
+uniform vec3 front_band = vec3(0.0, -1.0, 1.0);
+varying vec2 local_plane;
+
+void vertex() {
+	local_plane = VERTEX.xz;
+}
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
@@ -52,6 +59,14 @@ void fragment() {
 	float mask = 1.0 - smoothstep(1.05, 1.23, r);
 	mask *= 1.0 - smoothstep(0.09, 0.32, r - edge);
 	float aa = max(fwidth(r) * 0.68, 0.0015);
+	if (front_band.x > 0.0 && abs(r - edge) > front_band.x + 0.07) { discard; }
+	if (front_band.y > -1.0) {
+		// Local +X follows the cast heading. Allow the same minimum
+		// perpendicular width as the collision strip near the origin.
+		float side = min(r * front_band.y - local_plane.x, abs(local_plane.y) - front_band.x);
+		if (local_plane.x < 0.0 || side > aa) { discard; }
+		mask *= 1.0 - smoothstep(-aa, aa, side);
+	}
 	if (r > min(1.24, edge + 0.33)) { discard; }
 	float a = atan(p.y, p.x + 0.00001);
 	float d = r - edge;
@@ -160,6 +175,14 @@ void fragment() {
 		bright *= 0.82 + 0.19 * clamp(lip,0.0,1.0);
 		bright += (0.17 * white + 0.27 * spark) * core;
 		ink *= 0.66 + 0.31 * smoothstep(0.54,0.89,u);
+	}
+	if (front_band.x > 0.0) {
+		float band = line(d, front_band.x, aa);
+		float lead = glow(d - front_band.z * front_band.x, aa + 0.004);
+		bright *= 0.47 + 0.48 * band;
+		bright += (0.22 * spark * band + 0.43 * white * lead) * broken;
+		ink *= 0.38 + 0.45 * band;
+		mask *= 1.0 - smoothstep(front_band.x + 0.01, front_band.x + 0.07, abs(d));
 	}
 	float opacity = clamp(ink + max(max(bright.r, bright.g), bright.b) * 0.72, 0.0, 1.0);
 	ALBEDO = tint + bright / max(0.06, opacity);

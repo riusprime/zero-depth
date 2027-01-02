@@ -32,9 +32,13 @@ func enabled() -> bool:
 	return _profile == null or GameSettings.get_value(_profile, SETTING) == "on"
 
 
+func active_range() -> float:
+	return _def.range_m if enabled() and _def.strength_percent > 0 else 0.0
+
+
 ## `aim` (a direction on the sim plane, any length) bent toward the target `reader`'s world offers, or `aim`.
 func assisted(aim: Vector2, reader: WorldReader) -> Vector2:
-	if not enabled() or _def.strength_percent <= 0:
+	if active_range() <= 0.0:
 		return aim
 	return pull(
 		aim,

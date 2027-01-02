@@ -262,7 +262,7 @@ shape_params = {
 "stagger_seconds": 0.7,
 "width_m": 1.2
 }
-telegraph_seconds = 7.0
+telegraph_seconds = 2.4
 active_seconds = 0.0167
 recovery_seconds = 1.0
 damage = 30

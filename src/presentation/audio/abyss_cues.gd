@@ -100,6 +100,7 @@ static func bed(a: Dictionary, key: StringName) -> Vector2:
 		return Vector2.ZERO
 	var draw: bool = a.state == &"consume"
 	var ray: bool = a.attack == &"ray"
+	var cast: StringName = a.get("cast_state", a.state)
 	match key:
 		HEART:
 			var pace := 0.94 + int(a.phase) * 0.14
@@ -107,18 +108,22 @@ static func bed(a: Dictionary, key: StringName) -> Vector2:
 				pace += 0.11 + 0.19 * (1.0 - clampf(a.remaining / 240.0, 0.0, 1.0))
 			return Vector2(-4.0 if a.state == &"rupture" else 0.0, pace)
 		PULL:
-			if draw:
+			var lift := float(a.get("lift", 0.0))
+			var gravity := float(a.get("gravity", 0.0))
+			if lift > 0.0:
+				return Vector2(-24.0 + 13.0 * lift + 6.0 * gravity, 0.71 + 0.48 * gravity)
+			if draw and not a.has("gravity"):
 				var count := _count(a.consumed)
 				return Vector2(-3.0 * count, 1.0 - 0.085 * count)
 		FOCUS:
-			if ray and a.state in [&"charge", &"target", &"lock"]:
+			if ray and cast in [&"charge", &"target", &"lock"]:
 				var rise := 1.0
-				if a.state == &"charge":
+				if cast == &"charge":
 					rise = 0.6 * clampf(float(a.age) / maxi(1, a.length), 0.0, 1.0)
-				elif a.state == &"target":
+				elif cast == &"target":
 					rise = 0.6 + 0.4 * clampf(float(a.age) / maxi(1, a.length), 0.0, 1.0)
 				return Vector2(-6.0 + 8.0 * rise, 0.7 + 1.15 * rise * rise)
 		STREAM:
-			if ray and a.state == &"fire":
+			if ray and cast == &"fire":
 				return Vector2(-1.0, 0.98 + 0.035 * int(a.phase))
 	return Vector2.ZERO

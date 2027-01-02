@@ -138,6 +138,8 @@ func test_materials_and_biome_deaths_follow_the_enemy_that_was_hit() -> void:
 	var reader := WorldReader.new(w)
 	var events := AudioEvents.new()
 	var cases := {
+		WorldReader.KIND_WARDEN: [&"armor_hit", &"enemy_death_warden"],
+		WorldReader.KIND_SHIELD_BEARER: [&"armor_hit", &"enemy_death_shield_bearer"],
 		WorldReader.KIND_RUBBLE_WARDEN: [&"rock_hit", &"enemy_death_rubble_warden"],
 		WorldReader.KIND_FROST_SPITTER: [&"ice_hit", &"enemy_death_frost_spitter"],
 		WorldReader.KIND_LENS_DRONE: [&"armor_hit", &"enemy_death_lens_drone"]
@@ -156,6 +158,30 @@ func test_materials_and_biome_deaths_follow_the_enemy_that_was_hit() -> void:
 		assert_false(_ids(events.collect(reader)).has(cases[kind][1]))
 
 
+func test_new_elites_each_play_one_defeat_after_a_lethal_hit() -> void:
+	var cases := {
+		WorldReader.KIND_IRON_DUELIST: &"enemy_death_iron_duelist",
+		WorldReader.KIND_RAMPART: &"enemy_death_rampart",
+		WorldReader.KIND_STANDARD_BEARER: &"enemy_death_standard_bearer",
+		WorldReader.KIND_HARPOONER: &"enemy_death_harpooner"
+	}
+	for kind: int in cases:
+		var w := CombatLab.world()
+		var reader := WorldReader.new(w)
+		var events := AudioEvents.new()
+		var at := Vector2(4, 0)
+		var id := Elites.spawn(w, kind, at, Elites.Source.DEV)
+		var i := w.actors.index_of(id)
+		var me := w.actors.ids[0]
+		w.actors.invuln[i] = 0
+		events.prime(reader)
+		Damage.hit(w, i, 100000, me, me, 0, SimEvent.TAG_PROJECTILE, Vector2.ZERO, at)
+		var heard := _ids(events.collect(reader))
+		assert_eq(heard.count(cases[kind]), 1, String(cases[kind]))
+		assert_does_not_have(heard, &"enemy_crush", "A kill cannot sound like the Breaker's punch")
+		assert_does_not_have(_ids(events.collect(reader)), cases[kind])
+
+
 func test_variant_deaths_all_use_their_own_three_takes() -> void:
 	var used := {}
 	for kind: int in AudioEvents.DEATHS:
@@ -165,7 +191,7 @@ func test_variant_deaths_all_use_their_own_three_takes() -> void:
 		var cue := load("res://data/audio/cues/%s.tres" % id) as AudioCueDefinition
 		assert_eq(cue.takes, 3)
 		assert_eq(cue.voice_group, &"enemy_down")
-	assert_eq(used.size(), 58)
+	assert_eq(used.size(), 62)
 	for id in [&"enemy_death_void_ray", &"enemy_death_void_bloom", &"enemy_death_void_weaver"]:
 		assert_true(used.has(id))
 	assert_eq(

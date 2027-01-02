@@ -179,7 +179,9 @@ func end(actor, nape: Vector3, tail: Vector3) -> void:
 
 ## Keep the grain of each fold constant across the inlaid piping. Each
 ## triangle uses clockwise winding even on the mirrored half of a panel.
-func triangle(a: Vector3, b: Vector3, c: Vector3, dye: Color, normal := Vector3.ZERO) -> void:
+func triangle(
+	a: Vector3, b: Vector3, c: Vector3, dye: Color, normal := Vector3.ZERO, tip := Color.TRANSPARENT
+) -> void:
 	var cross := (c - a).cross(b - a)
 	if cross.length_squared() < 1e-14:
 		return
@@ -193,8 +195,10 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, dye: Color, normal := Vector3.
 		b = c
 		c = p
 	_st.set_normal(normal)
-	_st.set_color(dye)
+	_st.set_color(tip if tip.a > 0 else dye)
 	_st.add_vertex(a)
+	if tip.a > 0:
+		_st.set_color(dye)
 	_st.add_vertex(b)
 	_st.add_vertex(c)
 
@@ -208,11 +212,32 @@ func panel(a: Vector3, b: Vector3, c: Vector3, d: Vector3, dye: Color) -> void:
 	triangle(b, c, d, dye, normal)
 
 
+## Press two ridges into the middle of a panel, leaving every boundary
+## intact. Both ridges ride the four animated corners. Shared piping and
+## neighbouring pieces therefore stay sewn together during a turn.
+func pleat(a: Vector3, b: Vector3, c: Vector3, d: Vector3, dye: Color) -> void:
+	var outward := (a + b + c + d) * Vector3(1, 0, 1)
+	var span := minf(a.distance_to(d), b.distance_to(c))
+	if span < 0.06 or not ArtLayers.has(ArtLayers.ACTORS):
+		panel(a, b, c, d, dye)
+		return
+	var ridge := outward.normalized() * minf(0.018, span * 0.092)
+	var l := a.lerp(b, 0.38).lerp(d.lerp(c, 0.38), 0.34) + ridge
+	var r := a.lerp(b, 0.57).lerp(d.lerp(c, 0.57), 0.77) + ridge * 0.85
+	var crest := dye.lightened(0.08)
+	triangle(l, a, b, dye.darkened(0.3), Vector3.ZERO, dye)
+	triangle(b, r, l, dye, Vector3.ZERO, dye.darkened(0.21))
+	triangle(r, b, c, dye.darkened(0.11), Vector3.ZERO, crest)
+	triangle(l, d, a, dye.darkened(0.13), Vector3.ZERO, dye)
+	triangle(d, l, r, crest, Vector3.ZERO, dye.darkened(0.06))
+	triangle(r, c, d, dye, Vector3.ZERO, crest)
+
+
 func border(a: Vector3, b: Vector3, c: Vector3, d: Vector3, dye: Color, gold: Color) -> void:
 	var l := d.lerp(a, 0.049 / maxf(0.1, a.distance_to(d)))
 	var r := c.lerp(b, 0.049 / maxf(0.1, b.distance_to(c)))
 	var u := d.lerp(l, 0.66)
 	var v := c.lerp(r, 0.66)
-	panel(a, b, r, l, dye)
+	pleat(a, b, r, l, dye)
 	panel(l, r, v, u, gold)
-	panel(u, v, c, d, dye)
+	panel(u, v, c, d, dye.darkened(0.17))

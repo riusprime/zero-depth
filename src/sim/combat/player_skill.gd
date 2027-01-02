@@ -192,7 +192,8 @@ static func push(w: World) -> void:
 	for j in range(k.knock_ids.size() - 1, -1, -1):
 		var i := w.actors.index_of(k.knock_ids[j])
 		if i >= 0 and w.actors.dead[i] == 0 and step > 0.0:
-			w.actors.set_pos(i, w.actors.pos(i) + k.knock_dirs[j] * step)
+			if not ElitePatterns.braced(w.actors, i):
+				w.actors.set_pos(i, w.actors.pos(i) + k.knock_dirs[j] * step)
 			k.knock_left[j] -= 1
 		else:
 			k.knock_left[j] = 0

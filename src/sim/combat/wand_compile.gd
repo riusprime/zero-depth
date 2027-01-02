@@ -136,6 +136,7 @@ func spec(base: AttackSpec) -> AttackSpec:
 
 ## `s` rewritten by the cards from slot `from` on, in slot order (in place; returned).
 func run(s: AttackSpec, from: int) -> AttackSpec:
+	s.form_radius_m = s.radius_m
 	var moment := s.has_tag(Modifiers.TAG_MOMENT)
 	for i in range(from, mods.size()):
 		var m := mods[i]
@@ -226,6 +227,8 @@ func apply(s: AttackSpec, m: ModifierTable, op: ModifierOp, i: int) -> void:
 					s.rate_bonus_permille += int(op.value) * 1000 / s.damage
 					return
 			Modifiers.numeric(s, op)
+			if op.field == &"radius_m" and op.op == ModifierOp.Op.SET:
+				s.form_radius_m = s.radius_m
 
 
 ## Preserve a preceding Swirl as an aimed wobble when compiling the Ring form.

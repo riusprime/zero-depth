@@ -4,7 +4,8 @@ extends RefCounted
 ## first entry into a room of the floor (the start hall at the floor's first tick, then every room the player walks
 ## into for the first time), right after the tick of the entry, and written on a worker thread. On close (pause ->
 ## Main menu, the window's close request) the last room-entry save is made sure to be on disk: quitting mid-room
-## resumes at that room's entry. A sealed Heart fight also saves the exact closing
+## resumes at that room's entry or the last completed milestone, including a Pact
+## or a Heart altar pick. A sealed Heart fight also saves the exact closing
 ## tick, preserving detached crystals, deadlines and its victory. Death or victory
 ## at the end of a run clears the run save.
 ##
@@ -63,9 +64,9 @@ var _active := false
 ## The final fight's body whose start was saved last (-1 none).
 var _final_saved := -1
 var _revealing := false
-var _heart_world: World
-var _heart_run: RunState
-var _heart_seed := 0
+var _floor_world: World
+var _floor_run: RunState
+var _floor_seed := 0
 
 
 func _init(p_store: RunSaveStore = null) -> void:
@@ -78,9 +79,9 @@ func begin_floor(
 	w: World, run: RunState, stage_seed: int, p_rooms: PackedByteArray = PackedByteArray()
 ) -> void:
 	_active = true
-	_heart_world = w if w.boss_fight.abyss != null else null
-	_heart_run = run if _heart_world != null else null
-	_heart_seed = stage_seed
+	_floor_world = w if w.boss_fight.abyss != null or w.ev.size() > 0 else null
+	_floor_run = run if _floor_world != null else null
+	_floor_seed = stage_seed
 	_revealing = w.boss_flow != null and w.boss_flow.reveal_tick >= 0
 	_final_saved = w.final_fight.phase if w.final_fight != null else -1
 	rooms = PackedByteArray()
@@ -115,12 +116,21 @@ func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 		_final_saved = f.phase  # The next body's start (the tick it rose)
 		_save(w, run, stage_seed)
 		return true
-	if w.forge.used_tick >= 0 and w.forge.used_tick == w.tick - 1:
-		_save(w, run, stage_seed)  # Persist the spent shrine and its complete recipe together.
-		return true
 	var room := w.floor_layout.room_of(w.player_pos())
 	var z := w.boss_fight.abyss
-	var milestone := z != null and z.checkpoint_tick >= 0 and z.checkpoint_tick == w.tick - 1
+	# Persist device use together with its payout, including simultaneous room entry.
+	var previous := w.tick - 1
+	var milestone := (
+		previous >= 0
+		and (
+			(z != null and z.checkpoint_tick == previous)
+			or (flow != null and flow.pillar_lit_tick == previous)
+			or (w.purple != null and w.purple.lit_tick == previous)
+			or w.ev.done_tick == previous
+			or (w.ev.result_tick == previous and Events.is_curse_altar(w, w.ev.result_pedestal))
+			or w.forge.used_tick == previous
+		)
+	)
 	if room >= 0 and room < rooms.size() and rooms[room] == 0:
 		rooms[room] = 1
 	elif not milestone:
@@ -133,12 +143,22 @@ func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 func close() -> void:
 	if not _active:
 		return
-	if _heart_world != null and not _heart_world.player_dead():
-		var z := _heart_world.boss_fight.abyss
-		if z != null and (z.sealed() or z.state == AbyssState.Mode.VICTORY):
-			_save(_heart_world, _heart_run, _heart_seed)
-	_heart_world = null
-	_heart_run = null
+	if _floor_world != null and not _floor_world.player_dead():
+		var z := _floor_world.boss_fight.abyss
+		var flow := _floor_world.boss_flow
+		var charging: bool = (
+			flow != null
+			and flow.state == BossFlow.State.WAITING
+			and flow.pillar_ticks.count(0) < flow.pillar_ticks.size()
+		)
+		if (
+			_floor_world.ev.defend >= 0
+			or charging
+			or (z != null and (z.sealed() or z.state == AbyssState.Mode.VICTORY))
+		):
+			_save(_floor_world, _floor_run, _floor_seed)
+	_floor_world = null
+	_floor_run = null
 	_active = false
 	if not store.flush() and not last.is_empty():  # the async write failed: once more, now
 		store.write(last)
@@ -146,8 +166,8 @@ func close() -> void:
 
 ## The run ended (a death or a win): no save to continue from.
 func discard() -> void:
-	_heart_world = null
-	_heart_run = null
+	_floor_world = null
+	_floor_run = null
 	_active = false
 	last = {}
 	store.delete()
@@ -251,6 +271,15 @@ static func run_from(payload: Dictionary, run_table: RunTable) -> RunState:
 	)
 	run.final_fight = bool(r["final"])
 	run.purple_floors = PackedInt32Array(r["purple_floors"])
+	run.layout_variant = clampi(int(r.get("layout_variant", 0)), 0, PurpleRooms.MAX_LAYOUTS - 1)
+	run.exploration_from = int(r.get("exploration_from", run.run_floor() + 1))
+	run.pact_floors = PackedInt32Array(r.get("pact_floors", []))
+	# Never change the current legacy layout. A run still before the old
+	# fixed altar gets the same single roll on the remaining eligible floors.
+	var before_forge := run.loop == 1 and run.run_floor() < FusionShrine.LEGACY_FLOOR
+	run.fusion_floor = int(r.get("fusion_floor", -1 if before_forge else 0))
+	run.fusion_site = r.get("fusion_site", Vector2.ZERO)
+	run.fusion_room = int(r.get("fusion_room", -1))
 	run.affinity = StringName(String(r["affinity"]))
 	run.fragments_done = int(r["fragments"])
 	run.locked_cards = _names(r["locked"])
@@ -312,6 +341,12 @@ static func payload_of(
 			"loop": run.loop,  # The Ascension loop
 			"loop_floors": run.loop_floors,
 			"final": run.final_fight,  # The final arena
+			"exploration_from": run.exploration_from,
+			"pact_floors": run.pact_floors.duplicate(),
+			"fusion_floor": run.fusion_floor,
+			"fusion_site": run.fusion_site,
+			"fusion_room": run.fusion_room,
+			"layout_variant": run.layout_variant,
 			"purple_floors": run.purple_floors.duplicate(),  # The floors that held purple runes
 			"run_id": String(run.table.id),  # The run's shape (saved_run_id)
 			"affinity": String(run.affinity) if Wardrobe.has_affinity(run.affinity) else "",  # "": None

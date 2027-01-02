@@ -264,6 +264,7 @@ func test_cold_continue_uses_the_retained_altar_after_skip_and_pickup() -> void:
 	var repo := SharedContent.repo()
 	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
 	var run := SaveLab.run_state(42, 3, &"gun")
+	run.fusion_floor = 3  # Exercise a run that rolled a Fusion Altar on this Void floor.
 	run.routes[2] = Routes.Route.DEEP
 	var plan := FloorPlan.next_floor(run, def.biomes, {}, false)
 	plan.repo = repo

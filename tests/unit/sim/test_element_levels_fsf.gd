@@ -369,3 +369,24 @@ func test_the_budgets_survive_a_snapshot() -> void:
 	for x: World in [w, r]:
 		_burst(x, 200)
 	assert_eq(r.state_hash(), w.state_hash(), "and they go on the same")
+
+
+func test_a_second_enemy_crossing_the_embers_after_the_kill_still_burns() -> void:
+	var w := _world([&"ember_core"], [[Vector2(3.0, 0), 1], [Vector2(3.0, 4), BIG]])
+	var id := w.actors.ids[2]
+	for k in 60:
+		W.run(w, 1, 0, W.S, 0)
+		if not w.ab.fire_r.is_empty():
+			break
+	assert_eq(w.ab.fire_pos.size(), 1)
+	var i := w.actors.index_of(id)
+	assert_eq(w.actors.burn_stacks[i], 0, "outside the patch")
+	# The half-radius visual is a scorch mark. The unchanged level-one gameplay edge is 1.2 metres.
+	w.actors.set_pos(i, w.ab.fire_pos[0] + Vector2(0, 1.05))
+	var hp := w.actors.hp[i]
+	W.run(w, 3, 0, 0, 0)
+	i = w.actors.index_of(id)
+	assert_lt(
+		w.actors.hp[i], hp, "standing on the outer part of the patch deals damage without firing"
+	)
+	assert_gt(w.actors.burn_stacks[i], 0, "the second enemy catches fire")

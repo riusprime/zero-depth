@@ -1,7 +1,7 @@
 extends GutTest
 ## v0.10.5 O7b (owner P6, 2026-11-01: "can we also make the shards stay on the floor instead of flying around"): a
 ## normal kill's shards lie at the body (ShardDrops) until the hero comes within pickup range; merged within 0.5 m,
-## at most 24 on a floor (new value merges into the nearest), taken with you at the portal, saved with the world.
+## without a floor-wide cap, taken with you at the portal, saved with the world.
 
 const KIND := ActorStore.Kind
 
@@ -91,17 +91,20 @@ func test_drops_within_half_a_metre_merge() -> void:
 	assert_eq(w.shard_drops.size(), 2, "a metre away: its own drop")
 
 
-func test_the_floor_holds_at_most_the_cap_and_loses_nothing() -> void:
+func test_full_floor_keeps_remote_kills_and_only_merges_inside_half_a_meter() -> void:
 	var w := CombatLab.world()
-	for k in ShardDrops.MAX_ON_FLOOR + 3:
-		ShardDrops.drop(w, Vector2(10 + k, 0), 1 + k)
-	var want := 0
-	for k in ShardDrops.MAX_ON_FLOOR + 3:
-		want += 1 + k
-	assert_eq(w.shard_drops.size(), ShardDrops.MAX_ON_FLOOR, "capped")
-	assert_eq(w.shard_drops.total(), want, "all incoming value retained")
-	assert_eq(w.shard_drops.pos(0), Vector2(10, 0), "the first drop stays put")
-	assert_eq(w.shard_drops.amounts[-1], 24 + 25 + 26 + 27, "nearest stack gains the overflow")
+	for k in 24:
+		ShardDrops.drop(w, Vector2(10 + k, 0), 1)
+	for gap in [5, 7]:
+		ShardDrops.drop(w, Vector2(33 + gap, 0), 10)
+	ShardDrops.drop(w, Vector2(40.5, 0), 2)
+	ShardDrops.drop(w, Vector2(40.51, 0), 3)
+	assert_eq(w.shard_drops.size(), 27)
+	assert_eq(w.shard_drops.amounts[23], 1)
+	assert_eq(w.shard_drops.amounts[24], 10)
+	assert_eq(w.shard_drops.amounts[25], 12)
+	assert_eq(w.shard_drops.amounts[26], 3)
+	assert_eq(w.shard_drops.total(), 49)
 
 
 func test_a_horde_keeps_every_shard_through_a_partial_pickup_and_resume() -> void:
@@ -114,7 +117,7 @@ func test_a_horde_keeps_every_shard_through_a_partial_pickup_and_resume() -> voi
 		var offset := Vector2(float(i % 37) * 2.0, float((i / 37) % 4) * 2.0)
 		ShardDrops.drop(w, origin + offset, amount)
 		total += amount
-	assert_eq(w.shard_drops.size(), ShardDrops.MAX_ON_FLOOR)
+	assert_eq(w.shard_drops.size(), 37 * 4)
 	ShardDrops.advance(w)
 	assert_gt(w.shards, start)
 	assert_gt(w.shard_drops.total(), 0)
@@ -139,6 +142,23 @@ func test_a_boss_kill_still_pays_at_once() -> void:
 	assert_false(Rewards.lies_on_floor(w, KIND.GATEKEEPER), "a boss's are paid")
 
 
+func test_full_local_stacks_keep_their_overflow_through_pickup_and_departure() -> void:
+	var w := CombatLab.world()
+	var limit := ShardDrops.STACK_MAX
+	var at := w.player_pos()
+	ShardDrops.drop(w, at, limit - 1)
+	ShardDrops.drop(w, at, 3)
+	ShardDrops.drop(w, at + Vector2(0, 0.1), 4)
+	ShardDrops.drop(w, at + Vector2(7, 0), limit + 5)
+	assert_eq(w.shard_drops.amounts, PackedInt32Array([limit, 6, limit, 5]))
+	assert_eq(w.shard_drops.total(), 2 * limit + 11)
+	ShardDrops.advance(w)
+	assert_eq(w.shards, limit + 6)
+	assert_eq(ShardDrops.collect_all(w), limit + 5)
+	assert_eq(ShardDrops.collect_all(w), 0)
+	assert_eq(w.shards, 2 * limit + 11)
+
+
 func test_the_portal_takes_what_lies_on_the_floor() -> void:
 	var w := CombatLab.world()
 	w.shards = 5
@@ -155,6 +175,7 @@ func test_finish_floor_carries_the_shards_left_lying() -> void:
 	w.shards = 10
 	ShardDrops.drop(w, w.player_pos() + Vector2(30, 0), 8)
 	run.finish_floor(w)
+	assert_eq(run.carry[RunCarry.GATHERED], 8)
 	var kept: int = run.carry[&"shards"] + run.carry[RunCarry.LEFT]
 	assert_eq(kept, 18, "the carry holds the 8 lying too (before the run's carry share)")
 

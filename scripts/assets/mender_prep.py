@@ -1,9 +1,9 @@
-"""Build the Mender's three rigid meshes and their flat colour swatches.
+"""Faceted Wispwood Mender, facing +X with feet at y=0 and the crest at 1.45 m.
 
-Run from the repo root with python scripts/assets/mender_prep.py. The model
-faces +X, stands 1.45 m tall before its hover and uses HordeAvatar's existing
-body, crystal and cross channels. The grey cloth swatches receive the player's
-chosen enemy palette. The pale seams and eyes pulse with the heal beam.
+Run python scripts/assets/mender_prep.py from the project root. The greyscale
+leaf swatches take the active support palette. The hood lining, gold bindings,
+ivory and mint stone retain their colours. The same three pivots drive the
+close avatar, crowd bake and Codex render.
 """
 
 import argparse
@@ -19,107 +19,147 @@ import mi_prep
 from faceted_parts import Part, X, Y, Z
 
 PALETTE = {
-    "night": "131622", "slate": "252839", "ash": "403d4c", "thread": "706170",
-    "bronze": "81502d", "gold": "ce9043", "sun": "f8cc77", "bone": "ffeac4",
-    "pine": "174a46", "jade": "2e9c79", "mint": "84ecb2", "light": "eaffda",
-    "shade": "898989", "robe": "b9b9b9", "leaf": "e3e3e3", "crest": "fcfcfc",
+    "night": "15111a", "shade": "392a24", "bark": "574237", "wood": "78604d",
+    "bronze": "845221", "gold": "d0933e", "sun": "f8c763", "bone": "fff0bc",
+    "mint": "9adf94", "dew": "cbffbd", "frost": "f3fff2", "light": "ffffff",
+    "lining": "727272", "leaf": "acacac", "robe": "dddddd", "crest": "fcfcfc",
 }
 SWATCHES = {key: (2 if key == "light" else int(i >= 12), (i % 4 + .5) / 4, (i // 4 + .5) / 4)
             for i, key in enumerate(PALETTE)}
 
 
+def blade(body, start, bend, tip, width, tangent, outward, top, lower):
+    """Fold a convex leaf along its spine, with a dark green lining."""
+    base, mid, end = [np.array(p) for p in (start, bend, tip)]
+    rib = mid + outward * .043
+    root = base + outward * .027
+    for side in (-1, 1):
+        a = base + tangent * side * width * .59
+        b = mid + tangent * side * width
+        for points, color in [([root, a, b, rib], top), ([rib, b, end], lower)]:
+            body.face(color, points, outward)
+            body.face("lining", points, -outward)
+
+
 def habit(body):
-    # Dark inner bell and fluted, overlapping leaf-shaped skirts. The long
-    # tails sweep behind the arms to leave the crystal visible from above.
-    body.profile([(-.09, .11, .13, .15), (-.03, .37, .16, .18), (0, .66, .113, .145),
-                  (-.01, .81, .15, .20)], ["slate", "pine", "robe"])
-    for i in range(10):
-        a = i * math.tau / 10
-        ray = X * math.cos(a) + Z * math.sin(a)
-        across = np.cross(Y, ray)
-        rows = []
-        for r, y, width, drag in [(.12, .51, .045, 0), (.19, .40, .074, -.026),
-                                  (.245, .195, .078, -.076), (.265, .056 + .015 * (i % 3), 0, -.116)]:
-            p = X * drag + Y * (y + (.045 if y < .3 else 0) * math.cos(a)) + ray * r
-            rows.append([p - across * width, p + ray * (.32 * width), p + across * width])
-        for top, low in zip(rows, rows[1:]):
-            for k, colour in enumerate(["robe", "leaf"] if i % 2 == 0 else ["shade", "robe"]):
-                panel = [top[k], top[k + 1], low[k + 1], low[k]]
-                body.face(colour, panel, ray)
-                body.face("pine", panel, -ray)
-        if not i % 2:
-            body.gem(rows[2][1] + ray * .003, [.017, .045, .017], "sun")
-    body.profile([(-.022, .428, .194, .212), (-.02, .44, .197, .214), (-.017, .51, .174, .193),
-                  (-.017, .531, .174, .192), (-.018, .553, .151, .176)],
-                 ["gold", "slate", "gold", "bronze"], 12)
-    body.gem((.176, .525, 0), [.03, .06, .05], "sun")
-    body.gem((.192, .525, 0), [.022, .039, .031], "jade")
-    # A short layered mantle with gilt edging.
-    body.profile([(-.035, .716, .217, .323), (-.035, .735, .222, .328),
-                  (-.033, .803, .18, .273), (0, .84, .134, .181)],
-                 ["sun", ["leaf", "robe"], "crest"], 12)
-    body.profile([(-.024, .79, .201, .285), (-.024, .81, .2, .28),
-                  (0, .855, .185, .229), (0, .878, .165, .20)], ["bronze", "gold", "sun"], 12)
-    body.gem((.195, .793, 0), [.036, .064, .052], "bone")
-    body.gem((.219, .794, 0), [.02, .043, .033], "jade")
+    body.profile([(-.047, .34, .092, .124), (-.025, .48, .152, .182),
+                  (-.025, .736, .145, .179), (0, .84, .121, .137)],
+                 ["lining", "leaf", "robe"])
+    blade(body, (.101, .704, 0), (.185, .388, 0), (.232, .237, 0),
+          .086, Z, X, "leaf", "robe")
+    for s in (-1, 1):
+        # The inner pair spans the underarm in profile, leaving a separate
+        # lower point visible between the long rear leaves and ivory talons.
+        blade(body, (-.076, .737, .131*s), (-.093, .436, .199*s), (-.177, .156, .203*s),
+              .185, X, Z*s, "lining", "leaf")
+        blade(body, (-.024, .758, .146*s), (.018, .604, .225*s), (.038, .385, .343*s),
+              .13, X, Z*s, "leaf", "robe")
+        # Paired rear tails separate around a negative space below the body.
+        blade(body, (-.111, .688, .072*s), (-.219, .265, .17*s), (-.331, 0, .106*s),
+              .125, Z, -X, "leaf", "lining")
+        blade(body, (-.085, .702, .115*s), (-.206, .532, .292*s), (-.423, .351, .40*s),
+              .139, X, Z*s, "robe", "leaf")
+        blade(body, (.068, .717, .085*s), (.079, .4, .236*s), (.098, .208, .369*s),
+              .123, -.8*X + .6*s*Z, .6*X + .8*s*Z, "robe", "crest")
+        # Warm ivory talons cap only the forward leaves.
+        root = np.array([.093, .25, .326*s])
+        body.rod(root, root - .035*Y + .013*s*Z, .055, .052, "gold", 6)
+        body.rod(root - .035*Y + .013*s*Z, (.165, .067, .337*s), .052, .003, "bone", 6)
+        blade(body, (.013, .825, .107*s), (.003, .761, .264*s), (.031, .596, .39*s),
+              .223, X, .65*Y + .76*Z*s, "robe", "crest")
+    # Collared V, rising at the shoulders with two bevels for the gilt trim.
+    rings = []
+    for h, rx, rz in [(.748, .209, .291), (.766, .221, .304), (.792, .214, .293),
+                      (.8, .203, .285), (.902, .109, .147)]:
+        rings.append([(rx*math.cos(t), h + .066*abs(math.sin(t)), rz*math.sin(t))
+                      for t in np.arange(12) * math.tau/12])
+    body.loft(rings, ["bronze", "gold", "sun", "leaf"])
 
 
 def hood(body):
-    # A hollow rim around a recessed, unlit mask. Placing the pointed crown
-    # farther back keeps the healer's floating insignia clear as it turns.
-    shape = np.array([(0, .205), (.126, .139), (.181, .006), (.163, -.086),
-                      (.082, -.14), (0, -.173), (-.082, -.14), (-.163, -.086),
-                      (-.181, .006), (-.126, .139)])
+    # The long pointed cap folds back into the silhouette in the gameplay view.
+    # Rotate its cross-sections as the tip descends, avoiding a pinched seam.
+    shape = np.array([(0, 1), (.59, .66), (.96, .29), (1, -.1), (.77, -.49),
+                      (0, -1), (-.77, -.49), (-1, -.1), (-.96, .29), (-.59, .66)])
     rings = []
-    for x, y, s in [(-.293, 1.089, .17), (-.19, 1.033, .72), (-.046, .984, 1.12),
-                    (.125, .98, 1.01), (.165, .983, .944), (.16, .983, .871),
-                    (.111, .978, .79)]:
-        rings.append(np.array([[x - dy * s * .12, y + dy * s, z * s] for z, dy in shape]))
-    body.loft(rings[:5], ["shade", "robe", "leaf", "crest"], capped=False)
-    body.face("shade", rings[0], -X)
-    # Concentric front-facing bevels use explicit normals so the opening
-    # remains visible on both sides of the cowl.
-    for a, b, c in [(rings[4], rings[5], "sun"), (rings[5], rings[6], "bronze")]:
-        for i in range(len(a)):
-            body.face(c, [a[i - 1], a[i], b[i], b[i - 1]], X)
-    body.face("night", rings[6], X)
-    for sign in (-1, 1):
-        body.gem((.135, .98, sign * .057), [.017, .035, .015], "light")
-        body.gem((-.099, .88, sign * .195), [.046, .091, .043], "gold")
-    body.gem((.14, 1.133, 0), [.029, .058, .047], "gold")
-    body.gem((.163, 1.133, 0), [.018, .035, .028], "mint")
+    for x, y, ry, rz, degrees in [(.212, 1.012, .157, .182, 0), (.131, 1.056, .182, .23, 0),
+                                   (-.023, 1.088, .191, .235, 0), (-.183, 1.107, .154, .183, 7),
+                                   (-.301, 1.084, .132, .144, 24), (-.424, 1.007, .112, .104, 35),
+                                   (-.531, .883, .073, .072, 60), (-.607, .74, .034, .047, 72),
+                                   (-.657, .613, .003, .004, 75)]:
+        t = math.radians(degrees)
+        up = Y*math.cos(t) - X*math.sin(t)
+        rings.append(np.array([x*X + y*Y + v*ry*up + u*rz*Z for u, v in shape]))
+    body.loft(rings, ["crest", "robe", "robe", "leaf", "leaf", "robe", "leaf", "bone"], capped=False)
+    for k in (3, 5, 7):
+        a, b, c = rings[k-1:k+2]
+        centre = b.mean(0)
+        rim = b + (b-centre) * .067
+        body.loft([b + (a-b)*.128, rim + (a-b)*.071, rim + (c-b)*.117, b + (c-b)*.175],
+                  ["sun", "gold", "bronze"], capped=False)
+    # A raised diamond lip frames the deeply recessed dark mask.
+    mouth = np.array([[.243 - .014*abs(v), 1.012 + v*.135, u*.159]
+                      for u, v in [(0, 1), (.4, .63), (.75, .24), (1, -.04), (.65, -.41),
+                                   (0, -1), (-.65, -.41), (-1, -.04), (-.75, .24), (-.4, .63)]])
+    centre = np.array([.2, 1.012, 0])
+    inner = centre + (mouth-centre) * .83 - X*.038
+    for a, b, tint in [(rings[0], mouth, "robe"), (mouth, inner, "lining")]:
+        for j in range(len(a)):
+            body.face(tint, [a[j-1], a[j], b[j], b[j-1]], X)
+    body.face("night", inner, X)
+    for s in (-1, 1):
+        body.gem((.212, 1.026, .048*s), [.021, .034, .019], "bone")
 
 
 def hands(body, crystal):
+    # The upper arms vanish into the epaulets. Both forearms and the chalice
+    # ride on the stone pivot so the hands follow the reach into the beam.
     for s in (-1, 1):
-        shoulder, elbow = (.009, .741, s * .235), (.147, .544, s * .254)
-        cuff, palm = (.272, .591, s * .161), (.338, .591, s * .081)
-        body.rod(shoulder, elbow, .079, .09, "shade", 8)
-        body.rod(elbow, cuff, .092, .071, "leaf", 8)
-        body.rod((.243, .58, .182 * s), cuff, .083, .075, "gold", 8)
-        body.rod(cuff, palm, .056, .048, "ash")
-        body.rod(palm, (.375, .625, s * .058), .043, .027, "slate")
-    # The gem rises independently above the open palms as the beam starts.
-    crystal.gem((.36, .741, 0), [.088, .141, .088], "mint")
-    crystal.gem((.385, .741, 0), [.078, .129, .078], "light")
-    crystal.arc((.359, .748, 0), Y, Z, .143, .009, "gold", 12, .5, math.tau - .5)
-    for s in (-1, 1):
-        crystal.gem((.359, .748, s * .144), [.019, .042, .027], "sun")
+        elbow = np.array([.183, .589, .184*s])
+        body.rod((.044, .735, .168*s), elbow, .046, .032, "bark")
+        palm = np.array([.348, .584, .076*s])
+        crystal.rod(elbow, palm, .033, .027, "bark")
+        crystal.rod(palm, (.389, .565, .018*s), .035, .023, "wood")
+        crystal.gem(palm + .018*Y, [.041, .035, .036], "bone")
+    crystal.profile([(.395, .524, .003, .004), (.395, .562, .029, .028),
+                     (.395, .61, .024, .023), (.395, .65, .081, .082)],
+                    ["gold", "bronze", "gold"], 8)
+    # Colour the crystal's facets separately. Only the inner spark uses the
+    # emissive channel, keeping the silhouette visible at full heal strength.
+    up = np.array([.395, .92, 0])
+    down = np.array([.395, .604, 0])
+    ring = [.395*X + .761*Y + .103*(math.cos(t)*X + math.sin(t)*Z)
+            for t in np.arange(6) * math.tau/6]
+    for k, point in enumerate(ring):
+        outward = (point + ring[k-1])*.5 - crystal.pivot
+        crystal.face(["frost", "dew", "mint"][k%3], [up, point, ring[k-1]], outward)
+        crystal.face("light" if k%3 == 0 else "mint", [down, point, ring[k-1]], outward)
+    for angle in (.65, -.65, 2.24, -2.24):
+        ray = math.cos(angle)*X + math.sin(angle)*Z
+        points = [.395*X + y*Y + radius*ray for y, radius in [
+            (.626, .042), (.677, .114), (.729, .128), (.77, .119)]]
+        for j, tint in enumerate(["bronze", "gold", "sun"]):
+            crystal.rod(points[j], points[j+1], .019, .003 if j==2 else .02, tint, 5)
 
 
 def sigil(cross, centre):
-    # Six points give the cross a readable silhouette even when edge-on.
-    cross.gem(centre, [.074, .074, .074], "sun")
-    for axis in (X, Y, Z):
-        for s in (-1, 1):
-            cross.rod(centre + axis * s * .016, centre + axis * s * .09, .031, .031, "light", 8)
-            cross.rod(centre + axis * s * .09, centre + axis * s * .104, .031, .02, "mint", 8)
+    # A four-petalled ivory star with a gold centre, mounted above the hood.
+    for axis, across in [(Y, Z), (Z, Y), (-Y, Z), (-Z, Y)]:
+        foot, tip = centre + axis*.009, centre + axis*.137
+        mid = centre + axis*.057
+        corners = [mid + .021*X, mid + .037*across, mid - .021*X, mid - .037*across]
+        for j, point in enumerate(corners):
+            normal = (point + corners[j-1])*.5 - mid
+            for end in (foot, tip):
+                cross.face("bone", [end, point, corners[j-1]], normal)
+    cross.gem(centre + .018*X, [.034, .032, .032], "gold")
+    cross.gem(centre + .036*X, [.018, .013, .013], "light")
 
 
 def main(folder):
     body = Part("body", (0, 0, 0), SWATCHES)
-    crystal = Part("crystal", (.36, .741, 0), SWATCHES)
-    cross = Part("cross", (-.014, 1.346, 0), SWATCHES)
+    crystal = Part("crystal", (.395, .761, 0), SWATCHES)
+    cross = Part("cross", (.111, 1.313, 0), SWATCHES)
     habit(body)
     hood(body)
     hands(body, crystal)

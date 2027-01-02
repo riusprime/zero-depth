@@ -134,6 +134,9 @@ static func advance(w: World, i: int, z: AbyssState) -> void:
 
 
 static func _rupture(w: World, i: int, z: AbyssState) -> void:
+	if z.traversing():
+		AbyssWaves.retire(w, z)
+		z.quiet()
 	z.phase = mini(2, z.phase + 1)
 	z.attack = -1
 	z.remaining = 0
@@ -149,10 +152,16 @@ static func _rupture(w: World, i: int, z: AbyssState) -> void:
 
 
 static func attraction(w: World, z: AbyssState) -> Vector2:
-	var toward := z.center - w.player_pos()
+	return attraction_at(w, z, w.player_pos(), 0)
+
+
+static func attraction_at(w: World, z: AbyssState, p: Vector2, ahead: int) -> Vector2:
+	var toward := z.center - p
 	var dist := Kin.length(toward)
-	if dist <= 0.001 or z.pull_break > 0:
+	if dist <= 0.001 or z.pull_break > ahead:
 		return Vector2.ZERO
 	var ratio := 0.16 - 0.10 * count(z.consumed) / maxf(1, z.need)
+	if z.traversing():
+		ratio *= AbyssWaves.force(z, ahead)
 	var speed := minf(w.player.move_speed, ItemProcs.move_speed(w) * Curses.move_factor(w))
 	return toward * (speed * ratio / dist)

@@ -357,7 +357,7 @@ func _check_gatekeeper_brace(break_pillar: bool) -> void:
 	var wrong_clips := 0
 	var shields := 0
 	var timing := reader.boss_attack_ticks(i)
-	assert_eq(timing.x, 420)
+	assert_eq(timing.x, 144)
 	assert_gt(timing.y, 1, "the wave travels after the impact")
 	assert_gt(timing.z, 0)
 	for tick in timing.x + timing.y + timing.z:
@@ -377,16 +377,16 @@ func _check_gatekeeper_brace(break_pillar: bool) -> void:
 			shields += 1
 		if reader.actor_state(i) == WorldReader.STATE_ACTIVE and reader.actor_state_ticks(i) == 0:
 			strikes += 1
-			assert_eq(tick, 420)
+			assert_eq(tick, 144)
 			assert_false(reader.boss_shielded(i))
 		times.append(g.animator.action_time())
 		w.step(InputFrame.new())
 	assert_eq(wrong_clips, 0, "the dedicated clip spans the windup, strike and recovery")
 	assert_eq(holds, 0, "the generic crossed arms never overlap the raised fist")
-	assert_eq(shields, 420)
+	assert_eq(shields, 144)
 	assert_eq(strikes, 1)
-	assert_almost_eq(times[387], BossClip.STRIKE * 387.0 / 420.0, 0.002)
-	assert_almost_eq(times[420], BossClip.STRIKE, 0.00001)
+	assert_almost_eq(times[111], BossClip.STRIKE * 111.0 / 144.0, 0.002)
+	assert_almost_eq(times[144], BossClip.STRIKE, 0.00001)
 	if break_pillar:
 		assert_eq(BossQuake.stuns_of(w, aid), 1)
 		assert_gt(

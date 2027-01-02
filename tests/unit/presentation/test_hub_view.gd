@@ -100,7 +100,13 @@ func test_the_states_and_hooks_change_the_hub() -> void:
 		{&"gate_open": true, &"machine_looped": true, &"trophy_crown": true, &"runes": runes}
 	)
 	assert_true(v.gate_open(), "the gate opens on its flag")
-	assert_true(v.machine.outer.visible, "an Ascension adds the machine's violet ring")
+	assert_false(v.machine.has_node("LoopRing"))
+	var surface := v.machine.portal.material_override as ShaderMaterial
+	assert_gt(float(surface.get_shader_parameter(&"accent_mix")), 0.0)
+	v.machine.set_looped(false)
+	v.machine.set_looped(true)
+	assert_false(v.machine.has_node("LoopRing"))
+	assert_true(v.machine.portal.visible)
 	assert_true(
 		(v.stations[&"trophy"]["crown"] as Node3D).visible, "the crown after the final boss"
 	)

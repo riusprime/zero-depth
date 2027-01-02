@@ -2,6 +2,7 @@ class_name RunDetails
 extends Control
 ## The facing page of the results screen. Paging bounds the number of floor
 ## controls even on a run that has visited hundreds of loops.
+const Stop := preload("journey_stop.gd")
 const PAGE_SIZE := 4
 const ROW_PITCH := 71.0
 const FULL_BUILD_Y := 420.0
@@ -177,7 +178,11 @@ func set_page(next: int) -> void:
 			var idx := first + f
 			var tile := Stop.new()
 			line.add_child(tile)
-			tile.install(journey[idx] if idx < journey.size() else {}, f + 1)
+			tile.install(
+				journey[idx] if idx < journey.size() else {},
+				f + 1,
+				f + 1 < floor_count and idx + 1 < journey.size()
+			)
 	if _reserved_h >= 0:
 		_layout_build()
 	if _restart != null:
@@ -299,70 +304,6 @@ func _link_row(above: Array[Control], row: Array[Control], hub: Button) -> void:
 	for j in row.size():
 		var previous := above[mini(j, above.size() - 1)]
 		row[j].focus_neighbor_top = row[j].get_path_to(previous)
-
-
-class Stop:
-	extends Control
-	var _colour: Color
-	var _empty := true
-	var _void := false
-	var _cleared := false
-
-	func install(data: Dictionary, floor_no: int) -> void:
-		custom_minimum_size = Vector2(0, 65)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_empty = data.is_empty()
-		if _empty:
-			return
-		_cleared = data.get("cleared", false)
-		_void = data.route == &"ROUTE_VOID"
-		_colour = ICE if data.route == &"ROUTE_NORMAL" else LILAC
-		var caption := Label.new()
-		caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		var words := tr(data.route)
-		if not _cleared:
-			words += " · " + tr("UI_RECAP_STOP")
-		caption.text = "%02d  %s" % [floor_no, words]
-		AstralMenu.body(caption, 16, _colour, true)
-		caption.position = Vector2(8, 2)
-		add_child(caption)
-		if not _cleared:
-			resized.connect(_fit_last.bind(caption))
-		var place := Label.new()
-		place.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		place.text = tr("BIOME_" + String(data.biome).to_upper()) if data.biome != &"" else "—"
-		AstralMenu.body(place, 18, AstralCardArt.TEXT)
-		place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		place.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		place.set_anchors_preset(Control.PRESET_FULL_RECT)
-		place.offset_left = 8
-		place.offset_right = -4
-		place.offset_top = 19
-		place.offset_bottom = 0
-		add_child(place)
-
-	func _fit_last(caption: Label) -> void:
-		var room := size.x - (29.0 if _void else 16.0)
-		var font := caption.get_theme_font("font")
-		var px := 16
-		while (
-			px > 12
-			and font.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room
-		):
-			px -= 1
-		caption.add_theme_font_size_override("font_size", px)
-		caption.reset_size()
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.22 if _empty else 0.72))
-		if _empty:
-			return
-		draw_rect(Rect2(0, 0, 3, size.y), _colour)
-		if _void:
-			var at := Vector2(size.x - 12, 12)
-			AstralChrome.dia(self, at, 5, LILAC, LILAC)
-		if not _cleared:
-			draw_rect(Rect2(Vector2.ZERO, size), GOLD, false, 1.5)
 
 
 class Emblem:

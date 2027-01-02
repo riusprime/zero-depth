@@ -29,18 +29,20 @@ var wall_up := 0
 ## v0.9.0 SH, HF: `taken`, rooms it never takes (the shrine's and the fountain's, Shrines.site_rooms).
 static func setup(
 	w: World, chance_permille: int, taken: PackedInt32Array = PackedInt32Array()
-) -> void:
+) -> int:
 	var f := w.floor_layout
 	if f == null or not f.has_deep_portal or w.boss_flow == null:
-		return
-	if PurpleRooms.mark(f, chance_permille, taken, avoid_spots(w)) < 0:
-		return
+		return -1
+	var room := PurpleRooms.mark(f, chance_permille, taken, avoid_spots(w))
+	if room < 0:
+		return room
 	var p := PurpleRunes.new()
 	p.entry = w.interactables.add(
 		Interactables.Kind.PURPLE_DAIS, f.purple_pos, DAIS_REACH_M + w.solids.bonus(), 0
 	)
 	w.solids.add_square(Solids.Kind.DAIS, 0, f.purple_pos)  # The dais is solid
 	w.purple = p
+	return room
 
 
 ## The spots the dais keeps clear of: rewards, events, the shrine, the puzzles' pieces, the containers and barrels,
@@ -61,7 +63,7 @@ static func avoid_spots(w: World) -> PackedVector2Array:
 ## The first dais per loop follows SecretsDefinition.purple_floor_permille.
 ## The Void itself must always lead back to the ordinary route.
 static func chance(run: RunState, per_floor: PackedInt32Array) -> int:
-	if not Routes.offers_choice(run) or run.is_void():
+	if not Routes.offers_choice(run) or run.floor_index > 3 or run.is_void():
 		return 0
 	for f in run.purple_floors:
 		if f > run.loop_floors:

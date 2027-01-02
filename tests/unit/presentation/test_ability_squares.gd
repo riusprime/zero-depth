@@ -199,8 +199,19 @@ func test_a_ready_charge_remains_visible_during_recharge() -> void:
 	s.sync(r)
 	assert_true(s.charges_shown(&"blink"))
 	assert_false(s.slot_of(&"blink")["cooling"])
+	assert_eq(s.slot_of(&"blink").refill_seconds, 0.5)
+	var prior: float = s.slot_of(&"blink").refill
+	w.blink_cd = 15
+	s.sync(r)
+	assert_gt(s.slot_of(&"blink").refill, prior)
+	w.ab.blink_charges = 0
+	s.sync(r)
+	assert_true(s.slot_of(&"blink").cooling)
+	assert_false(s.slot_of(&"blink").has("refill"))
+	assert_eq(s.slot_of(&"blink").seconds, 0.25)
 	w.blink_cd = 0
 	w.ab.blink_charges = 2
 	s.sync(r)
 	assert_true(s.charges_shown(&"blink"))
+	assert_false(s.slot_of(&"blink").has("refill"))
 	assert_false(s.charges_shown(&"dash"), "only Blink has charges")

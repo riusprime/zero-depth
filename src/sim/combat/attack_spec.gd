@@ -78,6 +78,11 @@ const LATE_INT_FIELDS: Array[StringName] = [
 	# v0.8.0 AO (owner O37: the order rule; WandCompile, WandRings)
 	&"ring_layout",
 	&"ring_share_permille",
+	&"gun_accelerator",
+	&"gun_expansion",
+	&"gun_shotgun",
+	&"gun_burst",
+	&"gun_rewind",
 	&"swirl",
 	&"swirl_group",
 	# The burst's radius (mm) and growth (ticks)
@@ -181,6 +186,11 @@ var alive_max := 0
 ## the group flies the aim as one, its rings spinning round its centre. Randomness: WandRings' named stream.
 var ring_layout := 0
 var ring_share_permille := 0
+var gun_accelerator := 0
+var gun_expansion := 0
+var gun_shotgun := 0
+var gun_burst := 0
+var gun_rewind := 0
 var swirl := 0
 var swirl_group := 0
 ## An order-rule ring's flight in ticks, the bolt's
@@ -194,6 +204,8 @@ var reach_m := 0.0
 var reach_bonus_permille := 0
 ## A bolt's radius (or a burst's), its speed per tick and its life; the weapon's period between shots.
 var radius_m := 0.0
+## Compiled form radius before size multipliers and merged copies.
+var form_radius_m := 0.0
 var speed := 0.0
 var life_ticks := 0
 var period_ticks := 0
@@ -470,6 +482,7 @@ func mine_value(base: int) -> int:
 ## A copy whose own fields and arrays are fresh (hooks are shared: a compile never writes a hook once built).
 func copy() -> AttackSpec:
 	var s := AttackSpec.new()
+	s.form_radius_m = form_radius_m
 	for f: StringName in [&"id", &"form", &"depth", &"form_layers", &"seek", &"effect_id"]:
 		s.set(f, get(f))
 	for f in INT_FIELDS + LATE_INT_FIELDS + FLOAT_FIELDS:
@@ -578,6 +591,11 @@ func read() -> Dictionary:
 		# The order rule's ring and Swirl (the views' lightning circles, shock arcs and storm)
 		"ring_layout": ring_layout,
 		"ring_share_permille": ring_share_permille,
+		"gun_accelerator": gun_accelerator,
+		"gun_expansion": gun_expansion,
+		"gun_shotgun": gun_shotgun,
+		"gun_burst": gun_burst,
+		"gun_rewind": gun_rewind,
 		"swirl": swirl,
 		"swirl_group": swirl_group,
 		"ring_flight": ring_flight,  # v0.8.0 N3

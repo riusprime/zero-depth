@@ -9,6 +9,8 @@ extends GutTest
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
 const WISPS_ON: Array[StringName] = [
+	&"gun_shotgun",
+	&"gun_rewind",
 	&"ember_core",
 	&"storm_core",
 	&"frost_core",
@@ -215,7 +217,7 @@ func _slot_world() -> World:
 	return w
 
 
-func test_the_wisps_row_offers_the_elements_and_the_thirteen_cards() -> void:
+func test_the_wisps_row_offers_the_elements_and_compatible_cards() -> void:
 	var w := _slot_world()
 	assert_true(BuildSlots.take(w, W.item(w, &"gun_wisps")))
 	assert_eq(AttackSlots.form_id(w), &"wisps")

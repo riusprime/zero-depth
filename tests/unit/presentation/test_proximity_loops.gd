@@ -1,9 +1,9 @@
 extends GutTest
-## The proximity loops (ProximityLoops): loudness is (1 - d / max)^2 and silent past max; at most 5 loops sound
+## The proximity loops (ProximityLoops): same range as ordinary world sounds; at most 5 loops sound
 ## together and 2 of a kind; the nearest are kept, ties broken by id, whatever order the sim lists them in; the
 ## four cues exist and validate as loops.
 
-const MAXES := {&"item": 12.0, &"chest": 12.0, &"crack": 12.0, &"enemy": 12.0}
+const MAXES := {&"item": 30.0, &"chest": 30.0, &"crack": 30.0, &"enemy": 30.0}
 
 
 func _e(cat: StringName, id: int, x: float) -> Array:
@@ -11,26 +11,25 @@ func _e(cat: StringName, id: int, x: float) -> Array:
 
 
 func test_the_curve_is_one_at_the_source_and_zero_at_the_edge() -> void:
-	assert_almost_eq(ProximityLoops.gain_at(0.0, 12.0), 1.0, 0.0001)
-	assert_almost_eq(ProximityLoops.gain_at(6.0, 12.0), 0.25, 0.0001)
-	assert_almost_eq(ProximityLoops.gain_at(11.0, 12.0), pow(1.0 / 12.0, 2.0), 0.0001)
-	assert_eq(ProximityLoops.gain_at(12.0, 12.0), 0.0)
-	assert_eq(ProximityLoops.gain_at(40.0, 12.0), 0.0)
+	for expected: Array in [
+		[0, 1.0], [10, 1.0], [15, 0.75], [20, 0.5], [25, 0.25], [30, 0.0], [80, 0.0]
+	]:
+		assert_almost_eq(SfxMixer.world_gain(expected[0]), expected[1], 0.0001)
 	var prev := 2.0
-	for k in 25:
-		var g := ProximityLoops.gain_at(float(k) * 0.5, 12.0)
+	for k in 65:
+		var g := SfxMixer.world_gain(float(k) * 0.5, 30.0)
 		assert_lte(g, prev, "never louder farther away")
 		prev = g
 
 
 func test_nothing_past_the_max_distance_sounds() -> void:
 	var out := ProximityLoops.plan(
-		Vector2.ZERO, [_e(&"item", 1, 12.5), _e(&"enemy", 2, 30.0)], MAXES
+		Vector2.ZERO, [_e(&"item", 1, 30.5), _e(&"enemy", 2, 30.0)], MAXES
 	)
 	assert_eq(out.size(), 0)
 	out = ProximityLoops.plan(Vector2.ZERO, [_e(&"item", 1, 3.0)], MAXES)
 	assert_eq(out.size(), 1)
-	assert_almost_eq(float(out[0][4]), ProximityLoops.gain_at(3.0, 12.0), 0.0001)
+	assert_almost_eq(float(out[0][4]), SfxMixer.world_gain(3.0, 30.0), 0.0001)
 
 
 func test_two_per_category_and_five_in_all() -> void:
@@ -83,7 +82,7 @@ func test_the_proximity_cues_are_loops_that_validate() -> void:
 		if cue == null:
 			continue
 		assert_true(cue.loop, "%s loops" % cat)
-		assert_gt(cue.max_dist, 0.0)
+		assert_eq(cue.max_dist, SfxMixer.RANGE_METRES)
 		assert_lt(cue.volume_db, -10.0, "%s is quiet" % cat)
 		assert_eq(cue.bus, &"sfx")
 		assert_eq(cue.validate().size(), 0, "%s validates" % cat)
@@ -140,10 +139,12 @@ func test_timed_door_guide_follows_the_two_switches_and_the_doorway() -> void:
 	TimedLab.switch(w, 0)
 	assert_eq(from.call(door + towards_host), 0.0, "one switch")
 	TimedLab.switch(w, 1)
-	assert_gt(float(from.call(w.player_pos())), 0.0, "guide reaches the second switch")
-	assert_gt(
-		float(from.call(w.floor_layout.timed_switches[0])), 0.0, "guide reaches the first switch"
-	)
+	for button in w.floor_layout.timed_switches:
+		var expected := SfxMixer.world_gain(door.distance_to(button))
+		assert_almost_eq(
+			float(from.call(button)), expected, 0.0001, "the same curve from each switch"
+		)
+	assert_almost_eq(float(from.call(door + towards_host * 15.0)), 0.75, 0.0001)
 	assert_eq(p.position, SimPlane.to_3d(door, SimPlane.CORE_HEIGHT), "the source is the door")
 	assert_true(p.playing, "the guide has an imported looping stream")
 	assert_gt(p.panning_strength, 0.0)
@@ -158,11 +159,7 @@ func test_timed_door_guide_follows_the_two_switches_and_the_doorway() -> void:
 		)
 		var camera_x := director._listener.to_local(p.global_position).x
 		assert_gt(camera_x * sign_value, 0.0, "camera-relative stereo side follows the door")
-	var farthest_switch := maxf(
-		door.distance_to(w.floor_layout.timed_switches[0]),
-		door.distance_to(w.floor_layout.timed_switches[1])
-	)
-	var out_of_range := maxf(55.0, farthest_switch / ProximityLoops.TIMED_SWITCH_RANGE_SHARE) + 10.0
+	var out_of_range := SfxMixer.RANGE_METRES + 0.1
 	assert_eq(from.call(door + towards_host * out_of_range), 0.0, "outside the guide's range")
 
 	var secret := w.floor_layout.rooms[reader.timed_room()].get_center()

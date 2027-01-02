@@ -44,6 +44,17 @@ var loop_floors := 0
 var final_fight := false
 ## Absolute floors with a rune room, including any reawakenings in the Void (PurpleRunes.chance).
 var purple_floors := PackedInt32Array()
+## The saved map stream for this floor. A successful Void roll can need an
+## alternate layout to leave its side room clear of all other objectives.
+var layout_variant := 0
+## Keep pre-Keeper rooms intact until the next floor. Fusion is rolled once,
+## in absolute floor numbers (-1 unrolled, 0 absent), and never reset by Loop.
+var exploration_from := 1
+var fusion_floor := -1
+var fusion_site := Vector2.ZERO
+var fusion_room := -1
+## Floors where a pact was offered, whether accepted or declined.
+var pact_floors := PackedInt32Array()
 ## The rune affinity picked at the Wardrobe before the run (an
 ## AffinityDefinition id; &"" or &"none" = None), the same on every floor. Saved (RunSaver).
 var affinity := &""
@@ -316,6 +327,7 @@ func _hp_bonus() -> int:
 ## when the Loop device took it (v0.7.5's Ascend), the next floor is floor 1 of the next loop (new biomes drawn).
 func finish_floor(w: World) -> void:
 	var leaving_void := is_void()
+	layout_variant = 0
 	ticks_done += w.run_ticks
 	kills_done += w.kills
 	threat_by_floor.append(Curses.threat(w))
@@ -323,9 +335,13 @@ func finish_floor(w: World) -> void:
 	marked_done += Collectibles.marked(w)  # The Rune Rubbing counts the run's marked secrets
 	if w.purple != null and not purple_floors.has(run_floor()):
 		purple_floors.append(run_floor())
+	if w.ev.curse_k >= 0 and not pact_floors.has(run_floor()):
+		pact_floors.append(run_floor())
 	_note_boss(w)
-	ShardDrops.collect_all(w)  # The shards left lying on the floor are taken with you
+	var gathered := ShardDrops.collect_all(w)
 	carry = RunCarry.take(w, table.heal_permille, table.shard_carry_permille)
+	if gathered > 0:
+		carry[RunCarry.GATHERED] = gathered
 	var grown_from := _hp_bonus()
 	if Ascension.took_portal(w) and _has_final():  # FB1; the Ascension portal: the final arena
 		final_fight = true

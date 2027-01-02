@@ -324,6 +324,9 @@ func test_floor_five_grants_at_defeat_resumes_before_gift_and_keeps_one_altar_an
 	assert_true(w.boss_flow.ascension)
 	assert_eq(w.boss_flow.epic_altar_id, epic)
 	var prize := w.legendary_id
+	assert_eq(
+		w.legendary_picks, w.legendary_table.extra_picks(w.loop), "first clear gives the unlock"
+	)
 	assert_gte(prize, 0)
 	BossReward.advance(w)
 	assert_eq(w.legendary_id, prize)
@@ -394,3 +397,84 @@ func test_continue_inside_defense_keeps_invaders_and_their_pending_strikes() -> 
 	CombatLab.idle(saved.world, 152)
 	assert_eq(saved.world.state_hash(), w.state_hash())
 	assert_eq(z.shattered, 1 << side)
+
+
+func test_combined_continue_preserves_final_second_then_enters_traversal_once() -> void:
+	var plan := _plan()
+	var w := plan.world
+	_enter(w)
+	var z := w.boss_fight.abyss
+	w.actors.invuln[0] = 100000
+	for tick in 2700:
+		if z.defense_ticks >= 2640:
+			break
+		var attacker := w.actors.index_of(z.invaders[z.lane])
+		if attacker > 0 and not w.actors.invuln[attacker]:
+			Damage.share(w, attacker, 99999, w.actors.ids[0], w.actors.pos(attacker), &"echo")
+		w.step(InputFrame.new())
+	assert_eq(z.defense_ticks, 2640)
+	assert_gt(w.actors.size(), 2)
+	var resumed := _restore(_save(plan)).world
+	assert_eq(resumed.state_hash(), w.state_hash())
+	assert_eq(AbyssReader.read(resumed), AbyssReader.read(w))
+	CombatLab.idle(w, 60)
+	CombatLab.idle(resumed, 60)
+	assert_eq(resumed.state_hash(), w.state_hash())
+	assert_true(z.traversing())
+	assert_eq(z.remaining, z.duration)
+	assert_eq(z.failures, 0)
+
+
+func test_returning_to_the_heart_with_three_lit_pillars_earns_one_more_pick_once() -> void:
+	var plan := _plan()
+	var w := plan.world
+	var f := w.floor_layout
+	w.boss_flow.arrive_left = 0
+	w.actors.invuln[0] = 10000
+	w.boss_fight.abyss.first_clear = false
+	for room in f.pillar_rooms:
+		w.actors.set_pos(0, f.rooms[room].get_center() + Vector2.RIGHT * 1.5)
+		CombatLab.idle(w, VoidPillars.CHARGE_TICKS)
+	CombatLab.idle(w, VoidPillars.PAN_TICKS + 1)
+	assert_eq(w.boss_flow.door, BossFlow.Door.OPEN)
+	assert_false(BossReward.heart_bonus(w), "opening the gate alone earns nothing")
+	_enter(w)
+	_final_hit(w)
+	assert_true(AbyssReader.read(w).bonus_pick)
+	w.boss_fight.abyss.first_clear = true
+	assert_false(BossReward.heart_bonus(w), "the first clear earns the permanent unlock")
+	w.boss_fight.abyss.first_clear = false
+	w.boss_flow.pillar_ticks[0] -= 1
+	assert_false(BossReward.heart_bonus(w), "an incomplete gate never pays")
+	w.boss_flow.pillar_ticks[0] += 1
+	var restored := _restore(_save(plan))
+	w = restored.world
+	assert_true(AbyssReader.read(w).bonus_pick)
+	CombatLab.idle(w, w.boss_fight.abyss.length)
+	assert_eq(w.legendary_picks, 1)
+	var prize := w.legendary_id
+	assert_gte(prize, 0)
+	restored = _restore(_save(restored))
+	w = restored.world
+	BossReward.advance(w)
+	assert_eq(w.legendary_picks, 1, "Continue keeps a single bonus")
+	w.actors.set_pos(0, w.floor_layout.boss_spawn + Vector2.RIGHT * 0.6)
+	var pick := InputFrame.new()
+	pick.pick = 1
+	for k in 2:
+		var store := RunSaveStore.new()
+		var saver := RunSaver.new(store)
+		saver.begin_floor(w, restored.run, restored.stage_seed)
+		w.step(InputFrame.make(Vector2i.ZERO, 0, 0, 0, InputFrame.INTERACT))
+		assert_eq(w.choosing, prize, "the same altar opens twice")
+		saver.after_tick(w, restored.run, restored.stage_seed)
+		w.step(pick)
+		assert_true(saver.after_tick(w, restored.run, restored.stage_seed))
+		saver.close()
+		restored = _restore(RunSaver.new(store).usable())
+		assert_eq(restored.world.state_hash(), w.state_hash(), "each pick survives Continue")
+		w = restored.world
+		assert_eq(w.legendary_picks, 0)
+		assert_eq(w.rewards.index_of(prize) >= 0, k == 0)
+	BossReward.advance(w)
+	assert_eq(w.rewards.index_of(prize), -1, "no third offer or duplicate altar")

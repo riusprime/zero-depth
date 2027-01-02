@@ -1,12 +1,12 @@
 extends SceneTree
 ## v0.9.0 CF (owner: "lets never make it a 1x1 … the enemies that spawn at the same time should be proportional to the
 ## room size"): the closed fights' rooms over N run seeds, floors 1-5 of each run built in order as Main builds them
-## (SaveLab.build_floor, the run's purple-rune history carried, as scripts/balance/room_pacing.gd).
+## (SaveLab.build_floor, the run's pact and purple-rune history carried, as scripts/balance/room_pacing.gd).
 ## - Per kind (the arenas, the Overrun room, the Lockdowns, the Elite Lockdowns, the Chaos shrine): the floors holding
 ##   one, and the floors holding one in a 1 x 1-cell room.
 ## - Per room footprint seen in a closed fight: its rooms' mean floor area (m2), and per kind the at-once cap there
 ##   (ClosedFights.cap at that mean area, the kind's data) next to today's at-once count on floor 5 (the whole wave).
-## - Per floor, the floors with 0, 1 and 2 Lockdowns (any kind), and the runs with a purple-rune room on floor 2 or 3.
+## - Per floor, the floors with 0, 1 and 2 Lockdowns (any kind), and Void offers by destination.
 ## Prints the tables and writes build/balance/closed_fights.txt; copy the printed output into evidence by hand.
 ##   godot --headless --path . -s scripts/balance/closed_fights.gd -- seeds=1000
 
@@ -33,18 +33,13 @@ func _initialize() -> void:
 	var per_floor := []  # v0.9.0 CF2: per floor index, Lockdowns a floor -> floors
 	for fi in FLOORS:
 		per_floor.append({})
-	var purple_23 := 0  # v0.9.0 CF2: runs with a purple-rune room on floor 2 or 3
+	var offers := PackedInt32Array([0, 0, 0])  # Destinations 2, 3 and 4.
 	for s in range(1, seeds + 1):
-		var purple := PackedInt32Array()
-		var mid := false
+		var run := Lab.run_state(s, 1, &"blade", 0, repo)
 		for floor_index in range(1, FLOORS + 1):
-			var run := Lab.run_state(s, floor_index, &"blade", 0, repo)
-			run.purple_floors = purple.duplicate()
-			var w := Lab.build_floor(run, &"", repo)
-			if w.purple != null and not purple.has(run.run_floor()):
-				purple.append(run.run_floor())
-			if w.purple != null and floor_index in [2, 3]:
-				mid = true
+			var w := Lab.sample_floor(run, repo)
+			if w.purple != null:
+				offers[floor_index - 1] += 1
 			floors += 1
 			var n := w.floor_layout.lockdown_rooms.size()
 			per_count[n] = int(per_count.get(n, 0)) + 1
@@ -65,8 +60,6 @@ func _initialize() -> void:
 					areas[key] = acc
 				if small:
 					tiny[k] += 1
-		if mid:
-			purple_23 += 1
 	var lines := PackedStringArray()
 	lines.append("CLOSED_FIGHTS| seeds=%d floors=1-%d (%d floors)" % [seeds, FLOORS, floors])
 	lines.append("")
@@ -85,7 +78,11 @@ func _initialize() -> void:
 		"| all | %d | %d | %d |" % [per_count.get(0, 0), per_count.get(1, 0), per_count.get(2, 0)]
 	)
 	lines.append("")
-	lines.append("runs with a purple-rune room on floor 2 or 3: %d of %d" % [purple_23, seeds])
+	var eligible := seeds
+	for i in offers.size():
+		lines.append("Void offer for floor %d: %d of %d eligible" % [i + 2, offers[i], eligible])
+		eligible -= offers[i]
+	lines.append("runs with no Void offer: %d of %d" % [eligible, seeds])
 	lines.append("")
 	_caps(lines, repo, areas)
 	var text := "\n".join(lines)

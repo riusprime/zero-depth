@@ -1,6 +1,6 @@
 class_name EliteAvatar
 extends AvatarBase
-## The three elites, drawn with the owner's models
+## The new four use KeeperRig. The three earlier elites use the owner's models
 ## (assets/models/enemies/elite_*.glb, cut into parts by scripts/assets/mi2_prep.py: the owner, "enemies are not
 ## animated, you will have to do it manually") and posed here in frame time from the sim's state (EI-07: it reads,
 ## never writes). Each part turns about its own pivot (+X the front, Y up). The surfaces are `base` (as delivered) and
@@ -16,7 +16,12 @@ extends AvatarBase
 ##   for the overload, tilted, the ring slowed, the runes flickering. Its orb fan lifts the staff a little.
 ## A missing model file gives a code-made stand-in (L15: a box body and a glowing accent) so the game still runs.
 
+const Motion := preload("breaker_motion.gd")
+const Poses := preload("elite_motion.gd")
 const Rig := preload("elite_rig.gd")
+## The release frame. The tether follows HookTip after the flash.
+const HOOK_START := Vector3(2.009, 1.269, 0.0)
+const POLE_FORWARD := .42
 const HEIGHTS := {
 	WorldReader.KIND_BREAKER: 2.6,
 	WorldReader.KIND_RIFT_HUNTER: 2.1,
@@ -46,7 +51,10 @@ var height := 2.6
 var body: Node3D
 var model: Node3D
 var parts := {}
+var posing: Poses
 var _charging := false
+var _pose_age := 0
+var _motion: Motion
 var _rest := {}
 var _glow_mat: ShaderMaterial
 var _glow_pieces: Array[GeometryInstance3D] = []
@@ -71,8 +79,16 @@ var _die_t := -1.0
 var _model_scale := 1.0
 
 
+## A spare avatar has no live actor id and cannot provide hit points.
+static func active(views: ActorViews, id: int) -> EliteAvatar:
+	var node := views.actor_node(id) if views != null else null
+	if node != null and node.has_meta(&"elite"):
+		return node.get_meta(&"enemy_avatar") as EliteAvatar
+	return null
+
+
 static func is_elite_kind(p_kind: int) -> bool:
-	return HEIGHTS.has(p_kind)
+	return HEIGHTS.has(p_kind) or Poses.HEIGHTS.has(p_kind)
 
 
 func has_model() -> bool:
@@ -82,9 +98,20 @@ func has_model() -> bool:
 func setup(p_kind: int) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	kind = p_kind
-	height = float(HEIGHTS.get(kind, 2.4))
+	if kind == WorldReader.KIND_BREAKER:
+		_motion = Motion.new()
+	height = float(HEIGHTS.get(kind, Poses.HEIGHTS.get(kind, 2.4)))
 	body = Node3D.new()
 	add_child(body)
+	if Poses.HEIGHTS.has(kind):
+		var color: Color = Poses.COLORS[kind]
+		_glow_mat = EnemyLooks.accent(color, color, 1.5)
+		posing = Poses.new()
+		if not posing.build(self):
+			posing = null
+			_build_stand_in(color)
+		_pose()
+		return
 	var owner_model := EnemyModels.get_model(MODEL_IDS.get(kind, &""))
 	var accent: Color = ACCENTS.get(kind, Color.WHITE)
 	_glow_mat = EnemyLooks.accent(accent, accent, 1.5)
@@ -97,6 +124,11 @@ func setup(p_kind: int) -> void:
 
 ## A retired model starts again with its original joints and materials.
 func reset_pose() -> void:
+	if _motion != null:
+		_motion = Motion.new()
+	if posing != null:
+		posing.reset()
+	_pose_age = 0
 	_charging = false
 	_die_t = -1.0
 	_last_at = Vector3.INF
@@ -142,6 +174,10 @@ func dying() -> bool:
 
 ## The values straight to _apply (no Dictionary per elite per sync).
 func sync(reader: WorldReader, i: int) -> void:
+	if posing != null:
+		_pose_age = reader.actor_state_ticks(i)
+	if _motion != null:
+		_motion.sample(reader, i)
 	_charging = kind == WorldReader.KIND_BREAKER and reader.breaker_charging(i)
 	_apply(
 		reader.actor_state(i),
@@ -150,11 +186,14 @@ func sync(reader: WorldReader, i: int) -> void:
 		reader.elite_vanished(i),
 		reader.elite_vulnerable(i),
 	)
+	if posing != null:
+		posing.sync(self, reader, i)
 
 
 ## The same as sync() from plain values (tests drive the avatar with this).
 func apply_state(s: Dictionary) -> void:
 	_charging = bool(s.get("charging", false))
+	_pose_age = int(s.get("age", 0))
 	_apply(
 		int(s["state"]),
 		int(s.get("pick", WorldReader.ELITE_BASIC)),
@@ -162,6 +201,11 @@ func apply_state(s: Dictionary) -> void:
 		bool(s.get("vanished", false)),
 		bool(s.get("vulnerable", false)),
 	)
+	if posing != null:
+		posing.travel = int(s.get("travel", 0))
+		posing.turn = int(s.get("sweep_turn", 566))
+		posing.yaw = float(s.get("yaw", 0.0))
+		posing.attack(self, 0.0)
 
 
 func _apply(state: int, pick: int, windup: float, vanished: bool, vulnerable: bool) -> void:
@@ -188,6 +232,7 @@ func advance(delta: float) -> void:
 	_t += dt
 	if _die_t >= 0.0:
 		_die_t += dt
+	var distance := 0.0
 	if is_inside_tree():
 		var at := global_position
 		var speed := (
@@ -195,9 +240,12 @@ func advance(delta: float) -> void:
 			if _last_at == Vector3.INF
 			else Vector2(at.x - _last_at.x, at.z - _last_at.z).length() / dt
 		)
+		distance = speed * dt
 		_last_at = at
 		_walk = move_toward(_walk, clampf(speed / WALK_FULL_MPS, 0.0, 1.0), dt * 4.0)
 		_walk_t += dt * lerpf(0.0, WALK_HZ * TAU, _walk)
+	if posing != null:
+		posing.move(self, dt, distance)
 	var spawning := _state == WorldReader.STATE_SPAWN
 	_rise = move_toward(_rise, 0.0 if spawning else 1.0, dt * (4.0 if spawning else 1.6))
 	var ability := _pick == WorldReader.ELITE_ABILITY
@@ -253,11 +301,11 @@ func _pose() -> void:
 	var energy := 1.5 + _raise * (3.0 if ability else 1.5) + _snap * 2.0
 	if _vulnerable:  # the punish window: the accent dims and pulses (steady with reduced motion)
 		energy = 0.6 + (0.0 if calm else 0.5 * absf(sin(_t * 6.0)))
-	if model != null:
+	if model != null and posing == null:
 		var pose := _pose_model(ability, calm)
 		lift += pose.y
 		turn = Vector3(pose.x, 0, pose.z)
-	else:
+	elif model == null:
 		turn.z = -_raise * 0.15 + _snap * 0.2 + _slump * 0.25
 		if kind == WorldReader.KIND_CONDUIT:
 			lift += FLOAT_M * _float
@@ -285,68 +333,19 @@ func _pose_model(ability: bool, calm: bool) -> Vector3:
 		rebound = sin(PI * clampf(_strike_s / .22, 0.0, 1.0))
 	if kind == WorldReader.KIND_CONDUIT:
 		return Vector3(0, _channel(ability, calm, inhale, rebound), 0)
-	var bend := 0.0
 	if kind == WorldReader.KIND_BREAKER:
-		bend = _hammer(ability, swing, sway, inhale, rebound)
-	else:
-		bend = _pounce(swing, sway, inhale, rebound, calm)
-	var stride := swing * (.75 if kind == WorldReader.KIND_BREAKER else 1.0)
-	var tuck := bend * (.15 if kind == WorldReader.KIND_BREAKER else .30)
+		if not _fresh:
+			_motion.pose(self, ability, calm, inhale)
+		return Vector3.ZERO
+	var bend := _pounce(swing, sway, inhale, rebound, calm)
+	var stride := swing
+	var tuck := bend * .30
 	parts["leg_l"].rotation = Vector3(tuck * .24, 0, stride + tuck)
 	parts["leg_r"].rotation = Vector3(-tuck * .24, 0, -stride + tuck)
 	parts["knee_l"].rotation.z = -tuck * 1.62 - maxf(0, -swing) * .66
 	parts["knee_r"].rotation.z = -tuck * 1.62 - maxf(0, swing) * .66
 	var step := 0.0 if calm else absf(sin(_walk_t)) * .037 * walk
 	return Vector3(0, step - tuck * .12, 0)
-
-
-func _hammer(ability: bool, swing: float, sway: float, inhale: float, rebound: float) -> float:
-	var spine: Node3D = parts["body"]
-	var arm: Node3D = parts["arm_r"]
-	var elbow: Node3D = parts["elbow_r"]
-	var off: Node3D = parts["arm_l"]
-	var brace := 0.0
-	var turn := 0.0
-	var pitch := 0.0
-	var wind := _raise
-	var hit := _snap
-	if _state == WorldReader.STATE_WINDUP:
-		var down := clampf((_progress - .845) / .155, 0.0, 1.0)
-		hit = down * down * down
-		wind *= 1.0 - hit
-	if _charging:
-		# Brace behind the leading forearm. Keep the hammer down while running.
-		brace = maxf(_raise, maxf(hit, _slump))
-		turn = -.46 * brace
-		pitch = -.26 * brace - .12 * hit
-		arm.rotation = Vector3(-.2 * brace, .12 * brace, .79 * brace + .12 * swing)
-		elbow.rotation.z = .92 * brace
-		off.rotation.z = -.37 * brace - .42 * swing
-	elif ability:
-		# Sit back against the weight, load the right shoulder, then
-		# transfer it past the hip. The fist stays down throughout stun.
-		hit = maxf(hit, _slump)
-		var dip := sin(PI * wind) * (1.0 - hit)
-		brace = .65 * dip + hit
-		turn = -.26 * wind + .29 * hit
-		pitch = .17 * wind - .105 * dip - .345 * hit + .037 * rebound
-		arm.rotation = Vector3(-.21 * wind, .08 * wind, 1.95 * wind + .24 * hit + .54 * swing)
-		elbow.rotation.z = .24 * wind + .16 * dip - .08 * hit
-		off.rotation.z = -.52 * swing + .68 * wind - .34 * hit
-	else:
-		# A short level jab has a different line of action from the slam.
-		brace = .42 * wind + .33 * hit
-		turn = -.34 * wind + .42 * hit
-		pitch = .055 * wind - .24 * hit
-		arm.rotation = Vector3(-.13 * wind, .095 * hit, -.64 * wind + 1.09 * hit + .54 * swing)
-		elbow.rotation.z = .85 * wind + .12 * hit
-		off.rotation.z = -.48 * swing + .53 * wind - .5 * hit
-	spine.rotation = Vector3(.053 * sway - .047 * hit, turn, pitch + .015 * inhale)
-	spine.position.y = (_rest["body"] as Vector3).y - .045 * brace + .012 * inhale
-	parts["head"].rotation = Vector3(0, -turn * .56, -.55 * pitch - .15 * hit)
-	parts["back_slab"].rotation.z = -.04 * wind + .07 * rebound
-	parts["elbow_l"].rotation.z = .19 * wind + .28 * hit + .08 * swing
-	return brace
 
 
 func _pounce(swing: float, sway: float, inhale: float, rebound: float, calm: bool) -> float:

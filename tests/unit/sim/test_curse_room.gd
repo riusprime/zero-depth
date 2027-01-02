@@ -207,7 +207,9 @@ func test_real_floors_have_at_most_one_altar_in_a_room_of_its_own() -> void:
 ## (curse_rooms leaves out Routes.shop_room_of's guess, made again once the stall stands, and it guessed another room);
 ## curse_site now leaves out layout.shop_room itself.
 func test_never_the_furnished_shop_room() -> void:
-	var w := SaveLab.build_floor(SaveLab.run_state(630, 1))
+	var run := SaveLab.run_state(630, 1)
+	run.exploration_from = 2  # Reproduce the legacy floor's exact shop conflict.
+	var w := SaveLab.build_floor(run)
 	var f := w.floor_layout
 	assert_gte(f.shop_room, 0, "this floor has its shop")
 	assert_gte(w.ev.curse_k, 0, "and a curse room")
@@ -217,8 +219,12 @@ func test_never_the_furnished_shop_room() -> void:
 func test_whispering_deep_is_offered_only_at_the_altar() -> void:
 	var seen := 0
 	for s in 6:
-		var w := SaveLab.build_floor(SaveLab.run_state(70 + s, 2, &"blade", Routes.Route.DEEP))
-		assert_gte(w.ev.curse_k, 0, "seed %d: a Deep floor has a curse room" % (70 + s))
+		var run := SaveLab.run_state(70 + s, 2, &"blade", Routes.Route.DEEP)
+		if FloorCadence.pact_due(SaveLab.run_state(70 + s, 1)):
+			run.pact_floors.append(1)
+		var w := SaveLab.build_floor(run)
+		if not FloorCadence.pact_due(run):
+			assert_eq(w.ev.curse_k, -1)
 		for k in w.ev.size():
 			if Events.table(w, k).id == &"whispering_deep":
 				assert_eq(k, w.ev.curse_k, "Whispering Deep stands on the altar")
@@ -226,7 +232,8 @@ func test_whispering_deep_is_offered_only_at_the_altar() -> void:
 		var normal := SaveLab.build_floor(SaveLab.run_state(70 + s, 2))
 		for k in normal.ev.size():
 			assert_ne(Events.table(normal, k).id, &"whispering_deep", "never on a normal floor")
-	assert_eq(seen, 6, "on every Deep floor (S5)")
+	assert_gt(seen, 0, "the Void variant appears on scheduled floors")
+	assert_lt(seen, 6, "it shares the loop budget")
 
 
 func test_echo_mirror_is_not_offered_until_a_stat_is_raised() -> void:

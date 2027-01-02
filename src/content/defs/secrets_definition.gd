@@ -23,10 +23,8 @@ extends ContentDef
 @export var barrel_radius_m := 2.0
 @export var barrel_damage := 40
 @export var barrel_hero_damage := 15
-## v0.9.0 DP (owner Q26b: "never in floor 1, 50% of appearing in floor 2 if does not appear, then warrantee on the
-## next floor"): each floor's chance (per mille, floor 1 first, within a loop) of the purple-rune room while the loop
-## has had none (PurpleRunes.chance; the lead's reading: none on floors 4-5).
-@export var purple_floor_permille := PackedInt32Array([0, 500, 1000, 0, 0])
+## Source floors 1–3 roll only until a site appears, even if the player declines.
+@export var purple_floor_permille := PackedInt32Array([150, 350, 600, 0, 0])
 
 
 func category() -> StringName:

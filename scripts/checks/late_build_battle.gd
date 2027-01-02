@@ -46,10 +46,10 @@ func _grant(id: StringName, level: int) -> bool:
 	return true
 
 
-func _loadout() -> bool:
+func _fuse() -> bool:
 	var shrine := FusionShrine.read(w)
 	if shrine.is_empty():
-		error = "Missing Floor 3 shrine"
+		error = "No Fusion Altar on the rolled floor %d" % w.floor_index
 		return false
 	w.actors.set_pos(0, Gamble.front(shrine.pos, w.floor_layout.start_pos))
 	if not _grant(FusionRecipes.primary(recipe), 4) or not _grant(&"storm_core", 4):
@@ -61,19 +61,21 @@ func _loadout() -> bool:
 	if w.forge.result != recipe or Fusions.active(w, recipe) != 0:
 		error = "Cannot activate " + String(FusionRecipes.id(recipe))
 		return false
+	return true
+
+
+func _complete_build() -> bool:
+	if Fusions.active(w, recipe) != 0 or w.forge.entry >= 0:
+		error = "Expected a carried fusion and no new altar in loop five"
+		return false
 	for i in 4:
 		if not Fusions.upgrade(w, 0):
 			error = "Fusion upgrade rejected"
 			return false
-	return _complete_build()
-
-
-func _complete_build() -> bool:
 	if not _grant(&"gun_twin", 99) or not _grant(&"gun_rapid_fire", 3):
 		return false
-	if not _grant(&"gun_homing" if recipe == RAIL else &"gun_pierce", 1):
-		return false
-	if not _grant(&"ember_core", 4):
+	var support := &"gun_homing" if recipe == RAIL else &"gun_pierce"
+	if not _grant(support, 1) or not _grant(&"ember_core", 4):
 		return false
 	for i in 10:
 		Stats.add_card(w, Stats.Stat.ATTACK_SPEED, Offers.EPIC)
@@ -155,6 +157,16 @@ func setup(repo: ContentRepository, form: String) -> bool:
 	recipe = RAIL if form == "rail" else ROOST
 	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
 	var run := RunState.start(SEED, ContentCompiler.compile_run(def), &"gun")
+	# Earn the fusion on the actual first-loop altar. Only the late encounter
+	# skips ahead. The same seed, Ruins floor and loop-five loadout are retained.
+	run.floor_index = FusionShrine.roll(SEED, run.table.floors)
+	if run.floor_index == 0:
+		error = "Seed %d no longer rolls a Fusion Altar" % SEED
+		return false
+	run.routes.resize(run.run_floor())
+	if not _build_floor(repo, def, run) or not _fuse():
+		return false
+	run.carry = RunCarry.take(w, run.table.heal_permille, run.table.shard_carry_permille)
 	for i in 4:
 		run.loop += 1
 		run.loop_floors += run.table.floors
@@ -162,6 +174,13 @@ func setup(repo: ContentRepository, form: String) -> bool:
 	run.floor_index = 3
 	run.routes.resize(run.run_floor())
 	run.biome_order[run.run_floor() - 1] = def.biomes.find(&"ruins")
+	if not _build_floor(repo, def, run) or not _complete_build():
+		return false
+	_stage()
+	return error.is_empty()
+
+
+func _build_floor(repo: ContentRepository, def: RunDefinition, run: RunState) -> bool:
 	var floor := FloorPlan.next_floor(run, def.biomes, {}, false)
 	floor.repo = repo
 	floor.stage_seed = SEED
@@ -174,10 +193,7 @@ func setup(repo: ContentRepository, form: String) -> bool:
 	reader = WorldReader.new(w)
 	w.spawner = null
 	w.boss_flow.arrive_left = 0
-	if not _loadout():
-		return false
-	_stage()
-	return error.is_empty()
+	return true
 
 
 func _refill(max_new: int) -> void:

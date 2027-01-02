@@ -420,7 +420,7 @@ static func steer_after(w: World, pi: int) -> void:
 		s.gm_aux2[k] = w.tick  # the tick it turned home
 		if m & RICOCHET:  # Its default bounce stays
 			p.bounces[pi] = mini(p.bounces[pi], param(w, "wall_bounces"))
-	if m & HOMING == 0:
+	if m & HOMING == 0 or not KeeperFlight.can_home(w, pi):
 		return
 	var v := Vector2(p.vel_x[pi], p.vel_y[pi])
 	var sp: float = p.speed[pi]
@@ -545,6 +545,8 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 	if m & SPLIT == 0:
 		return
 	s.gm_kind[k] |= F_SPLIT
+	if KeeperPatterns.branch(w, pi, spec, w.actors.pos(target), target):
+		return
 	var v := Vector2(p.vel_x[pi], p.vel_y[pi])
 	var ang := Kin.angle_of(v)
 	var r := p.radius[pi] * param(w, "split_wide") / 1000.0

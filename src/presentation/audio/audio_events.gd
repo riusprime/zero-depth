@@ -6,7 +6,7 @@ const LOW_HP_PERMILLE := 300  # Below this share of max HP (per mille) the heart
 const HEARTBEAT_TICKS := 54  # Ticks between heartbeats while HP is low (starting value).
 const BOSS_PITCH := 0.8  # Boss hits and deaths are pitched down a little.
 const WAVE_PITCH := 1.35  # A Tidecaller wave's whoosh is the tide cue at this pitch.
-const CRIT_PITCH := 1.13  # A crit's hit is pitched up, so it rings sharper.
+const CRIT_PITCH := 1.13  # A crit's hit sounds slightly higher.
 const CRIT_DB := 3.5
 ## The impact's 308 ms attack at 1.035x reaches its peak 298 ms later, on the camera shake.
 const DOOR_IMPACT_LEAD_TICKS := 18
@@ -65,21 +65,18 @@ const ELEMENT_CUES := {
 const BossImpacts := preload("boss_impacts.gd")
 const SHARD_NOTES := [1.0, 1.12246, 1.25992, 1.33484, 1.49831, 1.25992]
 var impacts := BossImpacts.new()
+## Request index to source. Voices can share a recording without sharing its range.
+var sources: Dictionary[int, int] = {}
 var _last_seq := 0
 var _kinds := {}
 var _kind_info := {}  # Stored actor kind -> _kind_info_of's answer (the kinds' bodies and bosses never change).
 var _states := {}
+var _footfalls := {}
+var _shoulders := {}
 var _phases := {}
 var _last_brass := -120
-var _echo_t := {}  # Per Clockwork Judge, the echo tick whose ghost strikes last sounded (each strikes once).
-var _shade_dark := false  # The Lantern Shade's room as last heard: dark, and each lantern lit.
-var _shade_lit: Array[bool] = []
-var _projectiles := {}
 var _voiced_shooters := {}  # Owners whose attack already supplied a release on this simulation tick.
 var _hazards := CombatCues.new()
-## The set before last, cleared and refilled as the next tick's (a busy fight's shots make no new set each tick).
-var _projectiles_spare := {}
-var _rune_seen := {}  # The rune bursts heard so far (their uids).
 var _targets := {}  # Where each enemy's area spell (a rune, a bomb) is aimed, from its telegraph at the windup.
 var _rumbles := {}  # Per Rock Lurker id, whether it rumbled at the last scan.
 var _abyss := AbyssCues.new()
@@ -104,7 +101,8 @@ var _arena := [-1, 0]  # The sealed arena's last state (sealed room, arenas clea
 ## The boss door's last opening progress (-1 when it isn't opening), for the impact cue's edge.
 var _door_progress := -1.0
 var _arrive_progress := -1.0  # The arrival's last progress (-1 when none plays), for the landing cue's edge.
-var _arrival_heard := false
+var _swell_heard := false
+var _land_heard := false
 var _pylons := 0  # The final approach's last lit pylons (bits) and buildup progress.
 var _buildup := -1.0
 var _timed := -1  # The timed door's last state, beeps heard and switches on (bits), for their cues' edges.
@@ -155,7 +153,8 @@ func prime(reader: WorldReader) -> void:
 	_arena = [int(a["sealed"]), (a["cleared"] as PackedInt32Array).size()]
 	_door_progress = reader.boss_door_progress()
 	_arrive_progress = reader.arrival_progress()
-	_arrival_heard = false
+	_swell_heard = false
+	_land_heard = false
 	_pylons = pylon_mask(reader)
 	_buildup = reader.approach_buildup_progress()
 	_timed = reader.timed_door_state()
@@ -179,23 +178,25 @@ func prime(reader: WorldReader) -> void:
 	_waves(reader, [])
 	_kinds.clear()
 	_states.clear()
+	_footfalls.clear()
+	_shoulders.clear()
 	_phases.clear()
 	_last_brass = -120
-	_projectiles.clear()
 	_targets.clear()
 	_abyss.prime(reader)
 	_hazards.scan_mines(reader, [])
 	_scan_actors(reader, [])
-	_scan_projectiles(reader, [])
+	_hazards.scan_projectiles(reader, [], _kinds, _voiced_shooters, {})
 
 
 func collect(reader: WorldReader) -> Array:
+	sources.clear()
 	var out: Array = []
 	_scan_actors(reader, out)
 	_hazards.scan_mines(reader, out)
 	_events(reader, out)
 	_player(reader, out)
-	_scan_projectiles(reader, out)
+	_hazards.scan_projectiles(reader, out, _kinds, _voiced_shooters, sources)
 	_rewards(reader, out)
 	_low_hp(reader, out)
 	_heat(reader, out)
@@ -388,18 +389,20 @@ static func final_cue_at(reader: WorldReader) -> float:
 	return 1.0 - lead if lead <= 1.0 else -1.0
 
 
-## The full altar sequence starts its swell before the reveal. Other arrivals sound at the landing.
+## The altar's swell peaks at the reveal. Contact is a separate, one-shot impact.
 func _arrival(reader: WorldReader, out: Array) -> void:
 	var p := reader.arrival_progress()
-	if p >= 0.0 and reader.floor_receiver() and not _arrival_heard:
+	if p >= 0.0 and reader.floor_receiver() and not _land_heard:
 		var first := reader.arrival_altar()
 		var calm := ViewPrefs.reduced_motion
 		var buildup := arrival_cue_at(reader) if first and not calm else -1.0
-		var at := buildup if buildup >= 0.0 else PortalTransitView.arrival_landing_at(first, calm)
-		if p >= at and _arrive_progress <= at:
-			var cue := AltarStage.arrival().cue if buildup >= 0.0 else &"platform_land"
-			out.append([cue, null, 1.0])
-			_arrival_heard = true
+		if not _swell_heard and buildup >= 0.0 and _arrive_progress <= buildup and p >= buildup:
+			out.append([AltarStage.arrival().cue, null, 1.0, -4.0])
+			_swell_heard = true
+		var contact := PortalTransitView.arrival_landing_at(first, calm)
+		if _arrive_progress <= contact and p >= contact:
+			out.append([&"platform_land", null, 1.0])
+			_land_heard = true
 	_arrive_progress = p
 
 
@@ -476,6 +479,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 					):
 						shape = &"blade"
 					var hit := CombatCues.impact(_kinds.get(e.target_id, -1), proj, shape)
+					if _is_boss(e.target_id):
+						sources[out.size()] = SfxMixer.BOSS
 					out.append([hit, e.pos, p, CRIT_DB if crit else 0.0])
 			SimEvent.Kind.HIT:
 				if e.tags & (SimEvent.TAG_GUARDED | SimEvent.TAG_BLOCKED):
@@ -487,6 +492,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 					):
 						out.append([&"guard_block", e.pos, 1.0])
 			SimEvent.Kind.KILL:
+				_footfalls.erase(e.target_id)
+				_shoulders.erase(e.target_id)
 				if e.target_id == player_id:
 					out.append([&"player_death", null, 1.0])
 				elif DEATHS.has(_kinds.get(e.target_id, -1)):
@@ -498,6 +505,7 @@ func _events(reader: WorldReader, out: Array) -> void:
 				out.append([&"combo_unlock", null, 1.0])
 			SimEvent.Kind.BOSS_DEFEATED:
 				if _kinds.get(e.target_id, -1) != WorldReader.KIND_HEART_OF_THE_ABYSS:
+					sources[out.size()] = SfxMixer.BOSS
 					out.append([&"boss_death", e.pos, 1.0])
 			SimEvent.Kind.SHARDS:
 				var gap := reader.tick() - _last_shard
@@ -525,11 +533,16 @@ func _events(reader: WorldReader, out: Array) -> void:
 				_powers.loss(reader, e, out)
 			SimEvent.Kind.HEAL:  # A Mender's beam lands a heal on an ally
 				if e.target_id != player_id:
-					out.append([&"mender_heal", e.pos, 1.0])
+					var healer := reader.actor_index(e.owner_id)
+					if healer >= 0 and not reader.actor_dead(healer):
+						sources[out.size()] = e.owner_id
+						out.append([&"mender_heal", reader.actor_pos(healer), 1.0])
 				elif e.effect_id == &"boss_room_heal":  # The sealed boss room's heal, the fountain's cue
 					out.append([&"fountain_heal", e.pos, 1.0])
 			SimEvent.Kind.STATUS_APPLY:  # The Nemesis dashes with the hero's dash cue, lower
+				var start := out.size()
 				if _abyss.add(e, out):
+					_boss_requests(start, out)
 					continue
 				if e.effect_id == WorldReader.EFFECT_NEMESIS_DASH:
 					out.append([&"dash", e.pos, 0.8])
@@ -544,6 +557,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 						if not ForgeCues.add(e, out) and not WarlordCues.add(e, out):
 							if not LensCues.add(e, out):
 								FallenCues.add(e, out)
+				if e.effect_id not in [SimEvent.EFFECT_STORM_STRIKE, SimEvent.EFFECT_FROST_SHATTER]:
+					_boss_requests(start, out)
 			SimEvent.Kind.BOSS_PICKUP_TAKEN:  # An hour orb taken
 				out.append([JudgeTimeCues.ORB_TAKEN, e.pos, JudgeTimeCues.ORB_PITCH])
 			SimEvent.Kind.BLAST:  # A bomb bursts
@@ -553,8 +568,13 @@ func _events(reader: WorldReader, out: Array) -> void:
 				out.append([&"lance_release", e.pos, pitch, lerpf(-5.0, 1.5, _lance_charge)])
 			SimEvent.Kind.COLLECTIBLE:  # A collectible taken (the combo unlock's chime, a placeholder)
 				out.append([&"combo_unlock", null, 1.0])
-			SimEvent.Kind.STRESS_BREAK:  # A Stress Mark side broken, a metallic ting
+			SimEvent.Kind.STRESS_BREAK:  # A Stress Mark side broken, a short, dry impact
 				out.append([&"stress_break", e.pos, 1.0])
+
+
+func _boss_requests(start: int, out: Array) -> void:
+	for i in range(start, out.size()):
+		sources[i] = SfxMixer.BOSS
 
 
 func _is_boss(actor_id: int) -> bool:
@@ -605,6 +625,12 @@ func _scan_actors(reader: WorldReader, out: Array) -> void:
 			edge = -st
 		var was: int = _states.get(id, edge)
 		_states[id] = edge
+		if kind == WorldReader.KIND_BREAKER:
+			_breaker(reader, i, id, out)
+		if st == WorldReader.STATE_RECOVER and was == WorldReader.STATE_WINDUP:
+			# One-tick contacts can fall between audio scans.
+			if WorldReader.is_elite_kind(kind):
+				_enemy_cue(reader, i, kind, WorldReader.STATE_ACTIVE, reader.actor_pos(i), out)
 		var boss := (info & 1) == 1
 		var phase := 0
 		var was_phase := 0
@@ -615,10 +641,11 @@ func _scan_actors(reader: WorldReader, out: Array) -> void:
 		if kind == WorldReader.KIND_HEART_OF_THE_ABYSS:
 			_voiced_shooters[id] = true
 			continue
+		var boss_start := out.size()
 		if kind == WorldReader.KIND_CLOCKWORK_JUDGE:  # Each ghost strike of its echo chimes
-			_echo_strikes(reader, i, id, out)
+			impacts.echo_strikes(reader, i, id, out)
 		if kind == WorldReader.KIND_LANTERN_SHADE:  # The dark falling, a lantern out or relit
-			_shade_light(reader, out)
+			impacts.shade_light(reader, out)
 		if kind == WorldReader.KIND_ROCK_LURKER:  # A waiting Lurker rumbles as you come near
 			_lurker_rumble(reader, i, id, out)
 		if boss and kind in _regional.IDS:
@@ -629,6 +656,8 @@ func _scan_actors(reader: WorldReader, out: Array) -> void:
 			# Only suppress a shot from this attacker, on this release tick.
 			if out.size() > before:
 				_voiced_shooters[id] = true
+		if boss and out.size() > boss_start:
+			_boss_requests(boss_start, out)
 		if edge == was:
 			if boss and phase > was_phase:
 				out.append([&"boss_phase", null, 1.0])
@@ -650,48 +679,13 @@ func _scan_actors(reader: WorldReader, out: Array) -> void:
 				out.append([&"boss_telegraph", null, BRASS_PITCH.get(kind, 1.0), gain])
 				_last_brass = reader.tick()
 			if BOSS_FLAVOUR.has(kind):
-				out.append([BOSS_FLAVOUR[kind], at, 1.0])
+				sources[out.size()] = SfxMixer.BOSS
+				var call: StringName = BOSS_FLAVOUR[kind]
+				if reader.boss_move(i) == WorldReader.MOVE_CROWN_RECALL:
+					call = &"boss_telegraph_crown"
+				out.append([call, at, 1.0])
 		if phase > was_phase:
 			out.append([&"boss_phase", null, 1.0])
-
-
-## The Clockwork Judge's echo: a ghost strike landing this tick chimes where it lands.
-func _echo_strikes(reader: WorldReader, i: int, id: int, out: Array) -> void:
-	var e := reader.boss_echo(i)
-	if int(e.get("phase", WorldReader.ECHO_NONE)) != WorldReader.ECHO_REPLAY:
-		return
-	var now := int(e["t"])
-	if int(_echo_t.get(id, -1)) == now:
-		return
-	_echo_t[id] = now
-	for p: Dictionary in e["path"]:
-		if int(p["at"]) == now:
-			out.append([&"boss_judge_echo", p["pos"], 0.8])
-
-
-## The Lantern Shade's light: the room snuffed as the dark falls, a lantern going out (a Snuff, or burnt
-## down) where it stands, a lantern relit where it stands.
-func _shade_light(reader: WorldReader, out: Array) -> void:
-	var l := reader.boss_light()
-	if l.is_empty():
-		return
-	var dark := bool(l["dark"])
-	var lamps: Array = l["lamps"]
-	if dark and not _shade_dark:
-		out.append([&"boss_shade_snuff", null, 1.0])
-	elif _shade_dark and not dark and bool(l.get("exposed", false)):
-		out.append([&"boss_shade_relight", null, 0.9])  # One chord for the completed circuit.
-	elif dark:
-		for k in mini(lamps.size(), _shade_lit.size()):
-			var lit := bool(lamps[k]["lit"])
-			if lit != _shade_lit[k]:
-				out.append(
-					[&"boss_shade_relight" if lit else &"boss_shade_snuff", lamps[k]["pos"], 0.8]
-				)
-	_shade_dark = dark
-	_shade_lit.clear()
-	for s: Dictionary in lamps:
-		_shade_lit.append(bool(s["lit"]))
 
 
 ## An elite arriving (`elite_arrive`, at it: a short heavy burst, no fanfare).
@@ -708,11 +702,37 @@ static func elite_arrive_tick(reader: WorldReader) -> int:
 	return int(d["arrive_tick"]) if bool(d.get("active", false)) else -1
 
 
-## An elite's own sounds: each ability's tell and strike (the Breaker's raise is elite_raise, its slam
-## `elite_slam`; the Rift Hunter's mark `elite_rift`, its slash `elite_slash`; the Conduit's charge `elite_charge`, its
-## beam `elite_beam`), the punch (`shield_bash`) and the orb fan (`arc_bolt`).
-static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
+func _breaker(r: WorldReader, i: int, id: int, out: Array) -> void:
+	if not _footfalls.has(id):
+		_footfalls[id] = preload("res://src/presentation/world_view/breaker_motion.gd").new()
+	if _footfalls[id].sample(r, i):
+		out.append([&"rock_land", r.actor_pos(i), .72, -7.0])
+	if r.breaker_connected(i):
+		if not _shoulders.has(id):
+			_shoulders[id] = true
+			out.append([&"enemy_crush", r.actor_pos(i), .78])
+	else:
+		_shoulders.erase(id)
+
+
+## Keep the captioned warning on its own windup. The Breaker's two heavy
+## attacks share an ability slot, but the shoulder and slam have different tells.
+static func elite_cue(kind: int, st: int, ability: bool, charging := false) -> StringName:
+	if kind == WorldReader.KIND_BREAKER and charging:
+		if st == WorldReader.STATE_WINDUP:
+			return &"elite_shoulder"
+		if st == WorldReader.STATE_ACTIVE:
+			return &"enemy_rush"
 	if st == WorldReader.STATE_WINDUP:
+		match kind:
+			WorldReader.KIND_IRON_DUELIST:
+				return &"elite_brace" if ability else &"enemy_rush"
+			WorldReader.KIND_RAMPART:
+				return &"elite_stamp"
+			WorldReader.KIND_STANDARD_BEARER:
+				return &"elite_banner" if ability else &"enemy_rush"
+			WorldReader.KIND_HARPOONER:
+				return &"elite_draw"
 		if ability and kind == WorldReader.KIND_FAULT_REGENT:
 			return &"stone_grind"
 		if ability and kind == WorldReader.KIND_BREAKER:
@@ -724,6 +744,15 @@ static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
 		return &"enemy_windup"
 	if st != WorldReader.STATE_ACTIVE:
 		return &""
+	match kind:
+		WorldReader.KIND_IRON_DUELIST:
+			return &"elite_sweep"
+		WorldReader.KIND_RAMPART:
+			return &"enemy_rush"
+		WorldReader.KIND_STANDARD_BEARER:
+			return &"shield_bash" if ability else &"elite_sweep"
+		WorldReader.KIND_HARPOONER:
+			return &"elite_hook"
 	if not ability:
 		return &"arc_bolt" if kind == WorldReader.KIND_CONDUIT else &"shield_bash"
 	match kind:
@@ -738,7 +767,20 @@ static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
 ## the Arc Caster's bolt and rune.
 func _enemy_cue(reader: WorldReader, i: int, kind: int, st: int, at: Vector2, out: Array) -> void:
 	if WorldReader.is_elite_kind(kind):  # v0.9.0 EL
-		var cue := elite_cue(kind, st, reader.elite_attack(i) == WorldReader.ELITE_ABILITY)
+		var ability := reader.elite_attack(i) == WorldReader.ELITE_ABILITY
+		var charging := kind == WorldReader.KIND_BREAKER and reader.breaker_charging(i)
+		var cue := elite_cue(kind, st, ability, charging)
+		if st == WorldReader.STATE_ACTIVE and kind == WorldReader.KIND_IRON_DUELIST:
+			# Cloth snap and a separate, pitched-down field thud.
+			out.append([&"enemy_crush", at, .74, -3.0])
+		if st == WorldReader.STATE_RECOVER and reader.elite_vulnerable(i):
+			match kind:
+				WorldReader.KIND_RAMPART:
+					cue = &"scarab_crash"
+				WorldReader.KIND_STANDARD_BEARER:
+					cue = &"wall_break"
+				WorldReader.KIND_HARPOONER:
+					cue = &"armor_hit"
 		if cue != &"":
 			out.append([cue, at, 1.0])
 			if cue == &"arc_bolt":
@@ -828,64 +870,6 @@ static func swing_cue(motion: int, step: int) -> StringName:
 	)
 
 
-## A new projectile is a shot: the player's bolts and the enemies' shots, once per tick each.
-func _scan_projectiles(reader: WorldReader, out: Array) -> void:
-	var seen := _projectiles_spare
-	seen.clear()
-	var fired := false
-	var nearest := INF
-	var origin := Vector2.ZERO
-	var hero := reader.player_pos()
-	var wisp := Vector2.INF
-	var blade_wave := false
-	var ids := reader.projectile_ids_column()
-	var teams := reader.projectile_team_column()
-	for i in ids.size():
-		var id := ids[i]
-		seen[id] = true
-		if _projectiles.has(id):
-			continue
-		if teams[i] == 0 and reader.projectile_is_wisp(i):
-			wisp = reader.projectile_pos(i)
-		elif teams[i] == 0:
-			fired = fired or not reader.projectile_is_shard(i)
-			blade_wave = blade_wave or reader.projectile_spec_key(i) == "finisher_wave"
-		else:
-			# A cannon salvo has its own sound. Other shooters in the room still get a voice.
-			var owner := reader.projectile_owner_id(i)
-			if _voiced_shooters.has(owner):
-				continue
-			var kind: int = _kinds.get(owner, -1)
-			if CombatCues.EXTRA_SHOTS.has(kind):
-				var shot: Array = CombatCues.EXTRA_SHOTS[kind]
-				out.append([shot[0], reader.projectile_pos(i), shot[1], -3.0])
-				_voiced_shooters[owner] = true
-				continue
-			# One release per tick, placed at the nearest new hostile projectile.
-			var at := reader.projectile_pos(i)
-			var d2 := at.distance_squared_to(hero)
-			if d2 < nearest:
-				nearest = d2
-				origin = at
-	_projectiles_spare = _projectiles
-	_projectiles = seen
-	if fired and not reader.lance_active():
-		out.append([CombatCues.projectile_release(reader, blade_wave), hero, 1.0])
-	if wisp != Vector2.INF:
-		out.append([&"wisp_fire", wisp, 1.0])
-	# Each new rune burst booms once (the burst's own uid, so Twin's later ones sound too).
-	var bursts := {}
-	var burst_new := false
-	for b in reader.rune_bursts():
-		bursts[b["uid"]] = true
-		burst_new = burst_new or not _rune_seen.has(b["uid"])
-	_rune_seen = bursts
-	if burst_new:
-		out.append([&"rune_eclipse", reader.player_pos(), 1.0])
-	if nearest < INF:
-		out.append([&"enemy_fire", origin, 1.0])
-
-
 func _rewards(reader: WorldReader, out: Array) -> void:
 	var choosing := reader.choosing()
 	if choosing and not _choosing:
@@ -966,6 +950,7 @@ func _waves(reader: WorldReader, out: Array) -> void:
 		live[key] = true
 		if int(wv["telegraph"]) < 0 and not _waves_heard.has(key):
 			_waves_heard[key] = true
+			sources[out.size()] = SfxMixer.BOSS
 			out.append([&"boss_tide_pull", wv["pos"], WAVE_PITCH])
 	for key: int in _waves_heard.keys():
 		if not live.has(key):
@@ -980,7 +965,7 @@ func _ruins_rocks_cue(
 	match kind:
 		WorldReader.KIND_WIRE_WEAVER:
 			if st == WorldReader.STATE_ACTIVE:
-				out.append([&"pylon_lock", at, 1.0])
+				out.append([&"arc_bolt", at, 0.81])
 		WorldReader.KIND_SCRAP_HOUND:
 			if st == WorldReader.STATE_RECOVER and reader.hound_yelped(i):
 				out.append([&"enemy_hit", at, 1.4])

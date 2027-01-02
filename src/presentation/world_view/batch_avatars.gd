@@ -50,7 +50,7 @@ const CLASS_OF := {
 	WorldReader.KIND_SPLITTER: 2,
 	WorldReader.KIND_SPLITLING: 3,
 	WorldReader.KIND_SHIELD_BEARER: 4,
-	WorldReader.KIND_MENDER: 5,
+	# Native slot 5 remains reserved. Menders use their live skeleton.
 	WorldReader.KIND_MINE_LAYER: 6,
 	WorldReader.KIND_CHARGER: 8,
 	WorldReader.KIND_HATCHLING: 9,
@@ -73,7 +73,7 @@ const CLASS_OF := {
 	WorldReader.KIND_STAR_WARPER: STAR_WARPER_CLASS,
 }
 ## The owner's model kinds: native only with the model (their code bodies are never VAT-drawn).
-const MODEL_CLASSES := [2, 3, 4, 5, 6]
+const MODEL_CLASSES := [2, 3, 4, 6]
 
 ## Whether the rows hold the state now.
 var on := false

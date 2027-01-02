@@ -5,26 +5,11 @@ extends RefCounted
 ## once (counted per voice_group when the cue has one, v0.3.5 F17). Times are the director's own clock in seconds
 ## (presentation time, never the sim's tick).
 
-## Distance on the floor, independent of the height of the isometric camera.
-## Only local combat sounds recede. Boss tells, the door and interface retain
-## their authored levels. Return dB relative to the cue, before the user slider.
-const DISTANT_DB := {
-	&"warnings": -9.0,
-	&"contacts": -7.0,
-	&"enemy_down": -11.0,
-	&"enemy_strike": -13.0,
-	&"enemy_fire": -18.0,
-	&"sentry_fire": -14.0,
-	&"bomb_lob": -11.0,
-	&"bomb_blast": -13.0,
-	&"drone_blast": -13.0,
-	&"rock_land": -11.0,
-	&"rune_erupt": -10.0,
-	&"arc_bolt": -12.0,
-	&"container_break": -10.0,
-	&"barrel_blast": -12.0,
-	&"mine_blast": -10.0
-}
+## Source tags on a positional request. Positive IDs follow the room's healer.
+const LOCAL := 0
+const BOSS := -1
+const FULL_METRES := 10.0
+const RANGE_METRES := 30.0
 
 ## Voice key (cue id or voice group) -> end times of the copies still sounding.
 var _voices := {}
@@ -32,6 +17,22 @@ var _voices := {}
 var _last := {}
 ## Start time of each continuous run of a cue with dedicated repeat takes.
 var _burst_start := {}
+
+
+## Linear amplitude on the floor. Camera height never affects the mix.
+static func world_gain(distance_m: float, limit := RANGE_METRES) -> float:
+	if distance_m >= limit:
+		return 0.0
+	if distance_m <= FULL_METRES:
+		return 1.0
+	return (limit - distance_m) / (limit - FULL_METRES)
+
+
+static func same_room(reader: WorldReader, at: Vector2) -> bool:
+	if reader.floor_room_count() == 0:
+		return true
+	var room := reader.floor_room_of(at)
+	return room >= 0 and room == reader.floor_room_of(reader.player_pos())
 
 
 ## Whether `cue` may start at `now`.
@@ -48,9 +49,8 @@ func is_repeat(cue: AudioCueDefinition, now: float) -> bool:
 
 ## Give the first stroke space. Successive notes in a sustained burst
 ## recede, recovering after a short break. Read before note_play().
-func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> float:
-	var far_db: float = DISTANT_DB.get(cue.voice_key(), 0.0)
-	var gain := far_db * smoothstep(2.5, 16.0, distance_m)
+func combat_gain(cue: AudioCueDefinition, now: float) -> float:
+	var gain := 0.0
 	# Different foes can go down at the same instant. Attenuate each
 	# additional body across species, leaving the first contact audible.
 	if cue.voice_group == &"enemy_down":
@@ -76,11 +76,11 @@ func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> floa
 	return gain
 
 
-## Records that `cue` started at `now` and sounds for `seconds`.
-func note_play(cue: AudioCueDefinition, now: float, seconds: float) -> void:
+## A resumed voice lasts `seconds` from now. Its cooldown began with the original event.
+func note_play(cue: AudioCueDefinition, now: float, seconds: float, age := 0.0) -> void:
 	if cue.repeat_takes > 0 and not is_repeat(cue, now):
 		_burst_start[cue.id] = now
-	_last[cue.id] = now
+	_last[cue.id] = now - age
 	var ends: Array = _voices.get(cue.voice_key(), [])
 	ends.append(now + seconds)
 	_voices[cue.voice_key()] = ends
