@@ -181,6 +181,43 @@ func test_the_slam_circle_is_on_the_ground_and_the_punch_is_not() -> void:
 	assert_eq(punch_drawn, 0, "the punch is a body cue only")
 
 
+func test_breaker_ground_warning_and_both_crests_follow_sim_even_in_reduced_motion() -> void:
+	var w := _world()
+	var id := Elites.spawn(w, K.BREAKER, Vector2(2.8, 0), Elites.Source.DEV)
+	var i := w.actors.index_of(id)
+	w.actors.cd[i] = 0
+	w.actors.fire_cd[i] = 1 << 20
+	var reader := WorldReader.new(w)
+	var ev := EliteViews.new()
+	add_child_autofree(ev)
+	ev.prepare()
+	var old := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = true
+	var both := false
+	var windup := false
+	for tick in 230:
+		w.step(InputFrame.new())
+		ev.sync(reader)
+		var mark := reader.breaker_waves(i)
+		var visual := ev._waves[0]
+		assert_eq(visual.visible, not mark.is_empty())
+		if mark.is_empty():
+			continue
+		assert_eq(SimPlane.to_sim(visual.position), mark.origin)
+		if w.actors.state[i] == EnemyAi.State.WINDUP:
+			windup = true
+		if mark.radii.y > 0.0 and mark.radii.x > 0.0:
+			both = true
+			for j in 2:
+				assert_true(visual._ridges[j].visible)
+				assert_almost_eq(
+					visual._mats[j].get_shader_parameter("radius"), mark.radii[j], .001
+				)
+	ViewPrefs.reduced_motion = old
+	assert_true(windup and both)
+	assert_false(ev._waves[0].visible)
+
+
 func test_elite_views_mark_the_arrival_the_rift_the_beam_and_thud_near_only() -> void:
 	var w := _world()
 	var reader := WorldReader.new(w)

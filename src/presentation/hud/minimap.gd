@@ -6,6 +6,7 @@ extends Control
 ## fight is on, so it stays out of the way of the action.
 
 const ACTION := &"map"
+const BUILD_GAP := 16.0
 
 var state := MinimapState.new()
 var corner := MinimapView.new(false)
@@ -27,12 +28,10 @@ func _init() -> void:
 
 func attach_build(rows: Array[Control]) -> void:
 	inspection = BuildInspection.new()
+	full_map.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	inspection.build(rows)
 	add_child(inspection)
 	move_child(inspection, 0)
-	full_map.anchor_left = 0.41
-	full_map.anchor_top = 0.12
-	full_map.anchor_bottom = 0.86
 
 
 func sync(reader: WorldReader) -> void:
@@ -107,8 +106,22 @@ func _show() -> void:
 		and Input.is_action_pressed(ACTION)
 	)
 	if inspection != null:
+		if held:
+			_layout_overlay(on_floor)
 		inspection.inspect(_reader, held)
 	full_map.visible = held and on_floor
 	corner.visible = on_floor and not held
 	corner.refresh()
 	full_map.refresh()
+
+
+func _layout_overlay(has_map: bool) -> void:
+	var build_width := minf(560.0, minf(size.x * 0.385, size.y * 0.66))
+	inspection.size = Vector2(roundf(build_width), BuildInspection.FOOT)
+	var map_width := minf(760.0, size.x * 0.70)
+	var map_height := minf(448.0, size.y * 0.48)
+	var map_space := map_height + BUILD_GAP if has_map else 0.0
+	var top := (size.y - map_space - inspection.size.y) * 0.5
+	full_map.size = Vector2(map_width, map_height).round()
+	full_map.position = Vector2((size.x - full_map.size.x) * 0.5, top).round()
+	inspection.position = Vector2((size.x - inspection.size.x) * 0.5, top + map_space).round()

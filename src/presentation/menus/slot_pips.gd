@@ -82,8 +82,10 @@ func _held(e: Array) -> int:
 
 
 func _label_of(cat: int) -> String:
-	if cat == WorldReader.SLOT_FORM and _form != "":
-		return tr("UI_BUILD_FORM") % tr("UI_FORM_" + _form.to_upper())
+	if cat == WorldReader.SLOT_FORM:
+		var key := FormCardText.name_key_of(StringName(_form))
+		if key != &"":
+			return tr("UI_BUILD_FORM") % tr(key)
 	return tr(WorldReader.SLOT_TAG_KEYS[cat])
 
 

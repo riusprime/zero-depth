@@ -6,7 +6,7 @@ extends GutTest
 ## code stand-in of the same parts poses from the same inputs. ShadeViews draws, from the reader only, the dark
 ## (ramping in over Lights Out, drawn before every
 ## marker), the four lanterns lit, burnt out and relit, each lit one a light circle of the dark pass, and the outline
-## of every wisp within 4 m of the hero, never thinned by Effects density. Presentation only.
+## of every wisp within the hero's light, never thinned by Effects density. Presentation only.
 
 const DT := 1.0 / 60.0
 const LONG := 1 << 20
@@ -228,7 +228,7 @@ func test_the_dark_falls_over_lights_out_lifts_and_falls_again() -> void:
 	view.set_process(false)
 	var r := WorldReader.new(w)
 	_step(w, view, r, Vector2(-1, -1), 2)
-	assert_eq(view.lamps_shown(), 4, "four lanterns on the room's edge")
+	assert_eq(view.lamps_shown(), 4, "four lanterns near the Shade")
 	assert_eq(view.lamps_lit(), 0, "v0.11.0 O4: out until stepped on")
 	assert_almost_eq(view.dark_strength(), 0.0, 0.001, "the room lit before Lights Out")
 	assert_false(view.dark_quad.visible)
@@ -285,12 +285,96 @@ func test_wisps_near_you_always_show_their_outline() -> void:
 		for j in r.projectile_count():
 			if (
 				r.projectile_look(j) == "shade_wisp"
-				and r.projectile_pos(j).distance_to(Vector2(-3, 0)) <= 4.0
+				and r.projectile_pos(j).distance_to(Vector2(-3, 0)) <= 4.4
 			):
 				near += 1
-		assert_eq(view.outlined_wisps(), near, "every wisp within 4 m outlined (tick %d)" % k)
+		assert_eq(view.outlined_wisps(), near, "every wisp within 4.4 m outlined (tick %d)" % k)
 		most = maxi(most, near)
 		if k % 2 == 1:
 			low_most = maxi(low_most, view.outlined_wisps())
 	assert_gt(most, 0, "the bloom reached you")
 	assert_gt(low_most, 0, "Effects density Low keeps the outlines")
+
+
+func test_darkness_hides_whole_hostile_shots_until_they_reach_actual_light() -> void:
+	var s := _fight()
+	var w: World = s[0]
+	var reader := WorldReader.new(w)
+	var fb := FireballViews.new()
+	add_child_autofree(fb)
+	var actors := ActorViews.new()
+	add_child_autofree(actors)
+	var shades := ShadeViews.new()
+	add_child_autofree(shades)
+	var at := Vector2(-2, -2)
+	_step(w, shades, reader, at, 2)
+	w.bosses.shade_dark = 1
+	# The first four are in light (also exercise native batching). The fifth is just
+	# past its edge, and the final two share a dark spot near an unlit lantern.
+	for k in 7:
+		var p := at + Vector2(0, 4.3 if k < 4 else 4.5)
+		if k >= 5:
+			p = Vector2(5.5, 0)
+		w.projectiles.add(100 + k, s[1], WorldReader.TEAM_ENEMY, p, Vector2.LEFT, 0.18, 60)
+		if k < 6:
+			w.projectiles.set_look(k, &"shade_wisp")
+	for lit in [false, true, false]:
+		w.bosses.lamp_t[1] = 100 if lit else 0
+		var before := w.state_hash()
+		actors.shots.sync(reader)
+		fb.sync(reader)
+		shades.sync(reader)
+		shades.advance(DT)
+		var count := 5 if lit else 4
+		assert_eq(fb.ball_count(&"shade_wisp"), count)
+		assert_eq(fb.core_count(&"shade_wisp"), count)
+		assert_eq(fb.edge_count(&"shade_wisp"), count)
+		assert_eq(fb.trail_count(&"shade_wisp"), count)
+		assert_eq(shades.outlined_wisps(), 4)
+		assert_eq(actors.shots.node(106) != null, lit, "plain bolts use the same reveal rule")
+		assert_eq(w.state_hash(), before, "masking never changes flight or collision")
+	w.bosses.shade_dark = 0
+	fb.sync(reader)
+	assert_eq(fb.ball_count(&"shade_wisp"), 6, "every surviving wisp returns in full light")
+
+
+func test_last_lamp_restores_the_stage_and_shows_one_vulnerable_cue() -> void:
+	var s := _fight()
+	var w: World = s[0]
+	var reader := WorldReader.new(w)
+	var view := ShadeViews.new()
+	add_child_autofree(view)
+	var stage := StageView.new()
+	add_child_autofree(stage)
+	stage.sun = DirectionalLight3D.new()
+	stage.add_child(stage.sun)
+	stage.sun.light_energy = 1.8
+	stage.environment = Environment.new()
+	stage.environment.ambient_light_energy = 0.7
+	view.stage = stage
+	var cue := BossVulnerableViews.new()
+	add_child_autofree(cue)
+	var audio := AudioEvents.new()
+	_step(w, view, reader, Vector2(-2, -2), 2)
+	w.bosses.shade_dark = 1
+	_step(w, view, reader, Vector2(-2, -2), 60)
+	assert_lt(stage.sun.light_energy, 0.4)
+	audio._shade_light(reader, [])
+	w.bosses.lamp_t = PackedInt32Array([120, 120, 120, 0])
+	_step(w, view, reader, Vector2(-4.75, 0), 1)
+	var sounds := []
+	audio._shade_light(reader, sounds)
+	audio._shade_light(reader, sounds)
+	assert_eq(sounds.size(), 1)
+	assert_eq(sounds[0][0], &"boss_shade_relight")
+	assert_eq(view.lamps_lit(), 4)
+	assert_false(view.dark_quad.visible, "the last flame reveals the floor immediately")
+	assert_almost_eq(stage.sun.light_energy, 1.8, 0.001)
+	assert_almost_eq(stage.environment.ambient_light_energy, 0.7, 0.001)
+	cue.sync(reader)
+	assert_eq(cue.shown(), 1, "the standard gold vulnerability effect")
+	assert_eq(BossBarTones.tone_of(reader, reader.boss_index(), false), BossBarTones.VULNERABLE)
+	BossSignatures.on_boss_gone(w, s[1])
+	view.sync(reader)
+	view.advance(DT)
+	assert_eq(view.lamps_shown(), 0, "no floating posts after victory")

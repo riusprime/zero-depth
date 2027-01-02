@@ -3,7 +3,7 @@ extends RefCounted
 ## The set pieces of the Clockwork Judge, the Twin Wardens and the Foundry as beats of the shared rhythm (BossBeats;
 ## BossBeatKinds dispatches their kinds here): what begins each, whether it still runs and how a kneel stops it. Each
 ## mechanic's own module does the work; with the beat in its boss's order it no longer keeps a clock of its own.
-## - The Judge's Bell (JUDGE_BELL): its cast, its tolls and the Bell's Verdict (BossRewind.begin_bell).
+## - The Judge's Bell (JUDGE_BELL): the outward pattern and its reversal (BossRewind.begin_bell).
 ## - The Wardens' whole ward (TWIN_WARD): the violet Warden casts it; passed while it stands. The ward-breaking charge
 ##   (TWIN_CHARGE): the amber Warden's, only while the ward stands to be broken. Both wait for both bodies to stand
 ##   between attacks, whoever's turn it is: the rhythm holds both bodies meanwhile, so nothing overlaps, and waiting
@@ -77,7 +77,7 @@ static func running(w: World, i: int, kind: int) -> bool:
 	var fs := w.boss_fight
 	match kind:
 		BossBeatKinds.JUDGE_BELL:
-			return fs.time_bell_at >= 0 or fs.time_bv_at >= 0
+			return fs.time_bell_at >= 0
 		BossBeatKinds.TWIN_WARD:
 			var j := BossTwin.partner_of(w, i)
 			return j >= 0 and BossWard.casting(w, j)

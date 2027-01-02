@@ -16,6 +16,7 @@ signal back_pressed
 const STAGE := Rect2(-20, -430, 600, 800)
 
 var robe_cycler: LockCycler
+var equip_button: Button
 var affinity_cycler: OptionCycler
 var preview: RobePreview
 var desc: Label
@@ -93,6 +94,8 @@ func _init(
 	desc.custom_minimum_size = Vector2(AstralMenu.LIST_W + 120, 96)
 	AstralMenu.body(desc, AstralMenu.BODY_SIZE, AstralCardArt.TEXT)
 	box.add_child(desc)
+	equip_button = add_button("WARDROBE_EQUIP", equip_focused)
+	equip_button.name = "Equip"
 	add_button("UI_BACK", func() -> void: back_pressed.emit()).name = "Back"
 	add_hint("UI_MENU_HINT")
 	_show_desc()
@@ -152,6 +155,11 @@ func refresh_preview() -> void:
 		slot = RobePreview.Slot.LOCKED
 	elif id != worn_robe:
 		slot = RobePreview.Slot.OPEN
+	equip_button.text = "WARDROBE_EQUIPPED" if slot == RobePreview.Slot.WORN else "WARDROBE_EQUIP"
+	equip_button.disabled = slot != RobePreview.Slot.OPEN
+	if equip_button.disabled and equip_button.has_focus():
+		robe_cycler.grab_focus()
+	_show_desc()
 	preview.show_robe(look, bool(s["silhouette"]), slot)
 
 
@@ -174,6 +182,8 @@ func _show_desc() -> void:
 	for a: AffinityDefinition in _affinities:
 		if a.id == affinity:
 			desc.text = "%s\n%s" % [tr(a.desc_key), tr(a.cost_key)]
+			if robe_cycler.value() == "trinity" and robe_cycler.is_unlocked():
+				desc.text += "\n" + tr("ROBE_TRINITY_POWER")
 			return
 	desc.text = ""
 

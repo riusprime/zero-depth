@@ -152,9 +152,10 @@ func sync(reader: WorldReader) -> void:
 			face = legendary_face(self, face)
 		if reader.choice_jackpot(k):  # A jackpot card says so
 			face = jackpot_face(self, face)
+		var curse := reader.choice_curse(k)
+		if curse >= 0 and not face.has("curse_line"):
+			face["curse_line"] = CurseLook.down_line(self, reader, curse)
 		s.show_card(face)
-		var curse := reader.choice_curse(k)  # A cursed chest card says so
-		s.show_curse(CurseLook.down_line(self, reader, curse) if curse >= 0 else "")  # v0.6.0 CU
 	var chest := reader.reward_kind(r) == WorldReader.REWARD_CHEST
 	var title := (
 		tr("PICK_TITLE_CHEST") % reader.reward_price(r) if chest else tr("PICK_TITLE_ALTAR")
@@ -200,13 +201,13 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 		"gain": reader.card_forecast(code),  # What gets better, old → new (the sim's forecast)
 	}
 	if info.has("heal_chance"):
-		face.sentence = ci.tr("UI_VAMPIRIC_CHANCE") % int(info.heal_chance)
+		face.sentence = ci.tr("UI_VAMPIRIC_CHANCE") % str(info.heal_chance)
 	match int(info["type"]):
 		WorldReader.CARD_ABILITY:
 			face["tier"] = 3
 			CardGain.ability_face(ci, face)
 			var lvl := int(info["level"])
-			face["held_level"] = lvl - 1 if lvl > 1 else 0
+			face["held_level"] = int(face["gain"].get("old", maxi(0, lvl - 1)))
 			face["level_text"] = level_text(ci, face["held_level"], lvl)
 			face["tier_text"] = (
 				ci.tr("UI_CARD_ABILITY_NEW") if lvl <= 1 else ci.tr("UI_CARD_ABILITY_LEVEL") % lvl
@@ -247,8 +248,10 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 			face["form_color"] = AstralCardArt.ACCENT
 		WorldReader.CARD_SPELL:  # A spell card, its element's colour, "Spell · Lv N", the Replace line
 			spell_face(ci, info, face)
-		WorldReader.CARD_CURSE:  # A trade-off curse card: its name, its upside, rare
-			face["sentence"] = CurseLook.up_sentence(ci, reader, int(info["curse"]))
+		WorldReader.CARD_CURSE:
+			var curse := int(info["curse"])
+			face["sentence"] = CurseLook.up_sentence(ci, reader, curse)
+			face["curse_line"] = CurseLook.sentence(ci, reader, curse)
 			face["color"] = CurseLook.COLOR
 			face["tier_text"] = "%s · %s" % [ci.tr("UI_CARD_CURSE"), ci.tr("RARITY_RARE")]
 		_:

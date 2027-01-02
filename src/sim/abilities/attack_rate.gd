@@ -132,6 +132,8 @@ static func own_rate_at(w: World, stat_v: int, wand: int) -> int:
 	var r := maxi(
 		1, 1000 + curve(w.tuning, rated(w, stat_v + Starbound.haste_bonus(w)) - 1000 + wand)
 	)
+	if w.challenge_id == &"stillwater":
+		r = ChallengeCombat.rate(w, r)
 	return Curses.attack_speed(w, r)  # Heavy Hands multiplies the rate
 
 

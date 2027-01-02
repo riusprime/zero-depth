@@ -34,6 +34,7 @@ static func build(main: Main, prepared: Hud = null) -> Hud:
 		var marks := GroundControls.new(
 			main.driver.reader, main.hints, main.view.stage.floor_material
 		)
+		marks.follow_map(hud.minimap.inspection)
 		main.view.add_child(marks)
 	# Rewards: a pick is input; so is a shop action, a swap answer and a Constellation
 	for p: ModalPanel in [hud.pick_panel(), hud.shop.panel, hud.swap, hud.constellation]:

@@ -187,13 +187,19 @@ func _pad_button() -> InputEventJoypadButton:
 	return b
 
 
-func test_charges_show_only_above_one() -> void:
+func test_a_ready_charge_remains_visible_during_recharge() -> void:
 	var w := _world(&"gun", true)
 	var s := _squares()
 	var r := WorldReader.new(w)
-	w.ab.blink_charges = 1
+	w.blink_cd = 30
+	w.ab.blink_charges = 0
 	s.sync(r)
 	assert_false(s.charges_shown(&"blink"))
+	w.ab.blink_charges = 1
+	s.sync(r)
+	assert_true(s.charges_shown(&"blink"))
+	assert_false(s.slot_of(&"blink")["cooling"])
+	w.blink_cd = 0
 	w.ab.blink_charges = 2
 	s.sync(r)
 	assert_true(s.charges_shown(&"blink"))

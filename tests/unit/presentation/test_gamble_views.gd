@@ -472,3 +472,42 @@ func test_a_fail_under_reduced_motion_does_not_jolt_but_still_cracks() -> void:
 	assert_eq(drop, 0.0, "no jolt")
 	assert_true(view.cracked(), "the cracks still show")
 	ViewPrefs.reduced_motion = old
+
+
+func test_price_and_reel_move_on_return_without_replaying_a_saved_win() -> void:
+	var old := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = false
+	var made := _hud_with_shrine(true)
+	var w: World = made[0]
+	var reader: WorldReader = made[1]
+	var hud: GambleHud = made[2]
+	var before := hud.roll.center_of(0)
+	hud.roll._process(1.2)
+	assert_eq(hud.roll.phase_of(0), GambleRoll.Phase.SPIN, "a hitch cannot skip the whole reel")
+	_run(hud.roll, 0.3)
+	assert_lt(hud.roll.center_of(0).y, before.y)
+	_run(hud.roll, 2.0)
+	assert_eq(hud.roll.arrived, 1)
+	var view := GambleShrineView.new()
+	add_child_autofree(view)
+	view.setup(reader.gamble_pos())
+	view.sync(reader)
+	assert_false(view.spinning(), "a saved win is already settled")
+	for visit in 2:
+		w.actors.set_pos(0, reader.gamble_pos())
+		view.sync(reader)
+		assert_true(view.price_label.visible)
+		var start := view._price_gem.rotation.y
+		view._process(0.26)
+		assert_ne(view._price_gem.rotation.y, start, "the floating shard still turns")
+		w.actors.set_pos(0, Vector2(30, 0))
+		view.sync(reader)
+		assert_false(view.price_label.visible)
+	ViewPrefs.reduced_motion = true
+	w.actors.set_pos(0, reader.gamble_pos())
+	view.sync(reader)
+	view._process(0.2)
+	assert_almost_eq(view.price_label.position.y, GambleShrineView.PRICE_Y, 0.0001)
+	assert_eq(view._price_gem.rotation.y, 0.0)
+	ViewPrefs.reduced_motion = old
+	await wait_process_frames(2)

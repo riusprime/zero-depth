@@ -193,7 +193,17 @@ func test_the_wardrobe_shows_the_locked_epic_robes_as_black_silhouettes() -> voi
 		assert_true(p.preview.silhouette, "%s: a silhouette" % id)
 		assert_not_null(p.preview.avatar.epic, "%s: in its own epic shape" % id)
 		await get_tree().process_frame
+		assert_false(p.preview.avatar.runes.visible)
 		for m: Node in p.preview.avatar.find_children("*", "GeometryInstance3D", true, false):
+			if (
+				m is MultiMeshInstance3D
+				or m is CPUParticles3D
+				or (m is MeshInstance3D and m.mesh is QuadMesh)
+			):
+				assert_false(m.is_visible_in_tree(), "%s: no opaque %s" % [id, m.name])
+				continue
+			if not m.is_visible_in_tree():
+				continue
 			var mat := (m as GeometryInstance3D).material_override as StandardMaterial3D
 			assert_true(
 				mat != null and mat.albedo_color == Color.BLACK, "%s: %s black" % [id, m.name]
@@ -214,7 +224,7 @@ func test_the_wardrobe_panel_reads_in_spanish() -> void:
 	var p := _panel()
 	p.affinity_cycler.step(5)
 	assert_true(p.affinity_cycler.text.contains("Guardián"), "the affinity's name in Spanish")
-	assert_true(p.desc.text.contains("Una guarda bloquea"), "its line in Spanish")
+	assert_true(p.desc.text.contains("Bloquea un golpe"), "its line in Spanish")
 	TranslationServer.set_locale("en")
 
 

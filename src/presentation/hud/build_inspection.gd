@@ -1,120 +1,100 @@
 class_name BuildInspection
 extends Control
-## One held map action. No pause, focus change or gameplay button on release.
-const SECTIONS := ["KIT_ITEMS", "KIT_SYNERGIES", "KIT_POWERS", "KIT_STARS", "KIT_STATS"]
-const GOLD := Color("#F7D69B")
-const ICE := Color("#ACE9E5")
-var scroll := ScrollContainer.new()
+## A compact build summary under the full map. Keep the full build in Pause.
+## The source rows stay attached so pickup flights still know their targets.
+
+const BADGES := 3
+const FOOT := 48.0
+const BADGE_SCALE := 0.7
+var _panel := Panel.new()
+var _title := HudStyle.label(17, true)
 var _rows: Array[Control] = []
-var _headers: Array[Label] = []
-var _title := HudStyle.label(27, true)
-var _empty := HudStyle.label(18, false)
-var _hint := HudStyle.label(15, false)
-var _direction := 0.0
-var _fraction := 0.0
+var _footer := HBoxContainer.new()
+var _icons := Control.new()
+var _shown: Control
 
 
 func _init() -> void:
 	name = "BuildInspection"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	hide()
 
 
 func build(rows: Array[Control]) -> void:
 	_rows = rows
-	var background := ColorRect.new()
-	background.color = Color("#0608196A")
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.anchor_right = 0.41
-	panel.anchor_top = 0.15
-	panel.anchor_bottom = 0.81
-	panel.offset_left = 28
+	_panel.name = "Summary"
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#0C1126E8")
-	style.border_color = Color("#8C7895")
+	style.bg_color = Color(0.13, 0.16, 0.23, 0.38)
+	style.border_color = Color(1, 1, 1, 0.62)
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(14)
-	style.set_content_margin_all(20)
-	panel.add_theme_stylebox_override("panel", style)
-	add_child(panel)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 10)
-	panel.add_child(stack)
-	_title.add_theme_color_override("font_color", GOLD)
-	_title.clip_text = true
-	stack.add_child(_title)
-	stack.add_child(HSeparator.new())
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stack.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 10)
-	scroll.add_child(list)
-	list.add_child(_empty)
+	style.set_corner_radius_all(4)
+	_panel.add_theme_stylebox_override("panel", style)
+	add_child(_panel)
+	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	_footer.add_theme_constant_override("separation", 14)
+	_panel.add_child(_footer)
+	_footer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_footer.offset_left = 6.0
+	_footer.offset_right = -6.0
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.add_theme_color_override("font_color", Color("f5f6ff"))
+	_title.add_theme_color_override("font_outline_color", Color("14141bba"))
+	_title.add_theme_constant_override("outline_size", 3)
+	_footer.add_child(_title)
+	_footer.add_child(_icons)
+	var reserve := Control.new()
+	reserve.hide()
+	add_child(reserve)
 	for i in rows.size():
-		var label := HudStyle.label(17, true)
-		label.add_theme_color_override("font_color", ICE)
-		_headers.append(label)
-		list.add_child(label)
 		var row := rows[i]
-		row.add_theme_constant_override("v_separation", 7)
-		row.add_theme_constant_override("h_separation", 9)
-		list.add_child(row)
-	_hint.add_theme_color_override("font_color", GOLD)
-	stack.add_child(_hint)
+		if i >= 2:
+			reserve.add_child(row)
+			continue
+		_icons.add_child(row)
+		row.scale = Vector2.ONE * BADGE_SCALE
+		row.add_theme_constant_override("h_separation", 6)
+	for control in [_panel, _footer, _icons, _title, reserve]:
+		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func inspect(reader: WorldReader, held: bool) -> void:
+	visible = held
 	if not held:
-		hide()
 		return
-	if not visible:
-		scroll.scroll_vertical = 0
-		_direction = 0
-		_fraction = 0.0
-		show()
-	var challenge := reader.challenge_id()
-	_title.text = (
-		tr("KIT_TITLE") if challenge == &"" else tr("CHALLENGE_" + String(challenge).to_upper())
-	)
-	_empty.text = tr("KIT_EMPTY")
-	_hint.text = tr("KIT_SCROLL")
-	var any := false
-	for i in _rows.size():
-		var row := _rows[i]
-		var live := row.visible and row.get_children().any(func(c: Node) -> bool: return c.visible)
-		_headers[i].text = tr(SECTIONS[i])
-		_headers[i].visible = live
-		any = any or live
-	_empty.visible = not any
-	_hint.visible = scroll.get_v_scroll_bar().visible
+	_title.text = _form(reader)
+	_badges(size.x - 42.0 - _title.get_combined_minimum_size().x)
 
 
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			scroll.scroll_vertical += 74 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -74
-			get_viewport().set_input_as_handled()
-	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_RIGHT_Y:
-		_direction = event.axis_value if absf(event.axis_value) > 0.35 else 0.0
+## Show the latest synergies, or recent pickups until a combo is made.
+func _badges(room: float) -> void:
+	_shown = _rows[1] if _rows[1].get_child_count() > 0 else _rows[0]
+	_rows[0].visible = _shown == _rows[0]
+	_rows[1].visible = _shown == _rows[1]
+	var n := _shown.get_child_count()
+	var width := 0.0
+	var height := 0.0
+	for i in range(n - 1, -1, -1):
+		var badge := _shown.get_child(i) as Control
+		var minimum := badge.get_combined_minimum_size()
+		var extra := minimum.x + (6.0 if width > 0 else 0.0)
+		badge.visible = i >= n - BADGES and (width + extra) * BADGE_SCALE <= room
+		if badge.visible:
+			width += extra
+			height = maxf(height, minimum.y)
+	_icons.visible = width > 0.0
+	_icons.custom_minimum_size = Vector2(ceilf(width * BADGE_SCALE), FOOT)
+	_shown.size = Vector2(ceilf(width) + 1, height)
+	_shown.position = Vector2(0, roundf((FOOT - height * BADGE_SCALE) * 0.5))
 
 
-func _process(delta: float) -> void:
-	if not is_visible_in_tree():
-		return
-	var dir := _direction
-	if Input.is_key_pressed(KEY_PAGEDOWN):
-		dir = 1.0
-	elif Input.is_key_pressed(KEY_PAGEUP):
-		dir = -1.0
-	if dir != 0.0:
-		_fraction += dir * 640.0 * delta
-		scroll.scroll_vertical += int(_fraction)
-		_fraction -= int(_fraction)
+func _form(reader: WorldReader) -> String:
+	var name_key := FormCardText.name_key_of(reader.attack_form_id())
+	if name_key != &"":
+		return tr(name_key)
+	var weapon := reader.weapon_id()
+	for a: Dictionary in reader.abilities():
+		if a.id == weapon:
+			return tr(a.name_key)
+	return ""

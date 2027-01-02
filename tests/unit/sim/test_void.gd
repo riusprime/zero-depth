@@ -69,10 +69,10 @@ func test_the_card_makes_the_shot_a_slow_void() -> void:
 	assert_true(VoidShots.is_void(s))
 	assert_eq(s.form, AttackSpec.Form.BOLT, "a projectile, thrown along the aim")
 	assert_eq(s.period_ticks, 36, "one every 0.6 s")
-	assert_almost_eq(s.speed / orb.speed, 0.6, 0.001, "0.6 × the orbs' speed")
+	assert_almost_eq(s.speed / orb.speed, 1.0 / 3.0, 0.001, "one third of basic speed")
 	assert_almost_eq(s.speed * s.life_ticks, orb.speed * orb.life_ticks, 0.1, "as far as an orb")
 	assert_eq(
-		[s.void_mm, s.void_tick_ticks, s.void_pull_mm, s.void_pull_mmps], [1000, 24, 3000, 1000]
+		[s.void_mm, s.void_tick_ticks, s.void_pull_mm, s.void_pull_mmps], [1000, 18, 3000, 1000]
 	)
 	assert_eq(s.damage, 20, "each aura hit 4 × the orb's 5, every 0.4 s")
 	var def: ItemDefinition = W.repo().get_def(&"items", &"gun_void")
@@ -91,15 +91,15 @@ func test_one_shot_every_point_six_seconds() -> void:
 	assert_eq(seen.size(), 10, "10 shots in 6 s")
 
 
-func test_it_passes_through_enemies_and_its_aura_hits_once_in_a_pass() -> void:
+func test_it_passes_through_enemies_and_its_aura_ticks_during_a_pass() -> void:
 	var w := _world()
 	W.run(w, 1, 0, W.S)
-	W.run(w, 34, 0, 0)
+	W.run(w, 62, 0, 0)
 	var far := 0.0
 	for i in _voids(w):
 		far = maxf(far, w.projectiles.pos_x[i])
 	assert_gt(far, 5.0, "past the enemy at 4 m: it went through")
-	assert_eq(_dealt(w, 1), [1, 20], "in as it came; out again before its next tick 0.4 s later")
+	assert_eq(_dealt(w, 1), [2, 40], "entry plus a second tick during contact")
 
 
 func test_the_aura_reaches_one_metre_from_its_centre_to_an_enemy_edge() -> void:
@@ -112,7 +112,7 @@ func test_the_aura_reaches_one_metre_from_its_centre_to_an_enemy_edge() -> void:
 	assert_eq(_dealt(w, 2)[0], 0, "1.45 m off (1.1 m to its edge): not hit")
 
 
-func test_single_target_dps_sits_with_the_orbs() -> void:
+func test_sustained_void_contact_rewards_the_unlock() -> void:
 	var w := _world()
 	W.run(w, 720, 0, W.S)
 	var v := _dealt(w, 1, 120, 720)
@@ -129,15 +129,13 @@ func test_single_target_dps_sits_with_the_orbs() -> void:
 			)
 		)
 	)
-	assert_between(
-		ratio, 0.9, 1.1, "with the orbs (≈ 0.9–1.1 ×): it trades raw damage for the pull"
-	)
+	assert_between(ratio, 1.8, 2.2, "sustained contact rewards keeping the target inside the hole")
 	for dist: float in [3.0, 6.0, 8.0]:
 		var d := _world([], [Vector2(dist, 0.0)])
 		W.run(d, 720, 0, W.S)
 		var r := float(_dealt(d, 1, 120, 720)[1]) / float(orbs[1])
 		gut.p("VP one target %.0f m out: ratio %.3f" % [dist, r])
-		assert_between(r, 0.85, 1.15, "%.0f m out" % dist)
+		assert_between(r, 1.75, 2.25, "%.0f m out" % dist)
 
 
 func test_the_pull_draws_toward_the_path_at_most_one_metre_a_second() -> void:
@@ -268,10 +266,10 @@ func test_the_elements_apply_on_the_aura_at_the_fair_rate() -> void:
 func test_its_state_is_hashed_only_while_it_waits_and_drops_with_the_shot() -> void:
 	var w := _world()
 	W.run(w, 1, 0, W.S)
-	W.run(w, 18, 0, 0)
+	W.run(w, 38, 0, 0)
 	assert_false(w.mx.void_shot.is_empty(), "the enemy waits for the shot's next tick")
 	assert_true(w.mx.touched())
-	W.run(w, 80, 0, 0)
+	W.run(w, 140, 0, 0)
 	assert_true(w.mx.void_shot.is_empty(), "the waits leave once their tick comes")
 	var a := _world()
 	var b := _world()
@@ -296,8 +294,8 @@ func test_the_void_row_offers_only_its_cards() -> void:
 	assert_true(BuildSlots.take(w, W.item(w, &"gun_void")))
 	assert_eq(AttackSlots.form_id(w), &"void")
 	var ring := W.item(w, &"gun_ring")
-	assert_true(AttackSlots.compatible(w, ring), "Void + Ring: on since FC3 (V1)")
-	assert_false(ItemPool.usable(w, ring), "v0.10.5 W3-P7: no gain measured, no longer offered")
+	assert_true(ItemPool.usable(w, ring), "Ring is available as another primary form")
+	assert_eq(AttackSlots.replaced_code(w, ring), W.item(w, &"gun_void"))
 	for id: StringName in [
 		&"halo_shot", &"gun_spiral", &"gun_swirl", &"gun_pierce", &"gun_threadline"
 	]:

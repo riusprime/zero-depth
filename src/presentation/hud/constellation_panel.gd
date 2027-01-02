@@ -36,7 +36,6 @@ func sync(reader: WorldReader) -> void:
 		s.visible = k < _count
 		if k < _count:
 			s.show_card(face(self, offer[k]))
-			s.show_curse("")
 	_price_icon.visible = false
 	_title.set_text(tr("CONST_PICK_TITLE"))
 	_hint.label.text = tr("CONST_PICK_HINT")

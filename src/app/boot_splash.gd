@@ -94,11 +94,20 @@ var _fade := 0.0
 
 func _ready() -> void:
 	layer = LAYER
-	if OS.get_cmdline_user_args().has("--studio-review"):
+	var models := OS.get_cmdline_user_args().has("--model-trial")
+	if models or OS.get_cmdline_user_args().has("--studio-review"):
 		_studio = true
 		_build()
 		_last_us = Time.get_ticks_usec()
-		_start_boot_read(STUDIO, "Studio review")
+		if models:
+			# The trial loads the character rigs immediately. Initialize them on
+			# the main thread after the cover has drawn, even with an empty cache.
+			set_process(false)
+			await get_tree().process_frame
+			_read_scene(_pending, "res://src/app/character_trial/trial.tscn")
+			_load_menu()
+		else:
+			_start_boot_read(STUDIO, "Studio review")
 		return
 	# Explicit preview launches only. Load by path to leave normal boots
 	# independent of presentation scripts until the background read.
@@ -301,7 +310,7 @@ func _load_menu() -> void:
 		set_process(false)
 		set_process_input(false)
 		if scene == null:
-			push_error("Could not load the Studio review room.")
+			push_error("Could not load the preview room.")
 			get_tree().quit(1)
 			return
 		get_tree().change_scene_to_packed.call_deferred(scene)

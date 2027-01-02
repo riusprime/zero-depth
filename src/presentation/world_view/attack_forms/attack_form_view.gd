@@ -52,6 +52,7 @@ const PATCH_FULL := 5
 const PATCH_MAX := 8
 const PATCH_DIM := 0.4
 const PATCH_DENSITY := {"low": 0.5, "medium": 0.75, "high": 1.0}
+const EmberBed := preload("ember_bed.gd")
 
 ## At most this many Detonation bursts
 ## and Arc Jump lines are drawn a frame; a line lasts StarboundFx.JUMP_TICKS (0.15 s). The rest deal their damage
@@ -77,6 +78,15 @@ var _sb_pool: StarboundFx
 var _fusion_fx := preload("fusion_fx.gd").new()
 var _fusion_marks: Array[Dictionary] = []
 var _spell_pool: SpellFx  # The spells' looks (SpellFx), made once a spell is held
+var _ember_pool := EmberBed.make_pool(PATCH_MAX)
+
+
+func _init() -> void:
+	super()
+	# PulseViews chooses the shot body first. Its first frame must never draw both bodies.
+	process_priority = 1
+	pools[&"ember_bed"] = _ember_pool
+	add_child(_ember_pool)
 
 
 # --- Live wiring ----------------------------------------------------------------------------------------------
@@ -289,7 +299,7 @@ func _sync_mx2_forms(reader: WorldReader) -> void:
 		# travelling ring's effects by this seed)
 		f["seed"] = _seed_at(r["from"], int(r["start"])) + _seed_at(r["vel"] * 50.0, 0)
 		_live_forms.append(f)
-		if int(look.get("ring_layout", 0)) > 0:
+		if int(look.get("ring_layout", 0)) > 0 and look["elements"].has("storm"):
 			order_rings.append(f)
 	_sync_ring_arcs(order_rings)
 	var el := reader.element_fx()
@@ -397,6 +407,9 @@ func _sync_ring_arcs(rings: Array[Dictionary]) -> void:
 
 ## The arcs _sync_ring_arcs adds are drawn here; every other live form as the canvas draws it.
 func _draw_live_form(f: Dictionary, now: float) -> void:
+	if f["kind"] == &"zone" and f["look"]["elements"].has("ember"):
+		_draw_ember_bed(f, now)
+		return
 	if f["kind"] != &"arc":
 		super(f, now)
 		return
@@ -414,6 +427,25 @@ func _draw_live_form(f: Dictionary, now: float) -> void:
 	_put(&"beam_edge", segment(a, b, 0.22), lit_color(look["edge"], 0.45 * fade, look["energy"]))
 	var pts: Array[Vector3] = [a.lerp(b, 0.5)]
 	_emit(f, look, pts, now, fade)
+
+
+## A low bed of coals and sparks for the hero's on-kill patch. Enemy burn
+## telegraphs keep their own silhouette and colour. All eight patches share one draw.
+func _draw_ember_bed(f: Dictionary, now: float) -> void:
+	var r := float(f["radius"])
+	var fade := float(f["fade"])
+	if fade <= 0.0 or _off_screen(f["pos"], r + CULL_PAD_M):
+		return
+	var c := SimPlane.to_3d(f["pos"], GROUND_H)
+	if vfx != null and not vfx._claim(&"ember_bed", c, maxf(0.35, r * 0.55)):
+		return
+	if _ember_pool.used == 0:
+		var mat := _ember_pool.material_override as ShaderMaterial
+		mat.set_shader_parameter(&"ember_time", 0.0 if ViewPrefs.reduced_motion else now / 60.0)
+		mat.set_shader_parameter(&"detail", 0.0 if ViewPrefs.reduced_motion else particle_scale())
+	var xf := Transform3D(Basis.from_scale(Vector3(r, minf(r, 1.2) * 0.62, r)), c)
+	if _put_in(_ember_pool, xf, Color(VfxLayer.FIRE_PATCH_TINT, fade * 0.68)) and vfx != null:
+		vfx._light_merged(c + Vector3.UP * 0.24, VfxLayer.WARM, 0.24 * fade, 1.0 + r, 2.5)
 
 
 static func _ring_arc(
@@ -545,17 +577,18 @@ func _sync_volley(reader: WorldReader) -> void:
 	):
 		return
 	_form.refresh(reader)
-	var aim := Kin.dir(reader.aim_angle()).angle()
+	var aim := Kin.dir(LatchedReader.shot_heading(reader)).angle()
+	var origin := LatchedReader.shot_origin(reader)
 	if _form.directions == AttackFormLooks.DIR_CIRCLE:
-		_push_cue(&"halo", aim, HALO_TICKS)
+		_push_cue(&"halo", aim, HALO_TICKS, origin)
 		return
 	if reader.seekers_active():
 		for k in 3:
-			_push_cue(&"muzzle", aim + SEEKER_FAN * (k - 1), MUZZLE_TICKS)
+			_push_cue(&"muzzle", aim + SEEKER_FAN * (k - 1), MUZZLE_TICKS, origin)
 		return
-	_push_cue(&"muzzle", aim, MUZZLE_TICKS)
+	_push_cue(&"muzzle", aim, MUZZLE_TICKS, origin)
 	if _form.directions == AttackFormLooks.DIR_BACK:
-		_push_cue(&"muzzle", aim + PI, MUZZLE_TICKS)
+		_push_cue(&"muzzle", aim + PI, MUZZLE_TICKS, origin)
 
 
 ## A volley cue `age` ticks in: the muzzle spark MUZZLE_M out along its aim, or the Halo ring at the hero's feet.
@@ -573,12 +606,12 @@ func _draw_cue(e: Dictionary, age: float) -> void:
 	HeroFx.muzzle(vfx, p, SimPlane.to_3d(d, 0.0), e["hot"], e["color"], u, int(e["seed"]))
 
 
-func _push_cue(kind: StringName, angle: float, life: float) -> void:
+func _push_cue(kind: StringName, angle: float, life: float, origin: Vector2) -> void:
 	volley_cues += 1
 	_push(
 		{
 			"kind": kind,
-			"origin": _player,
+			"origin": origin,
 			"angle": angle,
 			"start": float(_tick),
 			"life": life,

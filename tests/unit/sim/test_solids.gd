@@ -117,6 +117,7 @@ func _last_floor_world(seed_value: int) -> World:
 	Ascension.begin(last)
 	CombatLab.idle(last, Ascension.length_ticks(true) - 1)
 	assert_eq(last.solids.find(Solids.Kind.LOOP_DEVICE, 0), -1, "wait for the camera to return")
+	assert_eq(last.solids.find(Solids.Kind.ASCENSION, 0), -1, "no invisible portal wall")
 	CombatLab.idle(last, 1)
 	assert_eq(last.boss_flow.reveal_tick, -1)
 	return last
@@ -173,6 +174,7 @@ func test_the_loop_device_is_solid_and_stepping_to_it_still_enters() -> void:
 func test_the_ascension_portal_catches_a_walk_before_the_gate_plane() -> void:
 	var w := _last_floor_world(11)
 	var f := w.floor_layout
+	assert_gte(w.solids.find(Solids.Kind.ASCENSION, 0), 0)
 	var n := Kin.dir(f.portal_angle)
 	w.actors.set_pos(0, f.portal_pos + n * 3.0)
 	var mv := Vector2i(roundi(-n.x * 127.0), roundi(-n.y * 127.0))
@@ -182,3 +184,13 @@ func test_the_ascension_portal_catches_a_walk_before_the_gate_plane() -> void:
 		closest = minf(closest, Kin.length(w.player_pos() - f.portal_pos))
 	assert_eq(w.boss_flow.ascend_choice, Ascension.Choice.ASCENSION)
 	assert_gte(closest, w.actors.radius[0] + FloorLayout.GATE_HALF_DEPTH - 0.05)
+
+
+func test_walking_into_the_side_of_the_ascension_frame_cannot_pass_or_trigger_travel() -> void:
+	var w := _last_floor_world(11)
+	var f := w.floor_layout
+	var n := Kin.dir(f.portal_angle)
+	var centre := f.portal_pos + Vector2(-n.y, n.x) * 1.08
+	var closest := _drive(w, centre + n * 2.5, -n, centre)
+	assert_gte(closest, w.actors.radius[0] + FloorLayout.GATE_HALF_DEPTH - 0.05)
+	assert_eq(w.boss_flow.ascend_choice, Ascension.Choice.NONE)

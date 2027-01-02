@@ -1,15 +1,12 @@
 extends GutTest
 ## The Gatekeeper's rhythm from the real game: main.tscn, the dev panel (God on) spawns it, and it is watched through
-## the frames the game runs. From a kneel into a phase its first big beat begins about 3 s after it stands, and no
-## second big beat begins before the first one ends.
+## the frames the game runs. Phase two opens with seven seconds of shielded Stone Spikes.
+## The shield drops on release and the next quake waits for the lanes to end.
 
 const S := EnemyAi.State
 const M := BossAttackTable.Move
 const BOSS := &"gatekeeper"
-## The first beat is due this many ticks after the boss stands in the phase, give or take a few for the attack under
-## way and the frame the boss stood on.
-const FIRST_TICKS := 180
-const SLACK_TICKS := 45
+const BRACE_TICKS := 7 * SimTick.TICKS_PER_SECOND
 
 
 ## Boots, starts a run, God on, and spawns the boss through the dev panel. Returns [E2e, its id].
@@ -49,7 +46,7 @@ func _running(w: World, i: int) -> Array[String]:
 	return out
 
 
-func test_the_first_big_beat_comes_three_seconds_after_the_kneel_and_none_overlaps() -> void:
+func test_seven_second_brace_releases_the_spikes_before_the_first_quake() -> void:
 	var got: Array = await _reach()
 	var e: E2e = got[0]
 	var bid: int = got[1]
@@ -67,6 +64,10 @@ func test_the_first_big_beat_comes_three_seconds_after_the_kneel_and_none_overla
 	var first_end := -1
 	var second_begin := -1
 	var first := ""
+	var second := ""
+	var brace_start := -1
+	var release := -1
+	var wrong_shield := 0
 	var overlaps := 0
 	var prior: Array[String] = []
 	for k in 60 * 40:
@@ -81,6 +82,14 @@ func test_the_first_big_beat_comes_three_seconds_after_the_kneel_and_none_overla
 				stood = w.tick
 			continue
 		var on := _running(w, i)
+		if on.has("shock_lanes") and BossAi.attack_of(w, i).id == &"shock_lanes_brace":
+			var charging := w.actors.state[i] == S.WINDUP
+			if charging and brace_start < 0:
+				brace_start = w.tick - w.actors.state_t[i]
+			if not charging and release < 0:
+				release = w.tick - w.actors.state_t[i]
+			if BossDodge.shielded(w, i) != charging:
+				wrong_shield += 1
 		if on.size() > 1:
 			overlaps += 1
 		for name in on:
@@ -90,6 +99,7 @@ func test_the_first_big_beat_comes_three_seconds_after_the_kneel_and_none_overla
 					first = name
 				elif second_begin < 0 and first_end >= 0:
 					second_begin = w.tick
+					second = name
 				elif second_begin < 0:
 					second_begin = -2  # A second began before the first ended
 		if first_begin >= 0 and first_end < 0 and not on.has(first):
@@ -99,13 +109,12 @@ func test_the_first_big_beat_comes_three_seconds_after_the_kneel_and_none_overla
 			break
 	assert_gte(stood, 0, "the boss stood in phase 1 after its kneel")
 	assert_gte(first_begin, 0, "its first big beat began")
-	assert_eq(first, "quake", "the first beat is its quake")
-	assert_almost_eq(
-		float(first_begin - stood),
-		float(FIRST_TICKS),
-		float(SLACK_TICKS),
-		"the first beat begins about 3 s after it stands (%d ticks)" % (first_begin - stood)
-	)
+	assert_eq(first, "shock_lanes", "the first beat is the Stone Spikes warning")
+	assert_gte(brace_start, 0, "observed the phase-two brace")
+	assert_between(brace_start - stood, -1, 1, "the boss braces on standing")
+	assert_eq(release - brace_start, BRACE_TICKS, "exactly seven seconds before spikes move")
+	assert_eq(wrong_shield, 0, "the boss is protected only during the warning")
+	assert_eq(second, "quake", "the quake still follows the Stone Spikes")
 	assert_eq(overlaps, 0, "no two big beats at once")
 	assert_gt(first_end, first_begin, "the first beat ended")
 	assert_ne(second_begin, -2, "no second big beat began before the first one ended")

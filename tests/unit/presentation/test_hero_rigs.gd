@@ -36,6 +36,22 @@ func _move(h: PlayerAvatar, tick: int, at: Vector2, dash := false, dead := false
 	h.advance(dt)
 
 
+func test_keeper_hood_has_a_flat_panel_between_its_back_seams() -> void:
+	var actor := _mount(Heroes.Keeper)
+	var hood := actor.hood.get_node("KeeperHood") as MeshInstance3D
+	var verts := hood.mesh.get_faces()
+	var plane := hood.mesh.get_aabb().position.x
+	var back := 0
+	for i in range(0, verts.size(), 3):
+		var tri := verts.slice(i, i + 3)
+		if not is_equal_approx(maxf(tri[0].x, maxf(tri[1].x, tri[2].x)), plane):
+			continue
+		back += 1
+		for p: Vector3 in tri:
+			assert_true(absf(p.z) > 0.12 or absf(p.y) > 0.13, "no seam meeting at the centre")
+	assert_eq(back, 6, "eight seam points joined across the back")
+
+
 func test_two_joint_legs_keep_each_weight_bearing_sole_still_on_the_ground() -> void:
 	for rig: GDScript in Heroes.LINEUP:
 		var actor := _mount(rig)

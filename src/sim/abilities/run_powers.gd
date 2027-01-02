@@ -55,13 +55,27 @@ static func deposit(w: World, k: int, n: int) -> void:
 	w.power_bank[k] = mini(1 << 28, w.power_bank[k] + n)
 
 
+## While the beacon is charging, a shop or altar cannot consume its last
+## available rank. Lower ranks remain available as long as another still fits.
+static func _reserved(w: World, k: int) -> bool:
+	var at := w.ev.defend * Events.MAX_CHOICES
+	return (
+		at >= 0
+		and at < w.ev.roll_card.size()
+		and w.ev.roll_card[at] == Offers.power_code(k)
+		and next_rank(w, k) >= CAP[k]
+	)
+
+
 static func take(w: World, k: int) -> bool:
-	if k < 0 or k >= CAP.size() or copies(w, k) >= CAP[k]:
+	if k < 0 or k >= CAP.size() or copies(w, k) >= CAP[k] or _reserved(w, k):
+		return false
+	if w.challenge_id == &"three_of_a_kind" and ChallengeRules.power_swap(w, Offers.power_code(k)):
 		return false
 	var width := CAP.size() if k >= Kind.FLYWHEEL else int(Kind.FLYWHEEL)
 	if w.power_counts.size() < width:
 		w.power_counts.resize(width)
-	w.power_counts[k] += 1
+	w.power_counts[k] = next_rank(w, k)
 	PowerState.ensure(w)
 	return true
 
@@ -74,8 +88,15 @@ static func weapon(w: World) -> bool:
 	return PlayerBuild.has_gun(w) or PlayerBuild.has_blade(w) or familiar(w)
 
 
-static func can_take(w: World, k: int) -> bool:
-	if k < 0 or k >= CAP.size() or w.trial_spells != null or copies(w, k) >= CAP[k]:
+static func next_rank(w: World, k: int) -> int:
+	var held := copies(w, k)
+	return mini(held + ChallengeRules.rank_step(w), CAP[k]) if held > 0 else 1
+
+
+static func can_take(w: World, k: int, exchanging := false) -> bool:
+	if k < 0 or k >= CAP.size() or w.trial_spells != null:
+		return false
+	if not exchanging and (copies(w, k) >= CAP[k] or _reserved(w, k)):
 		return false
 	if k >= Kind.FLYWHEEL and (w.reward_powers & (1 << k)) == 0:
 		return false
@@ -137,16 +158,16 @@ static func info(w: World, k: int) -> Dictionary:
 		"desc_key": StringName(key + "_DESC"),
 		"gain_key": StringName(key + "_GAIN"),
 		"rarity": 1,
-		"level": mini(held + 1, CAP[k]),
+		"level": next_rank(w, k),
 		"held_level": held,
 		"max_level": CAP[k],
-		"amount": UNIT[k] * mini(held + 1, CAP[k])
+		"amount": UNIT[k] * next_rank(w, k)
 	}
 
 
 static func forecast(w: World, k: int) -> Dictionary:
 	var held := copies(w, k)
-	var level := mini(held + 1, CAP[k])
+	var level := next_rank(w, k)
 	return {
 		"kind": CardForecast.KIND_LEVEL,
 		"old": held,
@@ -165,7 +186,10 @@ static func into_offer(w: World, i: int, out: PackedInt32Array, shop := false) -
 	var serial := w.shop.rerolls if shop else w.rewards.ids[i]
 	var key := "loot:power:%d:%d:%d:%d" % [w.loop, w.floor_index, int(shop), serial]
 	var rng := RngStream.derive(w.seed_value, key)
-	if not rng.chance_permille(SHOP_ODDS if shop else ALTAR_ODDS):
+	var chance := SHOP_ODDS if shop else ALTAR_ODDS
+	if w.challenge_id == &"borrowed_power":
+		chance /= 2
+	if not rng.chance_permille(chance):
 		return out
 	var fits := 0
 	for c in out:

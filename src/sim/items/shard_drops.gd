@@ -6,7 +6,7 @@ extends RefCounted
 ##   (Rewards.on_kill, tick phase 9), the amount fixed then: the shrine, the shard-gain stat, the curse and the rune
 ##   affinity all apply at the kill, and Scavenger's crit bonus joins the same drop (RuleCards.on_kill). A drop
 ##   within MERGE_M of another adds to the nearest one instead (it keeps its spot). At most MAX_ON_FLOOR lie on a
-##   floor: past it, the oldest drop merges into its nearest neighbour.
+##   floor. At capacity, incoming value joins the nearest visible stack.
 ## - Pick-up: at tick phase 9 (after the item pickups) every drop within REACH_M × the pickup-range stat (Stats.reach)
 ##   of the live hero is taken: World.shards += its amount, with a SHARDS event at the drop (effect EFFECT). Hoarder
 ##   and the shop read World.shards, so they count only the shards taken.
@@ -26,15 +26,14 @@ static func drop(w: World, at: Vector2, amount: int) -> void:
 	if amount <= 0:
 		return
 	var s := w.shard_drops
-	var near := _nearest(s, at, -1)
-	if near >= 0 and (s.pos(near) - at).length_squared() <= MERGE_M * MERGE_M:
+	var near := _nearest(s, at)
+	if (
+		near >= 0
+		and (s.size() >= MAX_ON_FLOOR or (s.pos(near) - at).length_squared() <= MERGE_M * MERGE_M)
+	):
 		s.amounts[near] += amount
 		return
 	s.add(at, amount)
-	while s.size() > MAX_ON_FLOOR:
-		var into := _nearest(s, s.pos(0), 0)
-		s.amounts[into] += s.amounts[0]
-		s.remove_at(0)
 
 
 ## Tick phase 9 (after the item pickups): the live hero takes every drop in reach.
@@ -42,7 +41,7 @@ static func advance(w: World) -> void:
 	var s := w.shard_drops
 	if s.size() == 0 or w.player_dead():
 		return
-	var reach := Stats.reach(w, REACH_M)
+	var reach := Affinities.shard_reach(w, Stats.reach(w, REACH_M))
 	var p := w.player_pos()
 	if (
 		s.size() >= 4
@@ -72,12 +71,10 @@ static func collect_all(w: World) -> void:
 
 
 ## The drop nearest `at`, skipping index `skip` (-1 when none lies on the floor).
-static func _nearest(s: ShardDropStore, at: Vector2, skip: int) -> int:
+static func _nearest(s: ShardDropStore, at: Vector2) -> int:
 	var best := -1
 	var best_d := INF
 	for k in s.size():
-		if k == skip:
-			continue
 		var d := (s.pos(k) - at).length_squared()
 		if d < best_d:
 			best = k

@@ -68,6 +68,7 @@ var constellation_offer := PackedInt32Array()
 ## Passive copies and banked rewards carry across floors. PowerState owns
 ## active effects, counters, cooldowns and recording buffers for this floor.
 var reward_powers := 0
+var trinity_robe := false
 var power_counts := PackedInt32Array()
 var power_bank := PackedInt32Array()
 var powers: PowerState
@@ -441,6 +442,11 @@ var floor_count := 1
 ## across loops (0: floor_index, a world without a run; run_floor_index()), the threat T the loop adds
 ## (Curses.threat) and the per mille it adds to the hidden catch-up's caps (CatchUp).
 var challenge_id: StringName = &""
+## Compact contract state. RunCarry only transfers earned outcomes at the portal.
+var challenge_combat := PackedInt32Array()
+var challenge_offer := PackedInt32Array()
+var challenge_history := PackedInt32Array()
+var challenge_choice := -1
 var loop := 1
 var run_floor := 0
 var loop_threat := 0
@@ -924,12 +930,18 @@ func _step(frame: InputFrame) -> void:
 	# v0.8.0 N11 fix: while the hero arrives, phase 1c's hold comes before any choice: a swap opened meanwhile (the dev
 	# panel's grant) waits for the landing, instead of freezing the arrival with the HUD hidden.
 	var arriving := boss_flow != null and boss_flow.arrive_left > 0
-	# 1b. Rewards: while a 3-card choice is open, only the pick runs; the tick still counts. a new
-	# loop's Constellation pick (free, no skip) waits first.
+	# Floor rules take priority over a new loop's Constellation and ordinary rewards.
+	# Only the active pick advances while the world waits.
+	var challenge := not challenge_offer.is_empty()
 	var granting := swap_code >= 0 and swap_source == BuildSlots.Source.GRANT
 	var starry := not constellation_offer.is_empty()
-	if not arriving and (starry or granting or choosing >= 0 or shop.open or ev.open >= 0):
-		if starry:
+	if (
+		not arriving
+		and (challenge or starry or granting or choosing >= 0 or shop.open or ev.open >= 0)
+	):
+		if challenge:
+			ChallengeRules.choose(self, frame)
+		elif starry:
 			Constellations.choose(self, frame)
 		elif granting:
 			BuildSlots.choose_grant(self, frame)
@@ -969,6 +981,8 @@ func _step(frame: InputFrame) -> void:
 		tick += 1
 		return
 	Solids.step(self)  # A prop's footprint joins the walls once the hero is clear of it
+	if challenge_id == &"kings_guard" or challenge_id == &"stillwater":
+		ChallengeCombat.advance(self)
 	# 3. AI (the flow field refreshes on fixed ticks).
 	var pp := phase_probe  # The perf probe's phase timer (null in play)
 	# The flood runs whole, natively, on those ticks (NativeNav).
@@ -1027,7 +1041,7 @@ func _step(frame: InputFrame) -> void:
 		pp.begin(&"dash_abilities")
 	ItemEffects.dash_hits(self, before_move)  # Items: Kinetic Dash.
 	if affinity != null:
-		Affinities.dash_shock(self, before_move)  # A2 Storm's crackle
+		Affinities.dash_hit(self, before_move)
 	if pp != null:
 		pp.begin(&"da.abilities")
 	Abilities.advance(self)  # Auto abilities, the blink shock, stat regen.
@@ -1188,6 +1202,7 @@ func _build_mods() -> void:
 	step_cache.erase(&"marks")
 	item_mods = ItemMods.build(item_tables, WandLock.lit(self, items_owned))  # Not a card The Fallen holds
 	ElementAbilities.fold_engines(self, item_mods)
+	Affinities.prepare_status(self)
 	Modifiers.invalidate(self)  # The specs compile again on their next read
 
 
@@ -1641,6 +1656,8 @@ func events_since(after_seq: int) -> Array[SimEvent]:
 
 func state_hash() -> String:
 	var h := StateHasher.new()
+	if challenge_id != &"":
+		ChallengeRules.hash_into(self, h)
 	h.add_int(tick)
 	h.add_int(freeze_ticks)
 	h.add_int(seed_value)
@@ -1815,6 +1832,8 @@ func state_hash() -> String:
 		affinity.hash_into(h)
 	if reward_powers != 0:
 		h.add_int(reward_powers)
+	if trinity_robe:
+		h.add_string("trinity")
 	if not locked_items.is_empty():  # Only runs with a card still locked (none: hashed as before)
 		h.add_ints(locked_items)
 	if collect != null:  # Only floors armed with a collectible

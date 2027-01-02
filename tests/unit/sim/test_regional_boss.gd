@@ -31,7 +31,7 @@ func test_native_brains_and_three_attack_sets_are_wired() -> void:
 		var t := w.boss_tables[10 + guardian]
 		assert_eq(t.phase_threshold, PackedInt32Array([1000, 660, 330]))
 		for phase in 3:
-			var count := phase + (3 if guardian == 1 else 2)
+			var count := phase + (3 if guardian == 1 or phase > 0 else 2)
 			assert_eq(t.phase_attacks[phase].size(), count)
 			if guardian == 1:
 				assert_true(t.phase_attacks[phase].has(t.attack_index(&"bell_peal")))
@@ -273,6 +273,66 @@ func test_solved_rope_pulls_the_hull_toward_the_last_anchor_for_a_sword_counter(
 	w.actors.set_pos(0, Vector2(-4, 2))
 	CombatLab.idle(w, 6)
 	assert_eq(w.actors.pos(1), previous, "anchor stays put when the player leaves")
+
+
+func test_bloom_and_chord_hit_only_on_the_indicated_beat() -> void:
+	for guardian in [0, 2]:
+		var id := &"root_bloom" if guardian == 0 else &"silk_chord"
+		for k in 5:
+			var w := _world(guardian, 1, false)
+			BossLab.start(w, 1, id)
+			var d := _read(w)
+			assert_eq(d.sequence.size(), 5)
+			var beat: int = d.sequence[k].left
+			w.actors.invuln[0] = 500
+			CombatLab.idle(w, beat - 1)
+			var next: Dictionary = _read(w).sequence[0]
+			assert_eq(next.index, k)
+			assert_eq(next.left, 1)
+			var lane: Obb = next.lane
+			w.actors.set_pos(0, lane.center - lane.axis_u * (lane.half.x - 4.))
+			w.actors.invuln[0] = 0
+			w.bosses.hit[0] = 0
+			var health := w.actors.hp[0]
+			CombatLab.idle(w, 1)
+			assert_lt(w.actors.hp[0], health, "%s beat %d" % [id, k])
+
+
+func test_bloom_leaves_a_walkable_corridor_between_rows() -> void:
+	var w := _world(0, 2, false)
+	BossLab.start(w, 1, &"root_bloom")
+	CombatLab.idle(w, 35)
+	var lane: Obb = _read(w).sequence[2].lane
+	w.actors.set_pos(0, w.player_pos() + lane.axis_v * 1.9)
+	var hp := w.actors.hp[0]
+	CombatLab.idle(w, 170)
+	assert_eq(w.actors.hp[0], hp)
+	assert_true(_read(w).sequence.is_empty())
+
+
+func test_either_mooring_removes_only_the_middle_thread_across_resume() -> void:
+	for anchor in 2:
+		var w := _world(2, 2, false)
+		BossLab.start(w, 1, &"silk_chord")
+		CombatLab.idle(w, 30)
+		var start := w.player_pos()
+		w.actors.set_pos(0, _read(w).spots[anchor])
+		CombatLab.idle(w, 1)
+		var d := _read(w)
+		assert_eq(d.solved, 1 << anchor)
+		assert_false(d.window)
+		assert_eq(d.wind, Vector2.ZERO)
+		assert_eq(d.sequence.map(func(row: Dictionary): return row.index), [0, 1, 3, 4])
+		w.actors.set_pos(0, start)
+		var restored := BossLab.world()
+		assert_eq(WorldSnapshot.apply(restored, WorldSnapshot.take(w)), "")
+		for fight: World in [w, restored]:
+			var hp := fight.actors.hp[0]
+			CombatLab.idle(fight, 215)
+			assert_eq(fight.actors.hp[0], hp)
+			assert_eq(_read(fight).state, &"recover")
+			assert_false(WorldReader.new(fight).boss_stunned(1))
+		assert_eq(w.state_hash(), restored.state_hash())
 
 
 func test_defeat_clears_the_wind_and_reader() -> void:

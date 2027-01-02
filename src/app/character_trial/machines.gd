@@ -8,7 +8,10 @@ const Danger := preload("danger_shots.gd")
 const Tailored := preload("res://src/presentation/world_view/tailored_avatar.gd")
 const Cut := preload("mason_cut.gd")
 const Rig := preload("machine_rig.gd")
+const Painted := preload("painted_spirit.gd")
+const Ram := preload("ram.gd")
 const Beasts := preload("menagerie.gd")
+const Bursts := preload("spirit_bursts.gd")
 const Hunt := preload("hunt.gd")
 const Parts := preload("workshop.gd")
 const PART := Parts.Part
@@ -17,6 +20,7 @@ const ICE := Color("#47E7FF")
 const GOLD := Color("#FFB54A")
 const WHITE := Color("#FFF1D1")
 const MINT := Color("#65FFCF")
+const PRISM_RAY := Color("#B249FF")
 const STEEL := Color("#333346")
 
 var audio: AudioDirector
@@ -24,6 +28,7 @@ var world: Trial
 var _items: Array[Beasts] = []
 var _cells: Array[Node3D] = []
 var _guardian: Beasts
+var _bursts: Bursts
 var _forms := {}
 var _species := Hunt.BASE
 var _allies: Array[Beasts] = []
@@ -87,9 +92,13 @@ func build(w: Trial, hero: PlayerAvatar, pose_now := true) -> void:
 		Trial.Kit.CRESCENT:
 			if _drawing != null:
 				for kind in Beasts.Models.FUR.size():
+					if kind == Beasts.Kind.RAM or Painted.MODELS.has(kind):
+						continue
 					var prototype := Beasts.new()
 					_forms[kind] = Beasts.Rig.bake(prototype, kind)
 					prototype.free()
+			_bursts = Bursts.new()
+			add_child(_bursts)
 			_species = w.hunt.form
 			for i in 2:
 				_items.append(_spirit(_species, i))
@@ -112,6 +121,7 @@ func build(w: Trial, hero: PlayerAvatar, pose_now := true) -> void:
 				_cylinder(cell, -0.472, 0.193, 0.027, MINT, true)
 				_cells.append(cell)
 			_battery = _part(self)
+			_battery.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 			_cell(_battery)
 			_display = Display.new()
 			add_child(_display)
@@ -182,7 +192,13 @@ func _cell(parent: Node3D) -> void:
 
 
 func _spirit(kind: int, index: int) -> Beasts:
-	var pet := Beasts.new()
+	var pet: Beasts
+	if kind == Beasts.Kind.RAM:
+		pet = Ram.new()
+	elif Painted.MODELS.has(kind):
+		pet = Painted.new()
+	else:
+		pet = Beasts.new()
 	add_child(pet)
 	pet.build(kind, index, _forms, _drawing)
 	return pet
@@ -321,7 +337,10 @@ func sync() -> void:
 			item.hide()
 	if _hero is Tailored:
 		var pulse := world.cast_tick >= 0 and world.cast_tick != _last_cast
-		(_hero as Tailored).command(world.attacking(), pulse, world.hunt.returning > 0)
+		var throw_angle := -1
+		if pulse and world.machine.tool.get("start", -1) == world.cast_tick:
+			throw_angle = world.machine.tool.get("facing", -1)
+		(_hero as Tailored).command(world.attacking(), pulse, world.hunt.returning > 0, throw_angle)
 		_last_cast = world.cast_tick
 	_elements.clear()
 	if world.campaign:
@@ -329,9 +348,11 @@ func sync() -> void:
 		if ElementLooks.first(elements) != &"":
 			_elements = ElementLooks.pair(elements)
 	var p := world.player_pos()
-	_ring(p, 0.62, Color(ICE, 0.65), 0.032)
+	if world.mode == Trial.Kit.WORKSHOP:
+		_ring(p, 0.62, Color(ICE, 0.65), 0.032)
 	match world.mode:
 		Trial.Kit.CRESCENT:
+			_bursts.begin(world.tick)
 			_hunter_view()
 		Trial.Kit.WORKSHOP:
 			_workshop_view()
@@ -346,6 +367,9 @@ func sync() -> void:
 		if age >= span:
 			continue
 		var t := age / span
+		if _bursts and fx.style in [&"bite", &"ward", &"guardian", &"recall", &"echo"]:
+			_bursts.hit(fx, SimPlane.to_3d(fx.pos, _ground_height(fx.pos)), t, _pack_fx)
+			continue
 		var glow := GOLD if fx.style == &"press" else ICE
 		match fx.style:
 			&"magnet":
@@ -376,7 +400,7 @@ func sync() -> void:
 			continue
 		if fx.style == &"swap":
 			_beam(fx.pos, fx.end, 0.45 * (1 - t), Color("#D1AEFF"), 0.84)
-		elif fx.style == &"rivet":
+		elif fx.style in [&"rivet", &"sentry_shot"]:
 			_beam(fx.pos, fx.end, 0.08 * (1 - t), Color(GOLD, 1 - t), 0.77)
 		elif fx.style in [&"arc", &"wire", &"drive"]:
 			_beam(fx.pos, fx.end, fx.r * (1 - t), Color(glow, 1 - t), 0.62)
@@ -448,19 +472,25 @@ func _host_view(hunt: Hunt) -> void:
 				pet.queue_free()
 			pet = _spirit(ally.kind, 6 + k)
 			_allies[k] = pet
-		pet.pose(ally.pos, ally.face, world.tick, ally.hit, 0.62)
-		_shadow(ally.pos, 0.45)
+		if ally.kind == Hunt.Host.SENTINEL:
+			(pet as Painted).windup(ally.next - world.tick, world.tick - ally.hit)
+		pet.pose(ally.pos, ally.face, world.tick, ally.hit, 0.62, 0.0, _ground_height(ally.pos))
+		_shadow(ally.pos, 0.45, pet.position.y)
 	_guardian.visible = hunt.guard_until > world.tick
 	if _guardian.visible:
+		var left := hunt.guard_next - world.tick
+		(_guardian as Painted).windup(left, Stats.period(world, 54) - left)
 		_guardian.pose(
 			hunt.guard_pos,
 			hunt.guard_face,
 			world.tick,
 			hunt.guard_next - Stats.period(world, 54),
-			1.48
+			1.48,
+			0.0,
+			_ground_height(hunt.guard_pos)
 		)
-		_shadow(hunt.guard_pos, 1.09)
-		_ring(hunt.guard_pos, 1.18, Color(GOLD, 0.82), 0.065)
+		_shadow(hunt.guard_pos, 1.09, _guardian.position.y)
+		# The guardian carries its own lit crest. Only its actual strike gets a wave.
 
 
 func _brood_view(hunt: Hunt) -> void:
@@ -488,8 +518,10 @@ func _brood_view(hunt: Hunt) -> void:
 			sibling.visible = _young.size() == i
 			_young.append(sibling)
 		_young[i].show()
-		_young[i].pose(child.pos, child.face, world.tick, child.hit, 0.51)
-		_shadow(child.pos, 0.35)
+		_young[i].pose(
+			child.pos, child.face, world.tick, child.hit, 0.51, 0.0, _ground_height(child.pos)
+		)
+		_shadow(child.pos, 0.35, _young[i].position.y)
 		if hunt.form == Hunt.Form.MOONWHEEL and hunt.returning == 0:
 			_ring(child.anchor, child.orbit, Color(MINT, 0.29), 0.045)
 
@@ -508,9 +540,11 @@ func _hunter_view() -> void:
 		_ring(hunt.centre, hunt.orbit_radius(world), Color(ICE, 0.30), 0.05)
 	if hunt.form == Hunt.Form.STAMPEDE and hunt.flight == 0:
 		var p := world.player_pos()
-		_strip(
-			p, world.clip_path(p, p + Kin.dir(world.aim_angle) * 9, 0.15), 0.065, Color(ICE, 0.42)
-		)
+		# The player already has a team ring. Extend it with a single centre line.
+		var end := world.clip_path(p, p + Kin.dir(world.aim_angle) * hunt.order_reach(), 0.14)
+		var hue := Color(ThemePalette.color(&"player_core"), 0.78)
+		if end.distance_squared_to(p) > 0.55 * 0.55:
+			_strip(p.move_toward(end, 0.55), end, 0.039, hue, _ground_height(p) + 0.061)
 	for line in hunt.lines:
 		var color := GOLD if line.tether else MINT
 		if line.echo:
@@ -541,20 +575,27 @@ func _hunter_view() -> void:
 		var at := s.pos
 		if _forming_until >= 0:
 			at = world.player_pos() + Vector2(0.61, 0.61) * (1.0 if i == 0 else -1.0)
-		# Measure the stride on the sim plane, then lift paws and shadow onto the dais.
-		pet.position.y = 0.0
-		pet.pose(at, face, world.tick, s.hit, 0.89 + 0.073 * s.charge, leap)
-		pet.position.y = _ground_height(at)
+		if hunt.form == Hunt.Form.WARDENS:
+			var left := s.next_bite - world.tick
+			var distance := s.pos.distance_to(s.anchor)
+			var since := roundi((s.ripple - 0.19) / 0.18) if s.ripple > 0 else 100
+			(pet as Painted).windup(left if s.posted else -1, since, distance if s.posted else 0.0)
+		elif hunt.form == Hunt.Form.AMBUSH:
+			(pet as Painted).crouch = hunt.pouncing
+			if hunt.closing:
+				var progress := clampf(s.pos.distance_to(hunt.centre) / 2.85, 0, 1)
+				leap = 0.36 * sin(PI * progress)
+		pet.pose(at, face, world.tick, s.hit, 0.89 + 0.073 * s.charge, leap, _ground_height(at))
 		_shadow(at, 0.669, pet.position.y)
 		_halo(at, 0.51, 0.9, pet.position.y + 0.16)
 		if hunt.returning > 0:
 			var back := s.pos.move_toward(s.homeward, 1.35)
 			_beam(back, s.pos, 0.124, Color(MINT, 0.56), 0.39 + leap)
 		if s.posted and hunt.form == Hunt.Form.WARDENS:
-			_ring(s.anchor, 0.65, WHITE, 0.055)
+			if not s.pos.is_equal_approx(s.anchor):
+				_ring(s.anchor, 0.65, WHITE, 0.055, _ground_height(s.anchor) + 0.06)
 			if s.ripple > 0:
-				_ring(s.pos, s.ripple, ICE, 0.16, 0.21)
-				_ring(s.pos, maxf(0.1, s.ripple - 0.26), Color(ICE, 0.45), 0.065)
+				_bursts.front(pet.position, s.ripple, Bursts.ICE if i == 0 else Bursts.MOON)
 		if hunt.pouncing or hunt.closing:
 			_beam(s.pos, hunt.centre, 0.12, Color(MINT, 0.7), 0.58)
 			_ring(hunt.centre, 2.1, Color(MINT, 0.45), 0.06)
@@ -675,8 +716,10 @@ func _workshop_view() -> void:
 				_devices[i].queue_free()
 			var rig := Rig.new()
 			add_child(rig)
+			rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 			rig.build(m.form)
 			_devices[i] = rig
+		var fresh := not _devices[i].tracks(unit)
 		var base_y := _ground_height(unit.pos)
 		var landing_y := base_y
 		if m.form == Parts.Form.MORTAR and unit.landing >= world.tick:
@@ -693,11 +736,13 @@ func _workshop_view() -> void:
 			_ring(unit.pos, 1.48, Color("#FF6454") if unit.armed else STEEL, 0.065)
 		if m.form == Parts.Form.SAW:
 			_orb_view(i, unit, mods.radius(world))
+		if fresh and is_inside_tree():
+			_devices[i].reset_physics_interpolation()
 		if m.form == Parts.Form.PRISM:
 			if unit.active and not Heat.stalled(world):
-				_lane(unit.pos, unit.finish, 2 * mods.radius(world), Color(MINT, 0.25), 0.18)
-				_beam(unit.pos, unit.finish, 0.174, MINT, 0.8)
-				_ring(unit.finish, mods.radius(world), MINT, 0.075)
+				_lane(unit.pos, unit.finish, 2 * mods.radius(world), Color(PRISM_RAY, 0.25), 0.18)
+				_beam(unit.pos, unit.finish, 0.174, PRISM_RAY, 0.8)
+				_ring(unit.finish, mods.radius(world), PRISM_RAY, 0.075)
 		var col := ICE if unit.powered else GOLD
 		if unit.charged_until > world.tick:
 			col = MINT
@@ -929,6 +974,8 @@ func _one_shots() -> void:
 		if not audio:
 			continue
 		match fx.style:
+			&"sentry_shot":
+				audio.play(&"sentry_fire", fx.pos)
 			&"plate_hit":
 				audio.play(&"armor_hit", fx.pos, 0.9, -5.0)
 			&"machine_break":

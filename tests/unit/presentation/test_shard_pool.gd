@@ -37,6 +37,20 @@ func test_a_kill_throws_pieces_of_one_multimesh_not_nodes() -> void:
 	assert_eq(_pool(feel).count(), HitFeel.SHARDS)
 
 
+func test_swallowed_pieces_home_on_their_own_moving_void_without_more_draws() -> void:
+	var pool: ShardPool = add_child_autofree(ShardPool.new(StandardMaterial3D.new()))
+	pool.throw(Vector3.ZERO, Vector3(1, 3, 0), 0.16, 11)
+	pool.throw(Vector3.ZERO, Vector3(0, 2, 1), 0.16, 12)
+	for i in 15:
+		var dx := 1.0 + i / 30.0
+		pool.step(1.0 / 60.0, {11: Vector3(dx, 0.75, 0), 12: Vector3(-dx, 0.75, 0)})
+	assert_eq(pool.multimesh.visible_instance_count, 2)
+	assert_gt(pool.piece_position(0).x, 1.25)
+	assert_lt(pool.piece_position(1).x, -1.25)
+	pool.step(0.03)
+	assert_eq(pool.count(), 0)
+
+
 func test_forty_kills_make_no_node_after_the_first() -> void:
 	var s := _setup()
 	var feel: HitFeel = s[2]

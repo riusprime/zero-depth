@@ -94,6 +94,7 @@ var pack_fx: PackFx = null:
 		hold.pack = v if PACK_BOLTS else null
 		hold.trail_share = PACK_TRAIL_SHARE
 		hold.batch_projectiles = true
+		hold.frame_driven = true
 ## The shots the pack draws (by projectile id); AttackFormView skips its trail and rim for those.
 var hold := FormPackHold.new()
 ## Draw on every sync too (tests and tools that never run a frame); the game view turns it off, since each frame's
@@ -214,6 +215,11 @@ func _pack_group(key: String, ids: PackedInt32Array) -> void:
 func _process(_delta: float) -> void:
 	if not _now.is_empty() or _shown > 0:  # the frame after the last shot goes clears them
 		_draw(Engine.get_physics_interpolation_fraction())
+
+
+## The body, rim, particles and first segment all use the same shot's prior position.
+func position_at(id: int, pos: Vector2, fraction: float) -> Vector2:
+	return (_before.get(id, pos) as Vector2).lerp(pos, fraction)
 
 
 ## How many hero shots are drawn now (tests and the tour).
@@ -372,7 +378,7 @@ func _draw(f: float) -> void:
 		for k in n:
 			var id := ids[k]
 			var now: Vector2 = _now[id]
-			var p: Vector2 = (_before.get(id, now) as Vector2).lerp(now, f)
+			var p := position_at(id, now, f)
 			var r: float = float(_radius.get(id, 0.2)) * CORE_SCALE
 			var v: Vector2 = _vel.get(id, Vector2.RIGHT)
 			var d := v.normalized() if v.length() > 0.00001 else Vector2.RIGHT

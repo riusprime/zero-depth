@@ -3,6 +3,33 @@ extends GutTest
 const Regional := preload("res://src/presentation/world_view/regional_boss_view.gd")
 
 
+func test_foundry_uses_prepared_rig_only_for_the_first_unbatched_drone() -> void:
+	var before := ViewPrefs.enemy_vat
+	var views: ActorViews = add_child_autofree(ActorViews.new())
+	var w := CombatLab.world()
+	var reader := WorldReader.new(w)
+	ViewPrefs.enemy_vat = true
+	ForgePlateViews.prepare_drone(views, reader)
+	assert_null(views._forge_drone)
+	ViewPrefs.enemy_vat = false
+	ForgePlateViews.prepare_drone(views, reader)
+	var spare := views._forge_drone
+	assert_not_null(spare)
+	if spare != null:
+		assert_false(spare.visible)
+		assert_false(spare.can_process())
+		var id := w.add_enemy(ActorStore.Kind.BOMB_DRONE, Vector2(4, 0))
+		views.sync(reader)
+		assert_same(views.actor_node(id), spare)
+		assert_null(views._forge_drone)
+		assert_true(spare.visible)
+		assert_true(spare.can_process())
+		var second := w.add_enemy(ActorStore.Kind.BOMB_DRONE, Vector2(3, 0))
+		views.sync(reader)
+		assert_ne(views.actor_node(second), spare)
+	ViewPrefs.enemy_vat = before
+
+
 func test_hidden_sets_become_live_in_spawn_order_without_another_allocation() -> void:
 	var vat_before := ViewPrefs.enemy_vat
 	var shadow_before := ViewPrefs.enemy_shadows

@@ -4,26 +4,25 @@ extends Node3D
 ## single-colour shape): the Lantern Shade's dark, drawn from WorldReader.boss_light (EI-07: it reads; what is lit,
 ## what can be hit and which lantern burns are the sim's, BossShade).
 ## - The dark: a full-screen pass (ShadeDark.SHADER) finds each pixel's place on the floor from the depth buffer and
-##   lays a violet-black over it, except inside the sim's light (your 3.5 m circle, each lit lantern's pool). Layered:
+##   lays a violet-black over it, except inside the sim's light (your 4.4 m circle, each lit lantern's pool). Layered:
 ##   two drifting fog octaves break the dark and fray the light's edges, a vignette deepens the screen's corners, a
 ##   faint haze hangs inside the light, the lanterns' edges glow warm and yours cool. It ramps in over Lights Out's
 ##   4 s, stays its stretch (8 s) and lifts with a 0.4 s fade (NB4b: the dark comes and goes). It is drawn first of
 ##   the see-through things: every marker, telegraph, bar and strike effect draws over it (the dark never hides a
 ##   marker), while the floor, the bodies and the wisps' solid cores are darkened (the wisps glow only inside light).
-## - The lanterns: four iron lantern posts on the room's edge, each with a caged glass, a flickering flame, a warm
+## - The lanterns: four iron lantern posts around the Shade, each with a caged glass, a flickering flame, a warm
 ##   light, a warm pool of light on the floor (lamp_m wide, over the dark) and a burn ring that empties as its 6 s run
 ##   down (flickering in its last second). An out lantern is cold glass with an ember and a dashed violet ring on the
 ##   floor (where to relight it); it puffs smoke as it goes out and flares as you relight it.
 ## - Your light: a cool shimmering ring at its edge and a pale light over you.
-## - The wisps: every Shade wisp within 4 m of you shows a pale outline (never thinned by Effects density, and over
+## - The wisps: every Shade wisp in your light shows a pale outline (never thinned by Effects density, and over
 ##   the dark), and a soft glow that brightens as it nears you (Wisp Bloom brightening).
 ## Effects density Low halves the smoke and sparks and drops the fog's second octave; reduced motion slows the fog and
 ## the flicker. Nothing here decides an outcome.
 
 const MAX_LAMPS := 8
 const WISP_LOOK := &"shade_wisp"
-## Wisps within this of the hero always show their outline (BOSSES_4_5.md N4 fair rule).
-const OUTLINE_M := 4.0
+const HERO_LIGHT_M := 4.4
 const MAX_WISPS := 96
 const POST_H := 1.55
 const WARM := Color(1.0, 0.64, 0.28)
@@ -228,6 +227,7 @@ var _shown_dark := false
 ## The stage's sun and ambient levels before the dark, restored when it lifts.
 var _sun_base := -1.0
 var _ambient_base := -1.0
+var _dimmed := false
 
 
 func _init() -> void:
@@ -410,7 +410,7 @@ func _make_lamp() -> Dictionary:
 		"out_mat": out_mat,
 		"smoke": smoke,
 		"sparks": sparks,
-		"lit": true,
+		"lit": false,
 		"frac": 1.0,
 		"flare": 0.0,
 	}
@@ -470,12 +470,17 @@ func sync(reader: WorldReader) -> void:
 	_player = reader.player_pos()
 	_wisp_pos.clear()
 	if _light.is_empty():
+		for lamp: Dictionary in _lamps:
+			(lamp["root"] as Node3D).visible = false
+			lamp["lit"] = false
+			lamp["flare"] = 0.0
 		return
+	var reach := float(_light["light_m"])
 	for i in reader.projectile_count():
 		if StringName(reader.projectile_look(i)) != WISP_LOOK:
 			continue
 		var p := reader.projectile_pos(i)
-		if p.distance_to(_player) <= OUTLINE_M and _wisp_pos.size() < MAX_WISPS:
+		if p.distance_squared_to(_player) <= reach * reach and _wisp_pos.size() < MAX_WISPS:
 			_wisp_pos.append(SimPlane.to_3d(p, FireballViews.HEIGHT))
 	var lamps: Array = _light["lamps"]
 	while _lamps.size() < mini(lamps.size(), MAX_LAMPS):
@@ -484,6 +489,7 @@ func sync(reader: WorldReader) -> void:
 	for s: Dictionary in lamps:
 		mid += SimPlane.to_3d(s["pos"]) / float(maxi(1, lamps.size()))
 	var low := ViewPrefs.effects_density == "low"
+	var solved := bool(_light["exposed"]) and _shown_dark
 	for k in _lamps.size():
 		var lamp: Dictionary = _lamps[k]
 		var on := k < lamps.size()
@@ -503,16 +509,21 @@ func sync(reader: WorldReader) -> void:
 		(lamp["ring"] as MeshInstance3D).position = Vector3(0.36, 0.04, 0)
 		(lamp["out"] as MeshInstance3D).position = Vector3(0.36, 0.045, 0)
 		var lit := bool(s["lit"])
-		if lit != bool(lamp["lit"]) and bool(_light["dark"]):
+		if solved or (lit != bool(lamp["lit"]) and bool(_light["dark"])):
 			var burst: CPUParticles3D = lamp["sparks"] if lit else lamp["smoke"]
-			burst.amount = maxi(4, int(burst.amount / 2) if low else burst.amount)
+			var count := 22 if lit else 18
+			burst.amount = count / 2 if low else count
 			burst.restart()
 			lamp["flare"] = 1.0 if lit else 0.0
 		lamp["lit"] = lit
 		lamp["frac"] = float(s["frac"])
 	var r: float = _light["lamp_m"]
+	var touch_radius: float = _light["relight_m"]
 	for lamp: Dictionary in _lamps:
 		(lamp["pool"] as MeshInstance3D).scale = Vector3.ONE * r
+		# The dashed band sits at 86% of the quad's half-width. Match its radius to the
+		# player's actual centre-to-lamp contact distance, including the player's body.
+		(lamp["out"] as MeshInstance3D).scale = Vector3.ONE * (touch_radius / (0.85 * 0.86))
 	_hero_at = SimPlane.to_3d(_player, 0.06)
 
 
@@ -541,7 +552,10 @@ func advance(delta: float) -> void:
 			target = smoothstep(0.15, 1.0, float(_light["falling"]) / 1000.0)
 	# The dark ramps in over Lights Out's fall and lifts with a short fade (LIFT_RATE) when its stretch ends.
 	var rate := 1.5 if target >= _strength else LIFT_RATE
-	_strength = move_toward(_strength, target, delta * rate)
+	if _light.get("exposed", false):
+		_strength = 0.0  # The last flame reveals the arena on this frame.
+	else:
+		_strength = move_toward(_strength, target, delta * rate)
 	dark_quad.visible = _strength > 0.002
 	_dim_stage()
 	_set_dark("strength", _strength)
@@ -559,7 +573,7 @@ func advance(delta: float) -> void:
 	_hero_ring.visible = hero_on
 	_hero_light.light_energy = HERO_ENERGY * _strength
 	if hero_on:
-		var hr := float(_light.get("light_m", 3.5))
+		var hr := float(_light.get("light_m", HERO_LIGHT_M))
 		_hero_ring.position = _hero_at
 		_hero_ring.scale = Vector3(hr * 2.0, 1.0, hr * 2.0)
 		_hero_mat.set_shader_parameter("power", 0.7 * _strength)
@@ -581,12 +595,16 @@ func _settled() -> bool:
 func _dim_stage() -> void:
 	if stage == null or stage.sun == null or stage.environment == null:
 		return
-	if _strength <= 0.002:
+	if not _dimmed:
 		_sun_base = stage.sun.light_energy
 		_ambient_base = stage.environment.ambient_light_energy
+	if _strength <= 0.002:
+		if _dimmed:
+			stage.sun.light_energy = _sun_base
+			stage.environment.ambient_light_energy = _ambient_base
+			_dimmed = false
 		return
-	if _sun_base < 0.0:
-		return
+	_dimmed = true
 	stage.sun.light_energy = _sun_base * (1.0 - 0.88 * _strength)
 	stage.environment.ambient_light_energy = _ambient_base * (1.0 - 0.8 * _strength)
 
@@ -650,9 +668,10 @@ func _draw_wisps() -> void:
 	var mm := _wisps.multimesh
 	var n := 0
 	var me := SimPlane.to_3d(_player, FireballViews.HEIGHT)
+	var reach := float(_light.get("light_m", HERO_LIGHT_M))
 	for p in _wisp_pos:
 		var d := p.distance_to(me)
-		var near := clampf(1.0 - (d - 1.0) / (OUTLINE_M - 1.0), 0.0, 1.0)
+		var near := clampf(1.0 - (d - 1.0) / maxf(0.01, reach - 1.0), 0.0, 1.0)
 		var outline := 0.55 + 0.45 * near
 		var glow := near * near * (0.6 + 0.4 * sin(_clock * 9.0 + p.x))
 		mm.set_instance_transform(n, Transform3D(Basis().scaled(Vector3.ONE * 0.75), p))

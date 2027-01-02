@@ -20,6 +20,7 @@ const THUD := 0.35
 const THUD_M := 6.0
 const Y := 0.05
 const Strokes := preload("elite_strokes.gd")
+const BreakerWaves := preload("breaker_waves.gd")
 const CUT_S := .24
 const GOLD := Color("#F2C14E")
 const BEAM := Color("#B8FFF4")
@@ -78,6 +79,15 @@ var _arrive_tick := -1
 var _slams := {}
 var _warned := {}
 var _thud := false
+var _waves: Array[BreakerWaves] = []
+
+
+func _wave(k: int) -> BreakerWaves:
+	if k == _waves.size():
+		var n := BreakerWaves.new()
+		_waves.append(n)
+		add_child(n)
+	return _waves[k]
 
 
 ## True once for a slam that landed near the hero (WorldViewRoot thuds the camera).
@@ -96,6 +106,7 @@ func fx_count() -> int:
 ## piece once (their shaders and pipelines compile on the cover, not at the first elite).
 func prepare() -> void:
 	set_meta(ShaderWarmup.WARM_META, true)
+	_wave(0)
 	for use: StringName in PREFILL:
 		var idle: Array = _idle.get_or_add(use, [])
 		while idle.size() < int(PREFILL[use]):
@@ -142,6 +153,7 @@ func sync(reader: WorldReader) -> void:
 			_arrival(d["arrive_pos"])
 		_arrive_tick = int(d["arrive_tick"])
 	var seen := {}
+	var waves := 0
 	for i in reader.elite_indices():
 		var kind := reader.actor_kind(i)
 		var id := reader.actor_id(i)
@@ -150,6 +162,11 @@ func sync(reader: WorldReader) -> void:
 			_slams.erase(id)
 			continue
 		var tg := reader.telegraph(i)
+		if kind == WorldReader.KIND_BREAKER:
+			var mark := reader.breaker_waves(i)
+			if not mark.is_empty():
+				_wave(waves).sync(mark)
+				waves += 1
 		if tg.get("shape", &"") == &"disc":
 			_warned[id] = tg
 		if kind == WorldReader.KIND_RIFT_HUNTER and tg.get("shape", &"") == &"disc":
@@ -165,7 +182,7 @@ func sync(reader: WorldReader) -> void:
 			_slams[id] = true
 			var last: Dictionary = _warned.get(id, {})
 			var at: Vector2 = last.get("center", reader.actor_pos(i))
-			if kind == WorldReader.KIND_BREAKER:
+			if kind == WorldReader.KIND_BREAKER and not reader.breaker_charging(i):
 				_dust(at, float(last.get("radius", 3.0)))
 				if at.distance_to(reader.player_pos()) <= THUD_M:
 					_thud = true
@@ -175,6 +192,8 @@ func sync(reader: WorldReader) -> void:
 			_warned.erase(id)
 		if beam == null and not (striking and ability):
 			_slams.erase(id)
+	for k in range(waves, _waves.size()):
+		_waves[k].visible = false
 	for id in _marks.keys():
 		if not seen.has(id):
 			_park(_marks[id] as Node3D)

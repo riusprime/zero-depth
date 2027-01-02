@@ -13,7 +13,7 @@ extends RefCounted
 ##   closes the panel and keeps the event for later. A choice whose cost can't be paid or whose reward can't apply
 ##   is refused (the view greys it out and names why). The pedestal goes dark once a choice is taken.
 ## - Wandering Drone (cost DEFEND) counts the ticks you stand within the ring, spawns arriving twice as fast
-##   meanwhile, and pays its shards when done. (Owner, "Remove it": the Ambush Cache and its cost FIGHT
+##   meanwhile, and grants the displayed power when done. (Owner, "Remove it": the Ambush Cache and its cost FIGHT
 ##   are gone; a retired event keeps its place in the tables, EventCompiler.)
 ## - v0.8.0 N17 (owner O75: "we need to create a room for this that looks dark and uses the glyphs symbols around it
 ##   with a new model, and they need to appear once max per floor and 40% of floors not all the time"): the curse room.
@@ -29,7 +29,9 @@ extends RefCounted
 ##   draw takes a deep_only event first). Echo Mirror needs a raised stat (Need.STAT_RAISED) to be drawn at all.
 
 enum Cost { NONE, HP, MAX_HP, SHARDS, OVERHEAT, FIGHT, DEFEND }
-enum Reward { STAT_EPIC, STAT_ECHO, MOD, CHEST, OVERCLOCK, ABILITY_LEVEL, SHARDS, CLEANSE }
+enum Reward {
+	STAT_EPIC, STAT_ECHO, MOD, CHEST, OVERCLOCK, ABILITY_LEVEL, SHARDS, CLEANSE, POWER, PACT
+}
 enum Need { ANY, CURSE, HEAT, STAT_CARD, ABILITY, STAT_RAISED }
 enum State { READY, ACTIVE, DONE }
 
@@ -101,7 +103,7 @@ static func place(
 		_add(w, spot(layout, r, w.ev.rules)[0], r, e)
 	if curse_room < 0:
 		return
-	var c := draw_event(w, placed, POOL_CURSE)  # after the common draws: they stay as drawn
+	var c := draw_event(w, placed, POOL_CURSE)
 	if c < 0:
 		return
 	w.ev.curse_k = w.ev.size()
@@ -323,11 +325,29 @@ static func draw_event(w: World, placed: PackedInt32Array, pool: int = POOL_ANY)
 		var ok := t.min_floor <= w.floor_index and not placed.has(e)
 		ok = ok and needs_met(w, t.requires)
 		ok = ok and (deep or not t.deep_only)
-		ok = ok and (pool == POOL_ANY or t.curse_room == (pool == POOL_CURSE))
+		if pool == POOL_COMMON:
+			# Keep legacy events addressable for saved floors and the lab. Newly
+			# placed devices are the charge challenge or the one health trade.
+			ok = ok and t.id in [&"wandering_drone", &"unstable_core"]
+		elif pool == POOL_CURSE:
+			ok = ok and t.curse_room
+		if t.id == &"wound_spiral":
+			ok = ok and _can_bind_spiral(w)
 		weights.append(t.weight if ok else 0)
 		deep_weights.append(t.weight if ok and t.deep_only else 0)
 		any_deep = any_deep or (ok and t.deep_only and t.weight > 0)
 	return Offers.pick(w.ev.rng, deep_weights if any_deep else weights)
+
+
+static func _can_bind_spiral(w: World) -> bool:
+	if not PlayerBuild.has_gun(w) or w.challenge_id == &"overdrive":
+		return false
+	if Curses.has(w, Curses.Effect.CURVED_SHOTS):
+		return false
+	for idx in w.items_owned:
+		if idx >= 0 and idx < w.item_tables.size() and w.item_tables[idx].id == &"gun_spiral":
+			return false  # Legacy Spiral and the pact must never stack.
+	return true
 
 
 static func needs_met(w: World, need: int) -> bool:
@@ -373,7 +393,12 @@ static func interact(w: World) -> bool:
 	if k < 0:
 		return false
 	w.consume_buffered(InputFrame.INTERACT)
-	if w.ev.rolled[k] == 0:
+	# Keep a preview when the player walks away. A new build may make the
+	# original offer impossible before the player accepts the challenge.
+	if (
+		w.ev.rolled[k] == 0
+		or (table(w, k).reward[0] == Reward.POWER and not _reward_applies(w, k, 0))
+	):
 		roll(w, k)
 	w.ev.open = k
 	return true
@@ -387,6 +412,8 @@ static func roll(w: World, k: int) -> void:
 	for c in t.choice_count():
 		var code := -1
 		match t.reward[c]:
+			Reward.POWER:
+				code = _beacon_power(w)
 			Reward.STAT_EPIC:
 				code = _stat_card(w, Stats.Rarity.EPIC)
 			Reward.STAT_ECHO:
@@ -407,6 +434,20 @@ static func roll(w: World, k: int) -> void:
 		if curse >= 0:
 			cursed.append(curse)
 		w.ev.roll_curse[k * MAX_CHOICES + c] = curse
+
+
+static func _beacon_power(w: World) -> int:
+	var weights := PackedInt32Array()
+	var swaps := PackedInt32Array()
+	for i in RunPowers.IDS.size():
+		var ok := RunPowers.can_take(w, i)
+		var swap := ok and ChallengeRules.power_swap(w, Offers.power_code(i))
+		swaps.append(RunPowers.WEIGHT[i] if swap else 0)
+		weights.append(RunPowers.WEIGHT[i] if ok and not swap else 0)
+	# In Three of a Kind, prefer an upgrade. If all three are capped, the
+	# normal power replacement panel still lets the player claim the prize.
+	var idx := Offers.pick(w.ev.rng, swaps if weights.count(0) == weights.size() else weights)
+	return Offers.power_code(idx) if idx >= 0 else -1
 
 
 static func _stat_card(w: World, rarity: int) -> int:
@@ -505,6 +546,10 @@ static func _cost_block(w: World, k: int, c: int) -> int:
 static func _reward_applies(w: World, k: int, c: int) -> bool:
 	var code := w.ev.roll_card[k * MAX_CHOICES + c]
 	match table(w, k).reward[c]:
+		Reward.PACT:
+			return _can_bind_spiral(w)
+		Reward.POWER:
+			return code >= Offers.POWER_BASE and RunPowers.can_take(w, Offers.power_of(code))
 		Reward.STAT_EPIC, Reward.STAT_ECHO, Reward.MOD, Reward.ABILITY_LEVEL:
 			return Shop.can_apply(w, code)  # the shop's rule, the one rule (audit G-6)
 		Reward.CLEANSE:
@@ -584,7 +629,7 @@ static func cut_max_hp(w: World, permille: int) -> void:
 	w.actors.hp[0] = clampi(w.actors.hp[0], 1, w.actors.max_hp[0])
 
 
-## Tick phase 9, after the dead are removed: a defence held (its shards).
+## Pay the previewed reward once, after a full charge. Older saves can have no roll.
 static func advance(w: World) -> void:
 	var s := w.ev
 	if s.rng == null:
@@ -594,9 +639,28 @@ static func advance(w: World) -> void:
 			s.defend_ticks += 1
 		if s.defend_ticks >= s.defend_total:
 			var k := s.defend
-			pay_shards(w, k, s.defend_reward)
-			_finish(w, k)
 			s.defend = -1
+			if table(w, k).reward[0] == Reward.POWER:
+				var code := s.roll_card[k * MAX_CHOICES]
+				# Honour an accepted preview even if the player changed form
+				# while charging. A legacy save may have no preview at all.
+				var power := Offers.power_of(code)
+				if (
+					power < 0
+					or power >= RunPowers.CAP.size()
+					or RunPowers.copies(w, power) >= RunPowers.CAP[power]
+				):
+					code = _beacon_power(w)
+				if code < 0:
+					code = _stat_card(w, Stats.Rarity.EPIC)
+				if code >= 0:
+					var me := w.actors.ids[0]
+					var prize := w.emit_event(SimEvent.Kind.PICKUP, s.ids[k], me, me, s.pos(k))
+					prize.amount = code
+					Offers.apply(w, code)
+			else:
+				pay_shards(w, k, s.defend_reward)
+			_finish(w, k)
 
 
 ## Pays `per_floor` x the floor number shards (under the shard gain stat) from pedestal k, with a SHARDS event.

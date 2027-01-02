@@ -83,6 +83,27 @@ func test_a_drop_instance_sits_at_its_sim_place_with_its_turn() -> void:
 	assert_eq(turned.basis, Basis.from_euler(Vector3(0, turn, 0)), "and turns slowly")
 
 
+func test_overflow_grows_the_same_crystal_without_hiding_the_floor() -> void:
+	var w := CombatLab.world()
+	var r := WorldReader.new(w)
+	var s := _view()
+	var pos := Vector2(5, -3)
+	ShardDrops.drop(w, pos, 8)
+	s.sync(r)
+	var seq: int = r.shard_drop_seqs()[0]
+	var slot: int = s.drop_instance(seq)[4]
+	var original := s.drawn_transform(slot)
+	ShardDrops.drop(w, pos, 20)
+	s.sync(r)
+	var larger := s.drawn_transform(slot)
+	assert_gt(larger.basis.get_scale().x, original.basis.get_scale().x)
+	ShardDrops.drop(w, pos, 4096)
+	s.sync(r)
+	assert_eq(s.drop_instance(seq)[4], slot)
+	assert_eq(s.drawn_transform(slot).origin, original.origin)
+	assert_almost_eq(s.drawn_transform(slot).basis.get_scale().x, 1.6, 0.0001)
+
+
 func test_a_taken_drop_is_pulled_into_the_hero_and_its_instance_goes() -> void:
 	var w := CombatLab.world()
 	var r := WorldReader.new(w)

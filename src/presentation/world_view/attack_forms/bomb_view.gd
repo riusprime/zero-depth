@@ -11,11 +11,11 @@ extends Node3D
 ## blast") a no-element bomb keeps the fire explosion; each fuse sheds its element's sparks.
 ## Presentation only (EI-07): it reads the reader, never writes; a blast's life is sim ticks.
 
-const BOMBS_MAX := 16
-const BLASTS_MAX := 8
+const BOMBS_MAX := 256
+const BLASTS_MAX := 128
 ## The lightning rings drawn at once, and the ring shader's phase that puts its band at ARC_FRONT of the
 ## quad's half-width (0.25 + 0.72 u), so a ring of radius r is drawn at r / ARC_FRONT.
-const ARCS_MAX := 6
+const ARCS_MAX := 64
 const ARC_U := 0.7
 const ARC_FRONT := 0.754
 const BLAST_TICKS := 20.0
@@ -98,7 +98,7 @@ func _init() -> void:
 	var body := bomb_mesh()
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
-	for k in BOMBS_MAX:
+	for k in 16:
 		var b := MeshInstance3D.new()
 		b.mesh = body
 		b.visible = false
@@ -116,7 +116,7 @@ func _init() -> void:
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(2.0, 2.0)
 	var tex := FxTextures.get_tex("blast_ring")
-	for k in BLASTS_MAX:
+	for k in 8:
 		var m := ShaderMaterial.new()
 		m.shader = FxTextures.shader(RING_SHADER)
 		m.set_shader_parameter(&"has_tex", 1.0 if tex != null else 0.0)
@@ -130,7 +130,7 @@ func _init() -> void:
 		add_child(r)
 		_rings.append(r)
 		_ring_mat.append(m)
-	for k in ARCS_MAX:
+	for k in 6:
 		var m := ShaderMaterial.new()
 		m.shader = FxTextures.shader(RING_SHADER)
 		m.set_shader_parameter(&"has_tex", 0.0)
@@ -191,6 +191,16 @@ static func _mesh_of(arr: Array) -> ArrayMesh:
 
 
 ## Each tick: the bombs in flight and the blasts since the last sync.
+## Grow only after a real volley fills the prewarmed slots. Shared sparks and
+## arcs use one tint per build. Each blast needs its own phase and radius.
+func _slot(pool: Array[MeshInstance3D], index: int) -> MeshInstance3D:
+	if index == pool.size():
+		var item := pool[0].duplicate(0) as MeshInstance3D
+		add_child(item)
+		pool.append(item)
+	return pool[index]
+
+
 func sync(reader: WorldReader) -> void:
 	_tick = reader.tick()
 	if not _primed:
@@ -209,7 +219,7 @@ func sync(reader: WorldReader) -> void:
 		var p := reader.projectile_pos(i)
 		var at := SimPlane.to_3d(p, HEIGHT)
 		var spin := float(reader.projectile_id(i) * 37 % 360) + (p.x + p.y) * 140.0
-		var node := _bomb_nodes[bombs]
+		var node := _slot(_bomb_nodes, bombs)
 		node.visible = true
 		var s := BOMB_SIZE * reader.projectile_radius(i) / 0.3
 		node.transform = Transform3D(
@@ -219,7 +229,7 @@ func sync(reader: WorldReader) -> void:
 			),
 			at
 		)
-		var spark := _sparks[bombs]
+		var spark := _slot(_sparks, bombs)
 		spark.visible = true
 		spark.position = at + Vector3.UP * (0.62 * s)
 		spark.scale = Vector3.ONE * SPARK_SIZE
@@ -230,7 +240,7 @@ func sync(reader: WorldReader) -> void:
 		var kind: StringName = row["kind"]
 		if kind == &"ring":
 			if rings < ARCS_MAX:
-				var arc := _arcs[rings]
+				var arc := _slot(_arcs, rings)
 				var span: float = row["span"]
 				var g := clampf(float(row["age"]) / span, 0.0, 1.0) * float(row["r"]) / ARC_FRONT
 				arc.visible = g > 0.01
@@ -240,13 +250,13 @@ func sync(reader: WorldReader) -> void:
 				rings += 1
 		elif (kind == &"drop" or kind == &"mine") and bombs < BOMBS_MAX:
 			var spot := SimPlane.to_3d(row["pos"], HEIGHT * 0.5)
-			var node := _bomb_nodes[bombs]
+			var node := _slot(_bomb_nodes, bombs)
 			node.visible = true
 			var blink := kind == &"drop" and int(row["left"]) % 10 < 5  # a fuse's flicker
 			node.transform = Transform3D(
 				Basis.from_scale(Vector3.ONE * BOMB_SIZE * (1.15 if blink else 1.0)), spot
 			)
-			var spark := _sparks[bombs]
+			var spark := _slot(_sparks, bombs)
 			spark.visible = true
 			spark.position = spot + Vector3.UP * 0.4
 			spark.scale = Vector3.ONE * SPARK_SIZE
@@ -256,9 +266,9 @@ func sync(reader: WorldReader) -> void:
 		if row["kind"] == &"drop" or row["kind"] == &"mine":
 			waiting += 1
 	arcs = rings
-	for k in range(rings, ARCS_MAX):
+	for k in range(rings, _arcs.size()):
 		_arcs[k].visible = false
-	for k in range(bombs, BOMBS_MAX):
+	for k in range(bombs, _bomb_nodes.size()):
 		_bomb_nodes[k].visible = false
 		_sparks[k].visible = false
 	for e in reader.events_since(_last_seq):
@@ -287,7 +297,12 @@ func _draw_rings() -> void:
 			keep.append(b)
 	_live = keep
 	blasts = _live.size()
-	for k in BLASTS_MAX:
+	while _rings.size() < blasts:
+		var item := _slot(_rings, _rings.size())
+		var mat := _ring_mat[0].duplicate() as ShaderMaterial
+		item.material_override = mat
+		_ring_mat.append(mat)
+	for k in _rings.size():
 		var ring := _rings[k]
 		ring.visible = k < blasts
 		if k >= blasts:

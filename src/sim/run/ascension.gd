@@ -125,9 +125,21 @@ static func finish(w: World) -> void:
 	elif flow.reveal_tick < LOOP_AT and can_loop(w):
 		_announce(w, true)
 	flow.reveal_tick = -1
+	install_portal(w)
 	install_loop(w)
 	# If a device forms under the player, require a fresh approach.
 	flow.gate_underfoot = choice_at(w)
+
+
+## The stone backing of the dais occupies the same oriented footprint as its
+## model. The travel trigger reaches farther into the room, so a walk into the
+## beam still starts transit. Solids defers the wall if it forms under the hero.
+static func install_portal(w: World) -> void:
+	var f := w.floor_layout
+	if f == null or w.boss_flow == null or not w.boss_flow.ascension:
+		return
+	var half := Vector2(FloorLayout.GATE_HALF_DEPTH, FloorLayout.GATE_WIDTH * 0.5)
+	w.solids.add(Solids.Kind.ASCENSION, 0, f.portal_pos, half, f.portal_angle)
 
 
 static func install_loop(w: World) -> void:

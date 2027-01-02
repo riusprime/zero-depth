@@ -41,7 +41,7 @@ From loop 2 you can get much stronger. Loop 1 plays as before.
 - The explosions stay plain: Detonation is a small moon-blue blast, Arc Jump a thin line, and the meteor and the falling star come from the effect packs. No screen shake.
 
 ### Training Room
-A door at the bottom of the hub leads to a room with an endless dummy and a DPS meter. A terminal spawns enemies you have met, switches your weapon, adds any wand card you have seen at level 1 to 5, and resets the room. Your health never drops below 1 and nothing counts toward your progress.
+A door at the bottom of the hub leads to a room with an endless dummy and a DPS meter. A terminal spawns enemies you have met, switches your weapon, adds any build card you have seen at level 1 to 5, and resets the room. Your health never drops below 1 and nothing counts toward your progress.
 
 ### Loop rewards and records
 - Two new robes: Ouroboros (loop 3) and Abyssal (loop 5).
@@ -59,8 +59,8 @@ Enemies are weak to one form or element (x1.25) and resist another (x0.75). The 
 ### New cards
 Seven rule cards replace eight flat stat cards: Close Quarters, Third Strike, Reflex, Adrenaline, Vent Mend, Heat Shield and Scavenger. Damage, attack speed, max HP and crit chance stay.
 
-### Wand forecast
-The Build page shows a FORECAST under the wand: the spell read left to right and its numbers. The swap panel shows \"After the swap\".
+### Build forecast
+The Build page shows a FORECAST under the card row: the spell read left to right and its numbers. The swap panel shows \"After the swap\".
 
 ### A new Codex page
 A Lore page with nine entries.
@@ -164,7 +164,7 @@ Desde el ciclo 2 puedes volverte mucho más fuerte. El ciclo 1 se juega como ant
 - Las explosiones siguen siendo sencillas: la Detonación es un pequeño estallido azul luna, el Salto de arco una línea fina, y el meteoro y la estrella que cae vienen de los paquetes de efectos. Sin temblor de pantalla.
 
 ### Sala de entrenamiento
-Una puerta en la parte de abajo del refugio lleva a una sala con un muñeco infinito y un medidor de DPS. Una terminal invoca enemigos que ya conoces, cambia tu arma, añade cualquier carta de varita que hayas visto, de nivel 1 a 5, y reinicia la sala. Tu vida nunca baja de 1 y nada cuenta para tu progreso.
+Una puerta en la parte de abajo del refugio lleva a una sala con un muñeco infinito y un medidor de DPS. Una terminal invoca enemigos que ya conoces, cambia tu arma, añade cualquier carta de construcción que hayas visto, de nivel 1 a 5, y reinicia la sala. Tu vida nunca baja de 1 y nada cuenta para tu progreso.
 
 ### Recompensas y récords de ciclo
 - Dos túnicas nuevas: Uróboros (ciclo 3) y Abisal (ciclo 5).
@@ -182,8 +182,8 @@ Los enemigos son débiles contra una forma o un elemento (x1.25) y resisten otro
 ### Cartas nuevas
 Siete cartas de regla sustituyen a ocho cartas de estadística planas: Cuerpo a cuerpo, Tercer golpe, Reflejos, Adrenalina, Purga sanadora, Escudo térmico y Carroñero. Daño, velocidad de ataque, vida máxima y probabilidad de crítico se quedan.
 
-### Previsión de la varita
-La página Construcción muestra una PREVISIÓN bajo la varita: el hechizo leído de izquierda a derecha y sus números. El panel de cambio muestra \"Tras el cambio\".
+### Previsión de la construcción
+La página Construcción muestra una PREVISIÓN bajo la fila de cartas: el hechizo leído de izquierda a derecha y sus números. El panel de cambio muestra \"Tras el cambio\".
 
 ### Una página nueva en el Códice
 Una página de Historia con nueve entradas.

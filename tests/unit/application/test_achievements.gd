@@ -184,7 +184,7 @@ func test_the_book_expands_one_per_boss_and_biome_from_the_data() -> void:
 	assert_true(book.has(&"boss_warlord"))
 	assert_eq(book.size(), repo.count(&"achievements") - 2 + bosses + biomes)
 	# The base set excludes the achievements the two growing catalogs generate.
-	assert_eq(book.size() - bosses - biomes, 63, "base achievements plus mastery and challenges")
+	assert_eq(book.size() - bosses - biomes, 72, "base achievements plus mastery and challenges")
 	for id in [&"wispwood", &"belfry", &"hanging_market"]:
 		assert_true(book.has(StringName("biome_" + String(id))))
 	for id in [&"graftheart", &"tollmaster", &"silk_leviathan"]:

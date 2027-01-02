@@ -15,6 +15,7 @@ var shelf_label := Label.new()
 var lore_label := Label.new()
 var _list := VBoxContainer.new()
 var _shown: ArchiveTile
+var _seal := Control.new()
 var _companion: AstralButton
 
 
@@ -38,6 +39,11 @@ func _init(p_defs: Array[CollectibleDefinition], p_found: Array[bool]) -> void:
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 10)
 	panel.add_child(info)
+	_seal.name = "Seal"
+	_seal.custom_minimum_size.y = 210
+	_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_seal.draw.connect(_draw_seal)
+	info.add_child(_seal)
 	name_label.name = "EntryName"
 	AstralUi.title(name_label, 26)  # Cinzel, small caps under it, Atkinson body
 	shelf_label.name = "Shelf"
@@ -47,6 +53,7 @@ func _init(p_defs: Array[CollectibleDefinition], p_found: Array[bool]) -> void:
 	for l: Label in [name_label, shelf_label, lore_label]:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size = Vector2(470, 0)
 		info.add_child(l)
 
@@ -156,6 +163,7 @@ func tile(id: StringName) -> ArchiveTile:
 ## The detail beside the shelves shows `t`'s collectible: found, its name, shelf and lore; else "?" and the shelf.
 func show_tile(t: ArchiveTile) -> void:
 	_shown = t
+	_seal.queue_redraw()
 	var shelf := tr(CollectibleBook.SHELF_KEYS.get(t.def.shelf, &"COLLECTIBLE_SHELF_STONE"))
 	shelf_label.text = shelf
 	if t.found:
@@ -164,6 +172,11 @@ func show_tile(t: ArchiveTile) -> void:
 	else:
 		name_label.text = "?"
 		lore_label.text = ""  # P4: the shelf's name only, no hint
+
+
+func _draw_seal() -> void:
+	if is_instance_valid(_shown):
+		_shown.draw_seal(_seal, _seal.size * 0.5, 94.0)
 
 
 ## The collectible the detail shows (null before any).

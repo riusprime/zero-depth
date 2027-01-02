@@ -69,9 +69,12 @@ func test_the_first_cover_prepares_six_rigs_and_the_real_shaders_then_reuses_the
 	assert_false(second.ms.has("power_pieces"), "No rebuild on the next floor")
 	var shaders := []
 	var samples := Warm.samples()
-	assert_eq(samples.size(), 9)
+	assert_eq(samples.size(), 10)
+	var wake_samples := 0
 	for node in samples:
 		assert_not_null(node.multimesh.mesh)
+		if node.multimesh.mesh == Warm.Forge.MESH.wake():
+			wake_samples += 1
 		assert_not_null(node.material_override)
 		assert_true(node.multimesh.use_colors)
 		if node.material_override is ShaderMaterial:
@@ -79,6 +82,7 @@ func test_the_first_cover_prepares_six_rigs_and_the_real_shaders_then_reuses_the
 			assert_false(program.code.is_empty())
 			shaders.append(program)
 		node.free()
+	assert_eq(wake_samples, 1, "the moving wave edge has its own warmed geometry")
 	assert_has(shaders, Warm.Guard.Sheet)
 	assert_has(shaders, Warm.Forge.MESH.SHADER)
 	assert_has(shaders, Warm.Impacts.Meshes.PRESSURE)

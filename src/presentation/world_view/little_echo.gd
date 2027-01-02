@@ -13,7 +13,6 @@ var lining := StandardMaterial3D.new()
 var hood := Node3D.new()
 var eyes := Node3D.new()
 var _tails := Node3D.new()
-var _source: PlayerAvatar
 var _time := 0.0
 var _lag := Vector3.ZERO
 var _last := Vector3.ZERO
@@ -21,17 +20,24 @@ var _last := Vector3.ZERO
 
 func _init(source: PlayerAvatar) -> void:
 	name = "LittleEcho"
-	_source = source
 	hood.name = "Hood"
 	eyes.name = "Eyes"
 	add_child(hood)
 	hood.add_child(eyes)
 	add_child(_tails)
-	cloth.albedo_color = PlayerAvatar.CLOAK_COLOR
-	lining.albedo_color = PlayerAvatar.UNDER_COLOR
+	if source != null:
+		source.robe_changed.connect(_dye)
+		_dye(source.cloak_color, source.under_color)
+	else:
+		_dye(PlayerAvatar.CLOAK_COLOR, PlayerAvatar.UNDER_COLOR)
 	_build_hood()
 	_build_poncho()
 	_build_scarf()
+
+
+func _dye(cloak: Color, under: Color) -> void:
+	cloth.albedo_color = cloak
+	lining.albedo_color = under
 
 
 func _ready() -> void:
@@ -50,11 +56,6 @@ func _process(delta: float) -> void:
 		_lag = (_lag - step).limit_length(0.48) * exp(-6.5 * delta)
 	if not visible:
 		return
-	if is_instance_valid(_source):
-		if cloth.albedo_color != _source.cloak_color:
-			cloth.albedo_color = _source.cloak_color
-		if lining.albedo_color != _source.under_color:
-			lining.albedo_color = _source.under_color
 	_time = 0.0 if calm else _time + delta
 	var sway := sin(_time * 2.45)
 	position = SCREEN * Vector3(-0.94, 0.94 + 0.057 * sway, -0.16) + _lag

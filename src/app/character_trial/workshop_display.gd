@@ -203,6 +203,7 @@ func _cells(host, m: EngineerRig, battery: Node3D, tick: int, calm: bool) -> voi
 	var age := tick - maxi(m.install_tick, m.pickup_tick + 13)
 	var arriving := not calm and collected < 13
 	var docking := not calm and not m.carrying and age >= 0 and age < 15
+	var was_visible := battery.visible
 	battery.visible = m.carrying or arriving or docking
 	var dest := SimPlane.to_3d(m.dock, host._ground_height(m.dock) + 0.91)
 	var at := hand
@@ -215,9 +216,12 @@ func _cells(host, m: EngineerRig, battery: Node3D, tick: int, calm: bool) -> voi
 		var t := smoothstep(0, 15, age)
 		at = hand.lerp(dest, t) + Vector3.UP * 0.53 * sin(t * PI)
 		scale_now += 0.35 * sin(t * PI)
+	var snap := not was_visible or at.distance_squared_to(battery.position) > 4.0
 	battery.position = at
 	battery.rotation.y = phase * 2.4
 	battery.scale = Vector3.ONE * scale_now
+	if snap and battery.visible and is_inside_tree():
+		battery.reset_physics_interpolation()
 	var spark := not m.carrying and age >= 15 and age < 35
 	for i in _sparks.size():
 		var bead := _sparks[i]

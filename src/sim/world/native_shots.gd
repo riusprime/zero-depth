@@ -21,10 +21,12 @@ extends RefCounted
 const HOLD := 0
 const CONTACT := 1
 const END := 2
-## A projectile's sweep mode (ShotsScratch::MODE_*): walls and bodies, walls only, bodies only.
+## Sweep flags (ShotsScratch::MODE_*). Lance adds a body margin independently of wall crossing.
 const MODE_PLAIN := 0
 const MODE_WALLS_ONLY := 1
 const MODE_CROSS_WALLS := 2
+const MODE_LANCE := 4
+const LANCE_MARGIN_M := 0.04  # ShotsScratch::sweep, against bodies only.
 
 
 static func sweep(w: World) -> void:
@@ -172,6 +174,15 @@ static func _turn_direct(w: World) -> PackedInt32Array:
 	return targets
 
 
+## Both regular and Heat pierces must clear the circle the native sweep entered.
+## Leave only 5 mm beyond Lance's margin to limit the extra distance travelled per hit.
+static func pierce_clearance(w: World, i: int, usual: float) -> float:
+	var keys := w.projectiles.spec_key
+	if i < keys.size() and keys[i] != "" and Lance.is_lance(Attacks.projectile_spec(w, i)):
+		return LANCE_MARGIN_M + 0.005
+	return usual
+
+
 ## One mode byte a projectile, or empty when every shot is a plain one: MODE_WALLS_ONLY a Void or Wave shot (it
 ## passes through bodies; only walls end it), MODE_CROSS_WALLS a Big Shot lance in a known room (`rooms` gets its
 ## row -> [the room's Rect2, its place before the sweep]). A lance in no room (a doorway, a floorless world) meets
@@ -189,17 +200,22 @@ static func _modes(w: World, rooms: Dictionary) -> PackedByteArray:
 			mode = MODE_PLAIN
 			if VoidShots.is_void_projectile(w, i) or WaveShots.is_wave_projectile(w, i):
 				mode = MODE_WALLS_ONLY
-			elif LanceMods.crosses_walls(Attacks.projectile_spec(w, i)):
-				mode = MODE_CROSS_WALLS
+			else:
+				var spec := Attacks.projectile_spec(w, i)
+				if Lance.is_lance(spec):
+					mode = MODE_LANCE
+					if LanceMods.crosses_walls(spec):
+						mode |= MODE_CROSS_WALLS
 			seen[key] = mode
 		if mode == MODE_PLAIN:
 			continue
-		if mode == MODE_CROSS_WALLS:
+		if mode & MODE_CROSS_WALLS:
 			var at := Vector2(p.pos_x[i], p.pos_y[i])
 			var room := LanceMods.bounds_at(w, at)
-			if not room.has_area():
-				continue
-			rooms[i] = [room, at]
+			if room.has_area():
+				rooms[i] = [room, at]
+			else:
+				mode &= ~MODE_CROSS_WALLS
 		if out.is_empty():
 			out.resize(p.size())
 			out.fill(MODE_PLAIN)

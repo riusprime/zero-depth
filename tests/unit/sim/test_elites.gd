@@ -72,11 +72,12 @@ func test_the_numbers_are_the_approved_rows() -> void:
 	assert_eq(Elites.KINDS, [K.BREAKER, K.RIFT_HUNTER, K.CONDUIT])
 	var b: EnemyTable = by[K.BREAKER]
 	assert_eq(
-		[b.hp, b.elite.contact_damage, b.elite.damage, b.elite.basic_damage], [600, 0, 32, 25]
+		[b.hp, b.elite.contact_damage, b.elite.damage, b.elite.basic_damage], [1250, 0, 32, 25]
 	)
 	assert_eq([b.elite.windup_ticks, b.elite.recover_ticks, b.elite.every_ticks], [60, 90, 360])
 	assert_eq([b.elite.radius_m, b.elite.vulnerable_permille], [3.0, 1500])
-	assert_almost_eq(b.speed * 60.0, 1.3, 0.001)
+	assert_almost_eq(b.speed * 60.0, 2.85, 0.001)
+	assert_eq([b.elite.half_width_m, b.elite.range_m], [0.95, 16.0])
 	var r: EnemyTable = by[K.RIFT_HUNTER]
 	assert_eq([r.hp, r.elite.contact_damage, r.elite.damage], [450, 0, 30])  # owner: no contact damage
 	assert_eq(
@@ -135,7 +136,7 @@ func test_breaker_stays_stuck_1_5_s_taking_half_again() -> void:
 	assert_eq(_until(w, id, S.MOVE, -1, 200), 90, "stuck 1.5 s")
 	assert_lt(
 		w.actors.pos(_i(w, id)).distance_to(at),
-		0.03,
+		w.enemy_table(K.BREAKER).speed + 0.0001,
 		"it never walked while stuck (its first walking tick only)"
 	)
 	assert_false(EliteAi.vulnerable(w, _i(w, id)), "free again")
@@ -149,6 +150,77 @@ func test_stepping_out_of_the_circle_dodges_the_slam() -> void:
 	var hurt := _hurt(w)
 	_until(w, id, S.RECOVER, A.ABILITY, 200, Vector2(-1.5, 0))
 	assert_eq(_hurt(w), hurt, "out of the 3 m circle: no damage")
+
+
+func test_a_locked_charge_misses_a_side_step_and_leaves_a_punish_window() -> void:
+	var w := _world()
+	var id := _elite(w, K.BREAKER, Vector2(-10, 0))
+	assert_gte(_until(w, id, S.WINDUP, A.ABILITY), 0)
+	var i := _i(w, id)
+	var tg := EnemyAi.telegraph(w, i)
+	assert_eq(tg["shape"], &"lane")
+	assert_true(tg["ground"] and tg["locked"])
+	var lane: Obb = tg["obb"]
+	var centre := lane.center
+	assert_almost_eq(lane.half.y, 0.95, 0.001)
+	w.actors.set_pos(0, Vector2(0, 2))
+	CombatLab.idle(w, 45)
+	assert_eq(EnemyAi.telegraph(w, i)["obb"].center, centre)
+	CombatLab.idle(w, 24)
+	assert_eq(w.actors.state[i], S.ACTIVE)
+	var snap: Dictionary = bytes_to_var(var_to_bytes(WorldSnapshot.take(w)))
+	var restored := World.from_snapshot(snap, CombatLab.world())
+	assert_not_null(restored)
+	for live: World in [w, restored]:
+		assert_gte(_until(live, id, S.RECOVER, A.ABILITY, 80), 0)
+		assert_true(EliteAi.vulnerable(live, i))
+		assert_almost_eq(live.actors.pos(i).x, 1.6, 0.05)
+		assert_eq(live.actors.hp[0], live.actors.max_hp[0])
+	assert_eq(w.state_hash(), restored.state_hash())
+
+
+func test_a_charge_hits_only_once_and_a_closed_gate_stops_it() -> void:
+	for gated in [false, true]:
+		var w := _world()
+		var id := _elite(w, K.BREAKER, Vector2(-9, 0))
+		_until(w, id, S.WINDUP, A.ABILITY)
+		var i := _i(w, id)
+		if gated:
+			w.add_barrier(Obb.make(Vector2(-4, 0), Vector2(0.1, 5), 0))
+		assert_gte(_until(w, id, S.RECOVER, A.ABILITY, 150), 0)
+		assert_eq(_hurt(w), 0 if gated else 32)
+		assert_eq(EliteAi.vulnerable(w, i), gated)
+		if gated:
+			assert_lt(w.actors.pos(i).x, -4.7)
+		else:
+			assert_eq(_hit_elite(w, id, 100), 100)
+
+
+func test_two_broken_shockwaves_have_the_same_walkable_gap() -> void:
+	# Check each wave separately so a first hit's invulnerability cannot
+	# conceal a missing second crest.
+	for dodge in [0, 1, 2]:
+		var w := _world()
+		var id := _elite(w, K.BREAKER, Vector2(-9, 0))
+		var i := _i(w, id)
+		w.actors.lock_len[i] = 9.0  # Last cast was a charge.
+		_until(w, id, S.WINDUP, A.ABILITY)
+		var mark := WorldReader.new(w).breaker_waves(i)
+		assert_eq(mark["sectors"], 8)
+		assert_eq(mark["radii"], Vector2.ZERO)
+		var danger: Vector2 = mark["origin"] + Kin.dir(int(mark["angle"])) * 9.0
+		var safe: Vector2 = mark["origin"] + Kin.dir(int(mark["angle"]) + 256) * 9.0
+		var at := danger if dodge == 0 else safe
+		assert_gte(_until(w, id, S.RECOVER, A.ABILITY, 70, at), 0)
+		CombatLab.idle(w, 42)
+		var waves: Vector2 = WorldReader.new(w).breaker_waves(i)["radii"]
+		assert_gt(waves.x, 9.0)
+		assert_gt(waves.y, 0.0)
+		assert_eq(_hurt(w), 25 if dodge == 0 else 0)
+		w.actors.set_pos(0, danger if dodge == 1 else safe)
+		assert_gte(_until(w, id, S.MOVE, -1, 80), 0)
+		assert_eq(_hurt(w), 0 if dodge == 2 else 25)
+		assert_eq(WorldReader.new(w).breaker_waves(i), {})
 
 
 func test_breaker_punch_reaches_1_5_m_for_25() -> void:

@@ -1,6 +1,7 @@
 extends GutTest
 
 const Trial := preload("res://src/app/character_trial/world.gd")
+const Roster := preload("res://src/app/character_trial/roster.gd")
 const ATTACK := InputFrame.PRIMARY
 const POWER := InputFrame.SKILL
 const USE := InputFrame.INTERACT
@@ -46,6 +47,157 @@ func test_hunters_split_and_full_recall_spends_both_banks() -> void:
 	assert_gt(prior - w.actors.hp[1], 60)
 	assert_eq(w.skill_cd, 0)
 	assert_eq(w.player_projectiles(), 0)
+
+
+func _controls(w: Trial) -> PlayerInput:
+	var pad := PlayerInput.new(null, WorldReader.new(w))
+	autofree(pad)
+	Roster.bind_controls(pad, w)
+	return pad
+
+
+func _order(w: Trial, pad: PlayerInput, stick: Vector2, press := false) -> void:
+	pad._sample_pad(Vector2.ZERO, stick)
+	var latch := InputLatch.new()
+	if press:
+		latch.note_pressed(ATTACK)
+	w.step(latch.close_frame(Vector2.ZERO, pad.raw_aim(), pad._last_dist))
+
+
+func test_summoner_stick_can_address_two_targets_on_the_same_bearing() -> void:
+	var w := _make(Trial.Kit.CRESCENT)
+	var pad := _controls(w)
+	var east := Vector2(1, -1).normalized()
+	w.add_dummy(w.player_pos() + Vector2.RIGHT * 3.0, 0.3, 500)
+	w.add_dummy(w.player_pos() + Vector2.RIGHT * 9.0, 0.3, 500)
+	_order(w, pad, east * 0.4, true)
+	assert_eq(w.hunt.pair[0].target, w.actors.ids[1])
+	_wait(w, 6)
+	_order(w, pad, east, true)
+	assert_eq(w.hunt.pair[1].target, w.actors.ids[2])
+	assert_eq(w.aim_dist_cm, 1200, "Full tilt reaches the end of Hunter range")
+	var full := pad.raw_aim()
+	for amount in [0.72, 0.32, 0.0]:
+		_order(w, pad, east * amount)
+		assert_eq(pad.raw_aim(), full, "Release does not drag the point back")
+		assert_eq(w.hunt.aimed, w.actors.ids[2])
+	_order(w, pad, east * 0.4)
+	assert_eq(w.hunt.aimed, w.actors.ids[1], "A fresh light tilt selects the closer enemy")
+	_order(w, pad, east)
+	_order(w, pad, east * 0.4)
+	_order(w, pad, east * 0.4)
+	assert_eq(w.hunt.aimed, w.actors.ids[1], "Holding a shorter tilt also adjusts distance")
+
+
+func test_stick_reach_tracks_form_swaps_and_keeps_a_steady_heading() -> void:
+	var w := _make(Trial.Kit.CRESCENT)
+	var pad := _controls(w)
+	for form in Trial.Hunt.BASE + 1:
+		w.hunt.configure(form, [], w.player_pos())
+		_order(w, pad, Vector2.RIGHT)
+		assert_eq(w.aim_dist_cm, [1200, 900, 660, 900, 850, 850, 850][form])
+		var angle := w.aim_angle
+		_order(w, pad, Vector2.RIGHT.rotated(0.01))
+		assert_eq(w.aim_angle, angle, "Small changes in grip cannot flick the mark")
+		_order(w, pad, Vector2.DOWN)
+		assert_ne(w.aim_angle, angle, "A deliberate turn takes effect immediately")
+	var other := _controls(_make(Trial.Kit.WORKSHOP))
+	other._sample_pad(Vector2.LEFT, Vector2.ZERO)
+	assert_almost_eq(other.raw_aim().x, -InputLatch.C45, 0.001)
+	other._sample_pad(Vector2.ZERO, Vector2.RIGHT)
+	assert_eq(other._last_dist, PlayerInput.STICK_AIM_DIST_M, "Other kits retain their pad range")
+
+
+func test_summoner_mouse_placement_uses_the_world_hit_without_stick_filtering() -> void:
+	InputDefaults.apply()
+	var w := _make(Trial.Kit.CRESCENT)
+	var rig := IsoRig.new()
+	add_child_autofree(rig)
+	rig.snap_to(SimPlane.to_3d(w.player_pos()))
+	var input := PlayerInput.new(rig, WorldReader.new(w))
+	autofree(input)
+	Roster.bind_controls(input, w)
+	input.device = PlayerInput.Device.GAMEPAD
+	input._sample_pad(Vector2.ZERO, Vector2.RIGHT)
+	var mouse := InputEventMouseMotion.new()
+	var point := w.player_pos() + Vector2(2.2, 1.4)
+	mouse.position = rig.camera.unproject_position(SimPlane.to_3d(point, SimPlane.CORE_HEIGHT))
+	input._input(mouse)
+	var sampled := input.sample()
+	assert_eq(input.device, PlayerInput.Device.MOUSE_KEYBOARD)
+	assert_almost_eq(sampled[1], point - w.player_pos(), Vector2.ONE * 0.001)
+	assert_almost_eq(sampled[2], (point - w.player_pos()).length(), 0.001)
+
+
+func _machine_cadence(form: int, speed: int) -> Vector2i:
+	var w := _make(Trial.Kit.WORKSHOP)
+	w.machine.configure([], form)
+	w.machine.cells.clear()
+	Stats.grow(w, Stats.Stat.ATTACK_SPEED)
+	w.stat_values[Stats.Stat.ATTACK_SPEED] = speed
+	w.add_dummy(w.player_pos() + Vector2.RIGHT * 2.0, 0.28, 1000000)
+	var unit := WorkshopDevice.new(w.player_pos() + Vector2.RIGHT * 1.5)
+	unit.end = unit.pos + Vector2.RIGHT * 4.0
+	unit.powered = true
+	w.machine.devices.append(unit)
+	var held := ATTACK if form == WorkshopParts.Form.PRISM else 0
+	var counts := Vector2i.ZERO
+	for tick in 360:
+		var before := w.tick
+		var arc := unit.arc_tick
+		w.step(InputFrame.make(Vector2i.ZERO, 0, 350, held, held if tick == 0 else 0))
+		counts.x += int(unit.fired == before)
+		counts.y += int(unit.arc_tick != arc)
+	return counts
+
+
+func test_attack_speed_reaches_every_machine_without_losing_powered_pulses() -> void:
+	for form in WorkshopParts.BASE + 1:
+		var base := _machine_cadence(form, 1000)
+		var fast := _machine_cadence(form, 1500)
+		assert_gt(base.x, 0)
+		assert_gt(fast.x, base.x, "Form %d makes more attacks over six seconds" % form)
+		assert_gte(fast.y, base.y, "Form %d also keeps up with its powered arc" % form)
+		if form == WorkshopParts.Form.PRISM:
+			var common := _machine_cadence(form, 1060)
+			assert_gte(common.y, base.y, "A single speed card cannot cost an arc")
+
+
+func test_bomb_rolls_along_facing_and_keeps_that_line_after_launch() -> void:
+	for stop_first in [false, true]:
+		var w := _make(Trial.Kit.WORKSHOP)
+		var left := Vector2i.LEFT * SimTick.MOVE_MAX
+		if stop_first:
+			w.step(InputFrame.make(left, 0, 325, 0, 0))
+			_tick(w)
+		w.step(InputFrame.make(Vector2i.ZERO if stop_first else left, 0, 325, 0, USE))
+		var tool := w.machine.tool
+		var start: Vector2 = tool.pos
+		var goal := start + Vector2.LEFT * 3.25
+		assert_eq(tool.facing, Kin.angle_of(Vector2.LEFT))
+		assert_almost_eq(tool.end, goal, Vector2.ONE * 0.001)
+		assert_gt(w.machine.target.x, start.x, "Placement still follows aim")
+		w.step(InputFrame.make(Vector2i.UP * SimTick.MOVE_MAX, 1024, 100, 0, 0))
+		assert_lt(tool.pos.x, start.x)
+		assert_almost_eq(tool.end, goal, Vector2.ONE * 0.001)
+		_tick(w, USE)
+		assert_true(w.machine.tool.is_empty(), "A second press still detonates")
+
+
+func test_turning_on_the_throw_tick_checks_the_wall_ahead_instead_of_the_cursor() -> void:
+	var w := _make(Trial.Kit.WORKSHOP)
+	w.step(InputFrame.make(Vector2i.LEFT * SimTick.MOVE_MAX, 0, 100, 0, 0))
+	var p := w.player_pos()
+	var walls := w.walls.duplicate()
+	walls.append(Obb.make(p + Vector2.UP * 1.8, Vector2(2.0, 0.1), 0))
+	w.set_walls(walls)
+	w.step(InputFrame.make(Vector2i.UP * SimTick.MOVE_MAX, 1024, 800, 0, USE))
+	var tool := w.machine.tool
+	assert_eq(tool.facing, Kin.angle_of(Vector2.UP))
+	assert_almost_eq(tool.end.x, p.x, 0.001)
+	assert_between(p.y - tool.end.y, 1.4, 1.5)
+	_wait(w, 40)
+	assert_almost_eq(tool.pos, tool.end, Vector2.ONE * 0.001)
 
 
 func test_machine_install_unlocks_ranged_arcs_independent_of_shield() -> void:

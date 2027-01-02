@@ -63,7 +63,7 @@ GATE_NAME,Gate,Puerta
 ITEM_KINETIC_DASH,Kinetic Dash,Impulso Cinético
 ITEM_KINETIC_DASH_DESC,Dash through enemies to hurt them.,Esquiva a través de los enemigos para dañarlos.
 ITEM_VAMPIRIC_CORE,Vampiric Core,Núcleo Vampírico
-ITEM_VAMPIRIC_CORE_DESC,"Kills have a 12% chance to heal 3 HP. Upgrades add 6% each, up to 30%.","Cada baja tiene un 12% de probabilidad de curarte 3 PV. Cada mejora suma un 6% hasta el 30%."
+ITEM_VAMPIRIC_CORE_DESC,"5–6.5% chance per kill to heal 3 HP, based on rank.","Cada baja tiene un 5–6,5 % de curar 3 PV según el nivel."
 ITEM_MOMENTUM,Momentum,Inercia
 ITEM_MOMENTUM_DESC,Attack right after a dash to hit harder.,Ataca justo después de esquivar y pega más fuerte.
 ITEM_FROST_CORE,Frost,Escarcha
@@ -345,6 +345,7 @@ CAPTION_DOOR_OPENING,[The boss door grinds open],[La puerta del jefe se abre chi
 CAPTION_DOOR_IMPACT,[The boss door thuds down],[La puerta del jefe cae con un golpe sordo]
 CAPTION_PORTAL_OPEN,[The portal hums open],[El portal se abre con un zumbido]
 CAPTION_ARRIVAL_ALTAR,[The altar hums and flares],[El altar zumba y destella]
+CAPTION_PLATFORM_LAND,[A thud as you arrive],[Un golpe sordo al llegar]
 CAPTION_PYLON_LOCK,[A rune pylon locks in],[Un pilar rúnico se enciende]
 CAPTION_TIMER_BEEP,[Beeping],[Pitidos]
 CAPTION_LOCKDOWN_CLOSE,[Bars slam shut],[Los barrotes caen de golpe]
@@ -607,8 +608,8 @@ CAPTION_TELEGRAPH_WARLORD,[Warning: the Warlord's armour clanks],[Aviso: la arma
 CAPTION_TELEGRAPH_HIVE_LENS,[Warning: the Hive Lens hums as it focuses],[Aviso: The Hive Lens zumba al enfocar]
 CAPTION_TELEGRAPH_FOUNDRY,[Warning: the Foundry's furnace roars],[Aviso: el horno de The Foundry ruge]
 BOSS_TIDECALLER,The Tidecaller,The Tidecaller
-BOSS_TIDECALLER_DESC,A drowned priest who calls the tide.,Un sacerdote ahogado que llama a la marea.
-CAUSE_TIDECALLER_PULL,The Tidecaller's tide dragged you into its rings.,La marea de The Tidecaller te arrastró a sus anillos.
+BOSS_TIDECALLER_DESC,"Shelter in the calm water beside a pillar. Switch sides when the tide turns.","Refúgiate en el agua tranquila junto a un pilar. Cambia de lado cuando se invierta la corriente."
+CAUSE_TIDECALLER_PULL,The Tidecaller's surge caught you outside cover.,La ola de The Tidecaller te alcanzó fuera del refugio.
 CAUSE_TIDECALLER_RINGS,The Tidecaller's bubble rings closed over you.,Los anillos de burbujas de The Tidecaller se cerraron sobre ti.
 CAUSE_TIDECALLER_UNDERTOW,The Tidecaller's undertow pulled you under.,La resaca de The Tidecaller te hundió.
 CAUSE_TIDECALLER_SLAM,The Tidecaller's shell crushed you.,El caparazón de The Tidecaller te aplastó.
@@ -637,12 +638,12 @@ BOSS_CLOCKWORK_JUDGE,The Clockwork Judge,The Clockwork Judge
 BOSS_CLOCKWORK_JUDGE_DESC,A brass judge that sentences your own footsteps.,Un juez de latón que condena tus propios pasos.
 CAUSE_JUDGE_ECHO,The Clockwork Judge's verdict caught your old steps.,El veredicto de The Clockwork Judge alcanzó tus viejos pasos.
 CAUSE_JUDGE_SPIRAL,The Clockwork Judge's gear-sparks spun into you.,Las chispas de engranaje de The Clockwork Judge giraron hasta alcanzarte.
-CAUSE_JUDGE_VERDICT,The Clockwork Judge's pendulum fell on you.,El péndulo de The Clockwork Judge cayó sobre ti.
+CAUSE_JUDGE_VERDICT,The Clockwork Judge's verdict caught you.,El veredicto de The Clockwork Judge te alcanzó.
 CAUSE_JUDGE_GAVEL,The Clockwork Judge's gavel came down on you.,El mazo de The Clockwork Judge cayó sobre ti.
 CAPTION_TELEGRAPH_CLOCKWORK_JUDGE,[Warning: the Judge's clock ticks],[Aviso: el reloj de The Clockwork Judge marca el tiempo]
 CAPTION_JUDGE_ECHO,[Your echo strikes],[Tu eco golpea]
 BOSS_LANTERN_SHADE,The Lantern Shade,The Lantern Shade
-BOSS_LANTERN_SHADE_DESC,"A hooded wraith that snuffs the light. Step on the lanterns to light them: it takes far less damage in the dark and more in a lantern's light.","Un espectro encapuchado que apaga la luz. Pisa los faroles para encenderlos: recibe mucho menos daño en la oscuridad y más bajo la luz de un farol."
+BOSS_LANTERN_SHADE_DESC,"A hooded wraith that snuffs the light. Light all four lanterns during darkness to dispel it and expose the Shade.","Un espectro encapuchado que apaga la luz. Enciende los cuatro faroles durante la oscuridad para disiparla y dejar al espectro vulnerable."
 CAUSE_SHADE_DARK,The Lantern Shade found you in the dark.,The Lantern Shade te encontró en la oscuridad.
 CAUSE_SHADE_BLOOM,The Lantern Shade's wisps bloomed around you.,Los fuegos fatuos de The Lantern Shade florecieron a tu alrededor.
 CAUSE_SHADE_SNUFF,The Lantern Shade snuffed you out.,The Lantern Shade te apagó como a una vela.
@@ -651,8 +652,26 @@ CAPTION_TELEGRAPH_LANTERN_SHADE,[Warning: the Shade's lantern flares],[Aviso: el
 CAPTION_SHADE_SNUFF,[A light goes out],[Una luz se apaga]
 CAPTION_SHADE_RELIGHT,[A lantern relights],[Un farol se vuelve a encender]
 EVENT_UNSTABLE_CORE,Unstable Core,Núcleo inestable
-EVENT_UNSTABLE_CORE_DESC,A cracked power core hums with stolen strength.,Un núcleo agrietado zumba con fuerza robada.
-EVENT_UNSTABLE_CORE_DRAW,Draw the power out,Extraer la energía
+EVENT_UNSTABLE_CORE_DESC,An offer from the Hollow Crown,Un pacto de Hollow Crown
+EVENT_UNSTABLE_CORE_DRAW,Accept pact,Aceptar pacto
+EVENT_SPIRAL,Spiral,Espiral
+EVENT_SPIRAL_DESC,An offer from the Hollow Crown,Un pacto de Hollow Crown
+EVENT_SPIRAL_BIND,Bind Spiral,Aceptar espiral
+CURSE_SPIRAL,Spiral,Espiral
+CURSE_SPIRAL_DESC,Your shots curve,Tus disparos se curvan
+CURSE_SPIRAL_UP,+%s%% shot damage,+%s%% de daño de disparo
+UI_PACT_GAIN,You gain,Ganas
+UI_PACT_CURSE,Curse,Maldición
+UI_PACT_SEAL,Seal the pact,Sellar el pacto
+UI_BEACON_TIME,Charge the beacon for %ds,Carga la baliza durante %d s
+UI_BEACON_GAIN,Gain:,Obtienes:
+UI_CORE_DRAW,Take upgrade,Obtener mejora
+UI_PACT_COST,You give up,Pierdes
+UI_PACT_CHARGE,Charge,Carga
+UI_TRADE_HINT,← / →   Choose      Enter / A   Confirm      Esc / B   Leave,← / →   Elegir      Intro / A   Confirmar      Esc / B   Salir
+UI_CORE_ACCEPT,Take the power,Obtener poder
+UI_PACT_TITLE,Hollow Crown’s pact,Pacto de Hollow Crown
+UI_PACT_HEALTH,"%d → %d HP  (−%d%% of max)","%d → %d PV  (−%d%% del máximo)"
 EVENT_UNSTABLE_CORE_EMBRACE,Let it bond with you,Dejar que se una a ti
 EVENT_ECHO_MIRROR,Echo Mirror,Espejo de eco
 EVENT_ECHO_MIRROR_DESC,"The glass shows you stronger, at a price.","El cristal te muestra más fuerte, a un precio."
@@ -668,9 +687,9 @@ EVENT_OVERCLOCK_VENT_VENT,Breathe in the heat,Respirar el calor
 EVENT_BLOOD_PRICE,Blood Price,Precio de sangre
 EVENT_BLOOD_PRICE_DESC,"The altar asks for part of you, for good.","El altar pide una parte de ti, para siempre."
 EVENT_BLOOD_PRICE_PAY,Pay in blood,Pagar con sangre
-EVENT_WANDERING_DRONE,Wandering Drone,Dron errante
-EVENT_WANDERING_DRONE_DESC,A lost drone calls for help. Its signal draws enemies.,Un dron perdido pide ayuda. Su señal atrae enemigos.
-EVENT_WANDERING_DRONE_DEFEND,Guard it while it reboots,Protegerlo mientras se reinicia
+EVENT_WANDERING_DRONE,Power Beacon,Baliza de poder
+EVENT_WANDERING_DRONE_DESC,The beacon draws enemies. Step outside to pause.,La baliza atrae enemigos. Sal del círculo para pausar.
+EVENT_WANDERING_DRONE_DEFEND,Charge beacon,Cargar baliza
 EVENT_CLEANSING_FONT,Cleansing Font,Fuente purificadora
 EVENT_CLEANSING_FONT_DESC,Clear water that washes a curse away.,Agua clara que lava una maldición.
 EVENT_CLEANSING_FONT_PAY,Pay the keeper,Pagar al guardián
@@ -681,25 +700,25 @@ EVENT_WHISPERING_DEEP_LISTEN,Listen to the voice,Escuchar la voz
 EVENT_WHISPERING_DEEP_BLEED,Feed it your blood,Darle tu sangre
 CURSE_ROOTED,Rooted,Enraizado
 CURSE_ROOTED_DESC,You can't dash,No puedes esprintar
-CURSE_ROOTED_UP,Sometimes dodge a hit,A veces esquivas un golpe
+CURSE_ROOTED_UP,%s%% chance to dodge a hit,%s%% de probabilidad de esquivar un golpe
 CURSE_HEAVY_HANDS,Heavy Hands,Manos pesadas
-CURSE_HEAVY_HANDS_DESC,You attack slower,Atacas más lento
-CURSE_HEAVY_HANDS_UP,Every 4th hit hits harder,"Cada 4 golpes, uno pega más fuerte"
+CURSE_HEAVY_HANDS_DESC,−%s%% attack speed,−%s%% de velocidad de ataque
+CURSE_HEAVY_HANDS_UP,Every 4th attack deals +%s%% damage,Cada cuarto ataque inflige +%s%% de daño
 CURSE_GLASS_HEART,Glass Heart,Corazón de cristal
-CURSE_GLASS_HEART_DESC,Less max HP,Menos vida máxima
-CURSE_GLASS_HEART_UP,More crit chance,Más probabilidad de crítico
+CURSE_GLASS_HEART_DESC,−%s%% max HP,−%s%% de vida máxima
+CURSE_GLASS_HEART_UP,+%s%% crit chance,+%s%% de probabilidad de crítico
 CURSE_BLOOD_PRICE,Blood Price,Precio de sangre
-CURSE_BLOOD_PRICE_DESC,Skills and Blink cost HP,Las técnicas y el Destello cuestan vida
-CURSE_BLOOD_PRICE_UP,Skills and abilities hit harder,Técnicas y habilidades pegan más fuerte
+CURSE_BLOOD_PRICE_DESC,Skills and Blink cost %s%% max HP,Las técnicas y el Destello cuestan un %s%% de vida máxima
+CURSE_BLOOD_PRICE_UP,+%s%% skill and ability damage,+%s%% de daño de técnicas y habilidades
 CURSE_FEVERED,Fevered,Febril
-CURSE_FEVERED_DESC,Heat fades slower,El calor tarda más en irse
-CURSE_FEVERED_UP,Overclock hits harder,La sobrecarga pega más fuerte
+CURSE_FEVERED_DESC,−%s%% heat decay rate,−%s%% de velocidad de disipación del calor
+CURSE_FEVERED_UP,Overclock adds +%s%% damage,La sobrecarga añade +%s%% de daño
 CURSE_TUNNEL_VISION,Tunnel Vision,Visión de túnel
 CURSE_TUNNEL_VISION_DESC,No minimap,Sin minimapa
-CURSE_TUNNEL_VISION_UP,More shards,Más fragmentos
+CURSE_TUNNEL_VISION_UP,+%s%% shards,+%s%% de fragmentos
 CURSE_BRITTLE,Brittle,Quebradizo
-CURSE_BRITTLE_DESC,Getting hit stuns you,Los golpes te aturden
-CURSE_BRITTLE_UP,Move faster,Te mueves más rápido
+CURSE_BRITTLE_DESC,Hits stun you for %s s,Los golpes te aturden durante %s s
+CURSE_BRITTLE_UP,+%s%% movement speed,+%s%% de velocidad de movimiento
 UI_CARD_CURSE,Curse,Maldición
 HUD_DODGE,DODGE,ESQUIVA
 STATUS_STACK_COUNT,x%d,x%d
@@ -727,8 +746,8 @@ UI_EVENT_REWARD_CLEANSE,Lift your latest curse: %s,Quita tu última maldición: 
 UI_EVENT_BLOCK_SHARDS,Not enough shards,No tienes fragmentos suficientes
 UI_EVENT_BLOCK_NOTHING,Nothing to gain now,Ahora no hay nada que ganar
 UI_EVENT_BLOCK_BUSY,Not now,Ahora no
-UI_EVENT_DEFEND,Guarding the drone · %d %%,Protegiendo el dron · %d %%
-UI_EVENT_DEFEND_AWAY,Get back to the drone!,¡Vuelve junto al dron!
+UI_EVENT_DEFEND,Charging  ·  %d %%,Cargando  ·  %d %%
+UI_EVENT_DEFEND_AWAY,Charging paused · Return to the circle,Carga en pausa · Vuelve al círculo
 UI_CURSED,Cursed,Maldito
 UI_CURSE_GAINED,Curse taken,Maldición recibida
 UI_CURSE_LIFTED,Curse lifted,Maldición eliminada
@@ -861,7 +880,16 @@ ITEM_GUN_RAPID_FIRE_DESC,"Smaller, weaker shots that fire faster the longer you 
 ITEM_GUN_TWIN,Twin,Gemelo
 ITEM_GUN_TWIN_DESC,Each level adds another shot.,Cada nivel añade otro disparo.
 ITEM_GUN_RING,Ring,Anillo
-ITEM_GUN_RING_DESC,Your shot becomes a lightning ring.,Tu disparo se vuelve un anillo de rayos.
+ITEM_GUN_RING_DESC,Fire a piercing ring with +30 % damage and your elements.,Anillo perforante con +30 % de daño y tus elementos.
+FORMCARD_RING_TWIN,Fire two rings side by side.,Dispara dos anillos en paralelo.
+FORMCARD_RING_HALO,Send four rings out around you.,Lanza cuatro anillos a tu alrededor.
+FORMCARD_RING_BACKFIRE,Fire another ring behind you.,Dispara otro anillo hacia atrás.
+FORMCARD_RING_ECHO,An echo repeats the ring at 60 % damage.,Un eco repite el anillo con un 60 % de daño.
+FORMCARD_RING_BIG_SHOT,Larger rings hit harder and travel more slowly.,Anillos más grandes y lentos que golpean más fuerte.
+FORMCARD_RING_RAPID_FIRE,Fire smaller rings faster as you keep shooting.,Dispara anillos menores cada vez más rápido.
+FORMCARD_RING_SPLIT,Each enemy struck releases two shards.,Cada enemigo golpeado libera dos esquirlas.
+FORMCARD_RING_MINE,The ring explodes at the end of its path.,El anillo explota al final de su recorrido.
+FORMCARD_RING_SWIRL,Before Ring it wobbles. After Ring it flies at random.,Antes de Anillo oscila. Después sale en una dirección al azar.
 ITEM_GUN_LASER,Laser,Láser
 ITEM_GUN_LASER_DESC,Hold: fires a lance every 3 s through every enemy.,Mantén: una lanza cada 3 s que atraviesa a todos.
 ITEM_GUN_VOID,Void,Vacío
@@ -961,7 +989,7 @@ UI_WAND_DEAD_TRIGGER,Does nothing after a trigger,No hace nada tras un disparado
 UI_WAND_DEAD_DEEP,Too deep to cast,Demasiado profundo para lanzarse
 UI_WAND_DEAD_FORM,Does nothing with this form,No hace nada con esta forma
 UI_SWAP_PLACE,Insert the new card: where does it go?,Insertar la carta nueva: ¿dónde va?
-UI_SWAP_LEAVE,Which card leaves the wand?,¿Qué carta sale de la varita?
+UI_SWAP_LEAVE,Which card will you replace?,¿Qué carta quieres sustituir?
 UI_SWAP_CARRY,Move the card: ←→ then R or Enter,Mueve la carta: ←→ y luego R o Intro
 UI_SWAP_HINT_MORE,I / X insert the new card · R / Y move a card · mouse: drag a card,I / X insertar la carta nueva · R / Y mover una carta · ratón: arrastra una carta
 UI_DEVM_TITLE,Dev panel (F10),Panel de desarrollo (F10)
@@ -1060,7 +1088,7 @@ UI_ACH_HIDDEN,Hidden.,Oculto.
 UI_ACH_GROUP_RUN,The run,La partida
 UI_ACH_GROUP_BOSSES,Bosses,Jefes
 UI_ACH_GROUP_BIOMES,Biomes,Biomas
-UI_ACH_GROUP_BUILD,The wand,La varita
+UI_ACH_GROUP_BUILD,Build,Construcción
 UI_ACH_GROUP_COMBAT,Combat,Combate
 UI_ACH_GROUP_RISK,Risk and reward,Riesgo y recompensa
 UI_ACH_GROUP_CODEX,The Codex,El Códice
@@ -1085,8 +1113,8 @@ ACH_BIOME_NAME,Footprints: %s,Huellas: %s
 ACH_BIOME_DESC,Discover a biome: %s.,Descubre un bioma: %s.
 ACH_BIOMES_ALL_NAME,World Walker,Trotamundos
 ACH_BIOMES_ALL_DESC,Discover every biome.,Descubre todos los biomas.
-ACH_WAND_FULL_NAME,Full Wand,Varita completa
-ACH_WAND_FULL_DESC,Fill your wand.,Llena tu varita.
+ACH_WAND_FULL_NAME,Full Build,Construcción completa
+ACH_WAND_FULL_DESC,Hold 8 cards in your build.,Reúne 8 cartas en tu construcción.
 ACH_CARD_LEVEL_5_NAME,Mastered,Maestría
 ACH_CARD_LEVEL_5_DESC,Max out a card.,Mejora una carta al máximo.
 ACH_TRIGGER_KILL_NAME,Chain Reaction,Reacción en cadena
@@ -1178,7 +1206,7 @@ UI_PG_GOD,God mode,Modo dios
 UI_PG_HEAL,Full heal,Curar del todo
 UI_PG_DPS_RESET,Reset DPS meter,Reiniciar medidor de DPS
 UI_PG_DPS_SHOW,Show DPS meter,Mostrar medidor de DPS
-UI_PG_GROUP_WAND,Wand cards,Cartas de varita
+UI_PG_GROUP_WAND,Build cards,Cartas de construcción
 UI_PG_GROUP_ABILITY,Abilities,Habilidades
 UI_PG_GROUP_ABILITY_MOD,Ability cards,Cartas de habilidad
 UI_PG_GROUP_PASSIVE,Passives,Pasivas
@@ -1347,7 +1375,7 @@ HUB_PROMPT_RUNIC_READ,Read,Leer
 HUB_EMPTY_PEDESTAL,Empty pedestal,Pedestal vacío
 HUB_KNOCK,Knock,Llamar
 ELITE_BREAKER,The Breaker,El Quebrantador
-ELITE_BREAKER_DESC,"A slow armoured brute. Step out of its slam, then hit it while its fist is stuck.","Un bruto acorazado y lento. Sal de su golpe al suelo y pégale mientras tiene el puño atascado."
+ELITE_BREAKER_DESC,"Sidestep the shoulder charge and slip through the gaps in both shockwaves. Strike while it recovers.","Esquiva la embestida de lado y cruza los huecos de ambas ondas de choque. Ataca mientras se recupera."
 ELITE_RIFT_HUNTER,The Rift Hunter,El Cazador de Grietas
 ELITE_RIFT_HUNTER_DESC,"It marks where you stand and steps out of the rift there. Keep moving, then strike during its pause.","Marca donde estás y sale de la grieta allí. Sigue moviéndote y golpéale durante su pausa."
 ELITE_FAULT_REGENT,The Fault Regent,El Regente de la Falla
@@ -1358,6 +1386,8 @@ ELITE_CONDUIT,The Conduit,El Conducto
 ELITE_CONDUIT_DESC,"A floating caster. Sidestep its locked beam, then close in while it lies overloaded.","Un lanzador flotante. Esquiva su rayo fijado y acércate mientras yace sobrecargado."
 CAUSE_ELITE_BREAKER_CONTACT,You ran into the Breaker.,Chocaste contra el Quebrantador.
 CAUSE_ELITE_BREAKER_PUNCH,The Breaker's stone fist knocked you down.,El puño de piedra del Quebrantador te derribó.
+CAUSE_ELITE_BREAKER_CHARGE,The Breaker ran you down.,El Quebrantador te arrolló.
+CAUSE_ELITE_BREAKER_WAVE,The Breaker's shockwave caught you.,Te alcanzó la onda de choque del Quebrantador.
 CAUSE_ELITE_BREAKER_SLAM,The Breaker's slam crushed you.,El golpe al suelo del Quebrantador te aplastó.
 CAUSE_ELITE_RIFT_HUNTER_CONTACT,You ran into the Rift Hunter's blades.,Chocaste contra las cuchillas del Cazador de Grietas.
 CAUSE_ELITE_RIFT_HUNTER_SLASH,The Rift Hunter stepped out of its rift and cut you down.,El Cazador de Grietas salió de su grieta y te abatió.
@@ -1371,7 +1401,39 @@ CAPTION_ELITE_SLASH,[Blades slash],[Cuchillas cortan]
 CAPTION_ELITE_CHARGE,[A beam charges],[Un rayo se carga]
 CAPTION_ELITE_BEAM,[The beam fires],[El rayo dispara]
 WARDROBE_ROBE,Robe,Túnica
-WARDROBE_AFFINITY,Rune affinity,Afinidad rúnica
+WARDROBE_EQUIP,Equip,Equipar
+WARDROBE_EQUIPPED,Equipped,Equipada
+ROBE_TRINITY,Trinity,Trinidad
+ROBE_TRINITY_HINT,Complete Three of a Kind.,Completa Trío.
+ROBE_TRINITY_POWER,"Last Third · +33% damage at one-third HP or less in normal runs.","Último tercio · +33% de daño con un tercio de vida o menos en partidas normales."
+ACH_THREE_OF_A_KIND_NAME,"Three of a Kind","Trío"
+ACH_THREE_OF_A_KIND_DESC,"Complete the Three of a Kind challenge.","Completa el desafío Trío."
+CHALLENGE_REWARD_THREE_OF_A_KIND,"Trinity robe  ·  Last Third","Túnica Trinidad  ·  Último tercio"
+ACH_KINGS_GUARD_NAME,"King's Guard","Guardia real"
+ACH_KINGS_GUARD_DESC,"Complete the King's Guard challenge.","Completa el desafío Guardia real."
+CHALLENGE_REWARD_KINGS_GUARD,"Achievement","Logro"
+ACH_CLOSE_QUARTERS_NAME,"Close Quarters","A quemarropa"
+ACH_CLOSE_QUARTERS_DESC,"Complete the Close Quarters challenge.","Completa el desafío A quemarropa."
+CHALLENGE_REWARD_CLOSE_QUARTERS,"Achievement","Logro"
+ACH_BORROWED_POWER_NAME,"Borrowed Power","Poder prestado"
+ACH_BORROWED_POWER_DESC,"Complete the Borrowed Power challenge.","Completa el desafío Poder prestado."
+CHALLENGE_REWARD_BORROWED_POWER,"Achievement","Logro"
+ACH_GLASS_ARSENAL_NAME,"Glass Arsenal","Arsenal de cristal"
+ACH_GLASS_ARSENAL_DESC,"Complete the Glass Arsenal challenge.","Completa el desafío Arsenal de cristal."
+CHALLENGE_REWARD_GLASS_ARSENAL,"Achievement","Logro"
+ACH_STILLWATER_NAME,"Stillwater","Aguas quietas"
+ACH_STILLWATER_DESC,"Complete the Stillwater challenge.","Completa el desafío Aguas quietas."
+CHALLENGE_REWARD_STILLWATER,"Achievement","Logro"
+ACH_BLACK_RIBBON_NAME,"Black Ribbon","Cinta negra"
+ACH_BLACK_RIBBON_DESC,"Complete the Black Ribbon challenge.","Completa el desafío Cinta negra."
+CHALLENGE_REWARD_BLACK_RIBBON,"Achievement","Logro"
+ACH_INHERITANCE_NAME,"Inheritance","Herencia"
+ACH_INHERITANCE_DESC,"Complete the Inheritance challenge.","Completa el desafío Herencia."
+CHALLENGE_REWARD_INHERITANCE,"Achievement","Logro"
+ACH_RESHUFFLE_NAME,"Reshuffle","Barajar de nuevo"
+ACH_RESHUFFLE_DESC,"Complete the Reshuffle challenge.","Completa el desafío Barajar de nuevo."
+CHALLENGE_REWARD_RESHUFFLE,"Achievement","Logro"
+WARDROBE_AFFINITY,Rune seal,Sello rúnico
 WARDROBE_LOCKED,locked,bloqueada
 WARDROBE_LOCKED_NOTE,Bought with Rune Fragments. Not worn yet.,Se compra con Fragmentos de Runa. Aún no la llevas.
 ROBE_CREAM,Cream,Crema
@@ -1385,22 +1447,22 @@ ROBE_DIVINE,Divine Hollow Crown,Hollow Crown divina
 ROBE_HIDDEN,???,???
 ROBE_EPIC_TAG,epic,épica
 AFFINITY_NONE,None,Ninguna
-AFFINITY_NONE_DESC,The plain game: no rune on the robe.,El juego sin más: ninguna runa en la túnica.
-AFFINITY_NONE_COST,Card offers unweighted.,Las cartas se ofrecen sin sesgo.
+AFFINITY_NONE_DESC,Choose a seal for any robe. It stays with you for the run.,Elige un sello para cualquier túnica. Te acompaña toda la partida.
+AFFINITY_NONE_COST,No seal equipped. Standard card odds.,Sin sello. Probabilidad normal de cartas.
 AFFINITY_EMBER,Ember,Brasa
-AFFINITY_EMBER_DESC,Your burns last 50% longer. Fire cards are offered more often.,Tus quemaduras duran un 50 % más. Las cartas de fuego se ofrecen más a menudo.
+AFFINITY_EMBER_DESC,Dash to ignite nearby foes. Burns last 50% longer. More Fire cards.,Esprinta para incendiar enemigos cercanos. Quemaduras un 50 % más largas. Más cartas de fuego.
 AFFINITY_EMBER_COST,Frost cards are offered less often.,Las cartas de escarcha se ofrecen menos a menudo.
 AFFINITY_STORM,Storm,Tormenta
-AFFINITY_STORM_DESC,"Your dash crackles: enemies within 1 m of its path gain a shock stack. Lightning cards are offered more often.","Tu esprint chisporrotea: los enemigos a 1 m de su recorrido quedan electrocutados (una carga). Las cartas de rayo se ofrecen más a menudo."
-AFFINITY_STORM_COST,"Dash cooldown 1.4 s → 1.7 s. Venom cards are offered less often.","Recarga del esprint 1,4 s → 1,7 s. Las cartas de veneno se ofrecen menos a menudo."
+AFFINITY_STORM_DESC,Dash past foes to charge them. Dash again to chain lightning. More Lightning cards.,Esprinta cerca de enemigos para cargarlos. Repite para encadenar rayos. Más cartas de rayo.
+AFFINITY_STORM_COST,+0.3 s dash cooldown. Fewer Venom cards.,"+0,3 s de recarga del esprint. Menos cartas de veneno."
 AFFINITY_VENOM,Venom,Veneno
-AFFINITY_VENOM_DESC,"When a poisoned enemy dies, its poison jumps to the nearest enemy within 3 m. Venom cards are offered more often.","Cuando muere un enemigo envenenado, su veneno salta al enemigo más cercano a 3 m. Las cartas de veneno se ofrecen más a menudo."
+AFFINITY_VENOM_DESC,Opening hits poison. On death the poison jumps up to 3 m. More Venom cards.,El primer golpe envenena. Al morir la víctima el veneno salta hasta 3 m. Más cartas de veneno.
 AFFINITY_VENOM_COST,Fire cards are offered less often.,Las cartas de fuego se ofrecen menos a menudo.
 AFFINITY_ASTRAL,Astral,Astral
-AFFINITY_ASTRAL_DESC,"Secrets within 8 m pulse faintly, and the map marks a room holding one once you enter it. Void cards are offered more often.","Los secretos a 8 m laten débilmente y el mapa marca la sala que guarda uno cuando entras en ella. Las cartas de vacío se ofrecen más a menudo."
-AFFINITY_ASTRAL_COST,No combat effect at all.,Ningún efecto en combate.
+AFFINITY_ASTRAL_DESC,Dash for +5 m shard reach. Sense secrets within 8 m. More Void cards.,Esprinta para recoger fragmentos 5 m más lejos. Detecta secretos a 8 m. Más cartas de vacío.
+AFFINITY_ASTRAL_COST,−20% shard reach while walking.,−20 % de alcance al recoger fragmentos a pie.
 AFFINITY_GUARDIAN,Guardian,Guardián
-AFFINITY_GUARDIAN_DESC,A ward blocks the next hit that would damage you. It refills at the start of each floor.,Una guarda bloquea el siguiente golpe que te haría daño. Se recarga al empezar cada piso.
+AFFINITY_GUARDIAN_DESC,Block one hit. Recharge on a new floor or by clearing a sealed arena.,Bloquea un golpe. Se recarga al cambiar de piso o al superar una arena sellada.
 AFFINITY_GUARDIAN_COST,You pick up 20% fewer run shards.,Recoges un 20 % menos de fragmentos en la partida.
 UI_RECAP_FRAGMENTS,Rune Fragments: +%d (now %d),Fragmentos de Runa: +%d (ahora %d)
 UI_UNLOCK_TOAST,FORM UNLOCKED,FORMA DESBLOQUEADA
@@ -1487,7 +1549,6 @@ FORMCARD_OFF,Does nothing on this form,No hace nada con esta forma
 FORMCARD_LASER_TWIN,Beams share damage where they meet.,Los rayos comparten el daño al coincidir.
 FORMCARD_LASER_PIERCE,The lance already pierces every enemy,La lanza ya atraviesa a todos los enemigos
 FORMCARD_LASER_HALO,"The lance's end fans 3 short lances (3 m, 40 %)","El final de la lanza abre 3 lanzas cortas (3 m, 40 %)"
-FORMCARD_LASER_RING,A 1.4 m lightning ring bursts at the lance's tip (50 %),"Un anillo de rayos de 1,4 m estalla en la punta de la lanza (50 %)"
 FORMCARD_LASER_BACKFIRE,A 4.5 m lance also fires behind you,"Una lanza de 4,5 m también se dispara a tu espalda"
 FORMCARD_LASER_RICOCHET,The lance reflects off the first wall and keeps its reach,La lanza se refleja en la primera pared y sigue su alcance
 FORMCARD_LASER_HOMING,"The lance curves through the nearest enemies, up to 8","La lanza se curva a través de los enemigos más cercanos, hasta 8"
@@ -1498,7 +1559,6 @@ FORMCARD_LASER_SPLIT,"The first enemy hit forks the lance in 2 (4 m, 50 %)","El 
 FORMCARD_LASER_MINE,"The tip drops a mine every 1.0 s (1.5 m burst, up to 4)","La punta suelta una mina cada 1,0 s (1,5 m, hasta 4)"
 FORMCARD_LASER_SPIRAL,"Each lance swings a little side to side (12 degrees)","Cada lanza oscila un poco de lado a lado (12 grados)"
 FORMCARD_VOID_TWIN,Throw another void.,Lanzas otro vacío.
-FORMCARD_VOID_RING,"When it ends, it collapses in a 3 m lightning ring (60 %)","Al terminar, colapsa en un anillo de rayos de 3 m (60 %)"
 FORMCARD_VOID_BACKFIRE,A second void opens straight behind you,Un segundo vacío se abre justo a tu espalda
 FORMCARD_VOID_RICOCHET,The void bounces off walls and keeps drifting,El vacío rebota en las paredes y sigue a la deriva
 FORMCARD_VOID_HOMING,The void drifts toward the densest group within 6 m,El vacío va hacia el grupo más denso a menos de 6 m
@@ -1510,7 +1570,6 @@ FORMCARD_VOID_MINE,"The void stops at the aim point, widens and holds for 3 s","
 FORMCARD_VOID_ORBIT,The void circles you once (2.5 m) before flying out,"El vacío te rodea una vez (2,5 m) antes de salir"
 FORMCARD_LANCE_TWIN,Release another lance.,Sueltas otra lanza.
 FORMCARD_LANCE_HALO,A full charge fires 6 lances around you (50 % each),Una carga completa lanza 6 lanzas a tu alrededor (50 %)
-FORMCARD_LANCE_RING,A 2 m lightning ring bursts where the lance ends (50 %),Un anillo de rayos de 2 m estalla donde acaba la lanza (50 %)
 FORMCARD_LANCE_BACKFIRE,Also fires a lance behind you (50 %),También lanza una lanza a tu espalda (50 %)
 FORMCARD_LANCE_RICOCHET,A full charge bounces off one wall and keeps going,Una carga completa rebota en una pared y sigue
 FORMCARD_LANCE_HOMING,The lance bends gently toward the nearest enemy ahead,La lanza se curva hacia el enemigo más cercano al frente
@@ -1519,7 +1578,6 @@ FORMCARD_LANCE_BIG_SHOT,"Twice as wide, +60 % damage, +0.3 s to charge","El dobl
 FORMCARD_LANCE_RAPID_FIRE,"Charges 40 % faster, -30 % damage","Carga un 40 % más rápido, -30 % de daño"
 FORMCARD_LANCE_SPLIT,"Each enemy pierced spits 2 shards sideways (25 %, 3 m)","Cada enemigo atravesado lanza 2 esquirlas al lado (25 %, 3 m)"
 FORMCARD_RUNE_EXPLOSION_TWIN,A smaller burst follows after 0.2 s.,"Otra explosión menor tras 0,2 s."
-FORMCARD_RUNE_EXPLOSION_RING,"The edge holds as a lightning ring for 0.8 s, hitting again","El borde se queda 0,8 s como anillo de rayos y golpea de nuevo"
 FORMCARD_RUNE_EXPLOSION_RICOCHET,"At full size the shield shrinks back, hitting again (50 %)","Al llegar al tamaño máximo, el escudo se encoge y golpea (50 %)"
 FORMCARD_RUNE_EXPLOSION_HOMING,The burst is cast on the nearest enemy within 6 m,La explosión se lanza sobre el enemigo más cercano a 6 m
 FORMCARD_RUNE_EXPLOSION_ECHO,A rune glyph bursts again 0.6 s later (60 %),"Un glifo rúnico estalla otra vez 0,6 s después (60 %)"
@@ -1530,7 +1588,6 @@ FORMCARD_RUNE_EXPLOSION_MINE,Leaves a rune trap (4 s); an enemy sets off a 2 m b
 FORMCARD_GLAIVE_TWIN,Throw another disc.,Lanzas otro disco.
 FORMCARD_GLAIVE_SWIRL,The disc swirls at random on its way,El disco gira al azar en su trayecto
 FORMCARD_GLAIVE_HALO,4 discs fly out in a cross and come back (50 % each),4 discos salen en cruz y vuelven (50 % cada uno)
-FORMCARD_GLAIVE_RING,The disc carries a 1 m lightning ring around itself (40 %),El disco lleva un anillo de rayos de 1 m (40 %)
 FORMCARD_GLAIVE_BACKFIRE,A second disc is thrown behind you,Se lanza un segundo disco a tu espalda
 FORMCARD_GLAIVE_RICOCHET,The disc bounces off walls two more times before it turns home,El disco rebota 2 veces más en las paredes antes de volver
 FORMCARD_GLAIVE_HOMING,"The disc curves to an enemy out, and another coming back",El disco se curva a un enemigo de ida y a otro de vuelta
@@ -1542,7 +1599,6 @@ FORMCARD_GLAIVE_MINE,At its far point it spins in place for 1.2 s,"En su punto m
 FORMCARD_GLAIVE_ORBIT,The disc circles you once (2.5 m) before flying out,"El disco te rodea una vez (2,5 m) antes de salir"
 FORMCARD_SEEKERS_TWIN,Double the darts. Further levels add one.,Duplicas los dardos. Cada mejora añade uno.
 FORMCARD_SEEKERS_HALO,"The darts leave in all directions, then turn to targets",Los dardos salen en todas direcciones y luego buscan
-FORMCARD_SEEKERS_RING,Each dart's hit makes a 1 m lightning ring (30 %),Cada impacto crea un anillo de rayos de 1 m (30 %)
 FORMCARD_SEEKERS_PIERCE,A dart goes through its target and seeks 2 more,Un dardo atraviesa su objetivo y busca 2 más
 FORMCARD_SEEKERS_RICOCHET,Darts bounce off walls (up to 3) and keep seeking,Los dardos rebotan en las paredes (hasta 3) y siguen buscando
 FORMCARD_SEEKERS_ECHO,A second volley follows 0.3 s later (50 %),"Una segunda salva llega 0,3 s después (50 %)"
@@ -1563,7 +1619,6 @@ FORMCARD_WAVE_MINE,The wave stops 4 m out and churns in place for 1.5 s,"La olea
 FORMCARD_WAVE_SPIRAL,The wave snakes left and right as it rolls,La oleada serpentea a izquierda y derecha al avanzar
 FORMCARD_WISPS_TWIN,An extra wisp joins the circle.,Añades un fuego fatuo al círculo.
 FORMCARD_WISPS_HALO,"6 wisps circle you, 60 % damage each","6 fuegos fatuos te rodean, 60 % de daño cada uno"
-FORMCARD_WISPS_RING,A wisp's hit makes a 1 m lightning ring,El impacto de un fuego fatuo crea un anillo de rayos de 1 m
 FORMCARD_WISPS_PIERCE,The wisps' shots pass through enemies,Los disparos de los fuegos fatuos atraviesan enemigos
 FORMCARD_WISPS_RICOCHET,The wisps' shots bounce off walls,Los disparos de los fuegos fatuos rebotan en las paredes
 FORMCARD_WISPS_HOMING,The wisps' shots curve toward enemies,Los disparos de los fuegos fatuos persiguen enemigos
@@ -1604,7 +1659,7 @@ LORE_DEPTHS_TITLE,The Depths,Las Profundidades
 LORE_DEPTHS,"The Depths were a city once. Each floor down is older, and it remembers less of what it was.",Las Profundidades fueron una ciudad. Cada piso más abajo es más antiguo y recuerda menos de lo que fue.
 LORE_HEAT_TITLE,Overclock,Sobrecarga
 LORE_HEAT,Your core drinks the fight. Run it hot and it sings; let it boil and it bites back. Vent before it does.,"Tu núcleo bebe del combate. Si arde, canta; si hierve, muerde. Libéralo antes de que lo haga."
-LORE_WAND_TITLE,The Wand,La Varita
+LORE_WAND_TITLE,Spellcraft,El arte de los hechizos
 LORE_WAND,"A spell is a sentence. Each card you set is a word, and the order is the grammar.","Un hechizo es una frase. Cada carta que colocas es una palabra, y el orden es la gramática."
 LORE_SHARDS_TITLE,Shards,Fragmentos
 LORE_SHARDS,Shards are what the Depths shed when something dies in them. Everyone down here trades in endings.,Los fragmentos son lo que las Profundidades sueltan cuando algo muere en ellas. Aquí abajo todos comercian con finales.
@@ -1674,19 +1729,19 @@ UI_TRAINING_COUNT,Count,Cantidad
 UI_TRAINING_SPAWN,Spawn,Invocar
 UI_TRAINING_CLEAR,Clear enemies,Quitar enemigos
 UI_TRAINING_WEAPON,Weapon,Arma
-UI_TRAINING_NO_CARDS,See wand cards in a run to try them here.,Descubre cartas de varita en una partida para probarlas aquí.
-UI_TRAINING_CARD,Wand card,Carta de varita
+UI_TRAINING_NO_CARDS,Discover build cards in a run to try them here.,Descubre cartas de construcción en una partida para probarlas aquí.
+UI_TRAINING_CARD,Build card,Carta de construcción
 UI_TRAINING_LEVEL,Level,Nivel
 UI_TRAINING_ADD_CARD,Add card,Añadir carta
 UI_TRAINING_REMOVE_CARD,Remove last card,Quitar la última carta
-UI_TRAINING_ORDER,Wand order,Orden de la varita
+UI_TRAINING_ORDER,Card order,Orden de las cartas
 UI_TRAINING_RESET,Reset room,Reiniciar la sala
 UI_TRAINING_SPAWNED,Spawned: %s,Invocados: %s
 UI_TRAINING_CLEARED,Enemies cleared.,Enemigos eliminados.
 UI_TRAINING_CARD_ADDED,Added: %s,Añadida: %s
-UI_TRAINING_WAND_FULL,The wand is full: remove a card first.,La varita está llena: quita una carta primero.
+UI_TRAINING_WAND_FULL,Remove a card to make room.,Quita una carta para hacer sitio.
 UI_TRAINING_CARD_REMOVED,Card removed.,Carta quitada.
-UI_TRAINING_NO_CARD,No wand card to remove.,No hay carta de varita que quitar.
+UI_TRAINING_NO_CARD,No build cards to remove.,No hay cartas de construcción que quitar.
 UI_FORECAST_LINE,%s,%s
 UI_FORECAST_THEN,%s → %s,%s → %s
 UI_FORECAST_AND,"%s, %s","%s, %s"
@@ -2087,16 +2142,16 @@ CAPTION_TELEGRAPH_NEMESIS,[Nemesis prepares to strike],[Némesis se prepara para
 CAPTION_TELEGRAPH_GRAFTHEART,[Graftheart's roots crack],[Crujen las raíces del Corazón Injertado]
 CAPTION_TELEGRAPH_TOLLMASTER,[The Tollmaster's bell swings],[Oscila la campana del Campanero]
 CAPTION_TELEGRAPH_SILK_LEVIATHAN,[The Silk Leviathan's sails snap],[Restallan las velas del Leviatán de Seda]
-HERO_CELL_FOUND,"Power cell   ·   Move near a rig to power it","Celda   ·   Acércate para cargar la máquina"
-HERO_CELL_ON,"Powered   ·   Machine now fires lightning","Con energía   ·   La máquina ahora lanza rayos"
-HERO_BOMB_GUIDE,"Rune Bomb   ·   Roll through machines. Tap again to blast.","Bomba rúnica   ·   Cruza máquinas. Pulsa de nuevo para detonar."
-HERO_CRANE_GUIDE,"Astral Tether   ·   Grab, aim, then tap to slam. Hook walls to travel.","Lazo astral   ·   Atrapa, apunta y pulsa para golpear. Engánchate a las paredes."
-HERO_CRANE_AIM,"Aim at a group, boss or wall","Apunta a un grupo, jefe o pared"
-HERO_CRANE_DROP,"Aim and tap again to slam","Apunta y pulsa de nuevo para golpear"
-HERO_BOMB_FIRE,"Tap again to detonate","Pulsa de nuevo para detonar"
-HERO_RIG_HIT,"Machine hit   ·   Dash near it to repair","Impacto   ·   Esquiva cerca para reparar"
-HERO_RIG_LOST,"Machine broken   ·   Rebuild when ready","Máquina rota   ·   Reconstruye al recargar"
-HERO_RIG_WEAR,"Worn down   ·   Dash near it to repair","Desgaste   ·   Esquiva cerca para reparar"
+HERO_CELL_FOUND,Approach a machine to power it,Acércate a una máquina para cargarla
+HERO_CELL_ON,Lightning ready,Rayos listos
+HERO_BOMB_GUIDE,Roll the bomb through machines,Haz rodar la bomba entre máquinas
+HERO_CRANE_GUIDE,"Grab enemies or latch onto walls","Atrapa enemigos o engánchate a paredes"
+HERO_CRANE_AIM,Aim at enemies or a wall,Apunta a enemigos o a una pared
+HERO_CRANE_DROP,Aim and slam,Apunta y golpea
+HERO_BOMB_FIRE,Detonate,Detonar
+HERO_RIG_HIT,Hit · Dash nearby to repair,Impacto · Esquiva cerca para reparar
+HERO_RIG_LOST,Machine broken · Rebuild when ready,Máquina rota · Reconstruye al recargar
+HERO_RIG_WEAR,Worn down · Dash nearby to repair,Desgaste · Esquiva cerca para reparar
 ENEMY_ACORN_BEETLE,Acorn Beetle,Escarabajo Bellota
 ENEMY_ACORN_BEETLE_DESC,"A tiny beetle in an acorn shell. Keep moving to stay ahead of the swarm.","Un escarabajo diminuto con armadura de bellota. Sigue en movimiento para escapar del enjambre."
 ENEMY_BRASS_TICK,Brass Tick,Garrapata de Latón
@@ -2122,7 +2177,8 @@ ENEMY_CARPET_RIDER_DESC,"Sweeps down a long straight path. Dodge sideways and st
 ENEMY_GLASSBLOWER,Glassblower,Soplador de Vidrio
 ENEMY_GLASSBLOWER_DESC,"Blows a globe that bursts into a fan of glass. Land a direct hit while it charges to break the globe early.","Infla una esfera que estalla en un abanico de vidrio. Dale un golpe directo mientras carga para romperla antes."
 BOSS_GRAFTHEART,The Graftheart,El Corazón Injertado
-BOSS_GRAFTHEART_DESC,"An ancient bloom with a heart of bark. Lure its thorn through a seed pod and strike while the roots hold it.","Una flor ancestral con corazón de corteza. Guía su espina por una vaina y ataca mientras las raíces la sujetan."
+BOSS_GRAFTHEART_DESC,"Lure its thorn through a seed pod to pin it. When the bright wisp visits a lane, step out before the roots bloom.","Guía su espina por una vaina para inmovilizarlo. Sal del carril que visita la luz antes de que broten las raíces."
+CAUSE_ROOT_BLOOM,Graftheart’s roots erupted beneath you.,Las raíces de Corazón Injertado brotaron bajo tus pies.
 BOSS_HEART_OF_THE_ABYSS,Heart of the Abyss,Corazón del Abismo
 BOSS_HEART_OF_THE_ABYSS_DESC,"A star that devours its own ruins. Dash into the golden crystals to tear them loose. The Heart will swallow them and crack open.","Una estrella que devora sus propias ruinas. Usa el impulso contra los cristales dorados para soltarlos. El Corazón los devorará y se abrirá."
 UI_ABYSS_BREAK,Dash into gold crystals,Impúlsate contra los cristales dorados
@@ -2133,7 +2189,8 @@ UI_ABYSS_GIFT,A fragment of the Abyss,Un fragmento del Abismo
 BOSS_TOLLMASTER,The Tollmaster,El Campanero
 BOSS_TOLLMASTER_DESC,"A bell that shakes the tower apart. Step onto each lit chime in time to silence it.","Una campana que sacude la torre. Pisa cada placa iluminada a tiempo para silenciarla."
 BOSS_SILK_LEVIATHAN,The Silk Leviathan,El Leviatán de Seda
-BOSS_SILK_LEVIATHAN_DESC,"A living canopy borne on the wind. Reach both moorings in order to drag it down.","Un toldo viviente arrastrado por el viento. Alcanza los dos amarres en orden para derribarlo."
+BOSS_SILK_LEVIATHAN_DESC,"Reach both moorings in order to drag it down. During the silk volley, step on a mooring to silence the middle thread.","Alcanza ambos amarres en orden para derribarlo. Durante la descarga de seda, pisa un amarre para anular el hilo central."
+CAUSE_SILK_CHORD,The Silk Leviathan’s plucked threads caught you.,Te alcanzaron los hilos tensos del Leviatán de Seda.
 CAUSE_THORN_LANCE,The Graftheart’s thorn lance,Lanza de espinas del Corazón Injertado
 CAUSE_PETAL_FAN,The Graftheart’s razor petals,Pétalos afilados del Corazón Injertado
 CAUSE_SEED_SNARE,The Graftheart’s unbound roots,Raíces desatadas del Corazón Injertado
@@ -2505,11 +2562,11 @@ FUSION_AWAIT,"Find both cards to use this recipe. You can come back before leavi
 FUSION_MISSING,"Equip both cards to fuse them.","Equipa ambas cartas para fusionarlas."
 FUSION_NEED_GUN,"Requires the Gun.","Requiere la pistola."
 FUSION_NEED_BLADE,"Requires the Blade.","Requiere la espada."
-FUSION_INACTIVE,"Both cards need to be active in your wand.","Las dos cartas deben estar activas en tu varita."
+FUSION_INACTIVE,"Both cards need to be active in your build.","Las dos cartas deben estar activas en tu construcción."
 FUSION_EMBEDDED,"A fused card cannot be fused again.","Una carta fusionada no admite otra fusión."
 FUSION_REORDER,"Move the ingredients before the first Trigger to keep the attack chain intact.","Coloca las dos cartas antes del primer activador para mantener la cadena de ataques."
-FUSION_OVERFULL,"Your old wand exceeds its current limit. Make room before fusing.","Tu varita antigua supera el límite actual. Haz sitio antes de fusionar."
-FUSION_WAND,"Wand","Varita"
+FUSION_OVERFULL,"Your build exceeds its card limit. Make room before fusing.","Tu construcción supera el límite de cartas. Haz sitio antes de fusionar."
+FUSION_WAND,"Build","Construcción"
 FUSION_REPLACES,"Breaks %s","Deshace %s"
 FUSION_PRESERVE,"Keep %s and both levels","Conserva %s y ambos niveles"
 FUSION_FREE,"Free slot %d · %s","Libera el hueco %d · %s"
@@ -2524,6 +2581,42 @@ FUSION_LEAVE,"Leave","Salir"
 FUSION_HINT,"Arrows or D-pad to browse  ·  Click, Enter or A to select  ·  Esc or B to go back","Flechas o cruceta para explorar  ·  Clic, Intro o A para elegir  ·  Esc o B para volver"
 FUSION_PINNED,"Choose the partner for %s","Elige la pareja de %s"
 FUSION_LOCKED,"Confirm this permanent fusion","Confirma la fusión permanente"
+FUSION_ORRERY_NAME,"Orrery","Orrería"
+FUSION_ORRERY_DESC,"Two moons travel with the ring. Each orbit sweeps through enemies again.","Dos lunas rodean el anillo. Cada vuelta vuelve a golpear a los enemigos."
+FUSION_ORRERY_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_CROWNFALL_NAME,"Crownfall","Caída real"
+FUSION_CROWNFALL_DESC,"Drop a heavy crown on an enemy ahead. The impact crushes a wide circle.","Deja caer una corona sobre un enemigo frente a ti. Aplasta un círculo a su alrededor."
+FUSION_CROWNFALL_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_STARCRUSHER_NAME,"Starcrusher","Rompeastros"
+FUSION_STARCRUSHER_DESC,"Void leaves collapsing stars in its wake. The last collapse hits twice as hard.","El vacío deja estrellas que colapsan a su paso. La última golpea el doble de fuerte."
+FUSION_STARCRUSHER_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_PRISM_BLOOM_NAME,"Prism Bloom","Prisma radiante"
+FUSION_PRISM_BLOOM_DESC,"Split the first laser hit into three piercing rays. Each enemy takes one extra hit.","El primer impacto del láser se abre en tres rayos perforantes. Cada enemigo recibe un golpe adicional."
+FUSION_PRISM_BLOOM_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_AFTERIMAGE_NAME,"Afterimage","Posimagen"
+FUSION_AFTERIMAGE_DESC,"A second beam flashes back along the first stretch of your laser after a brief delay.","Un segundo haz recorre a la inversa el primer tramo del láser tras una breve pausa."
+FUSION_AFTERIMAGE_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_RELAY_SIGIL_NAME,"Relay Sigil","Sellos en cadena"
+FUSION_RELAY_SIGIL_DESC,"Two smaller seals erupt in sequence beyond the rune burst, following your aim.","Dos sellos menores estallan en sucesión más allá de la runa, en la dirección de tu ataque."
+FUSION_RELAY_SIGIL_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_MURMURATION_NAME,"Murmuration","Bandada"
+FUSION_MURMURATION_DESC,"Twin volleys sweep around the pack and converge on a target in front of you.","Dos alas rodean al grupo y convergen en un objetivo frente a ti."
+FUSION_MURMURATION_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_COMET_NEST_NAME,"Comet Nest","Nido de cometas"
+FUSION_COMET_NEST_DESC,"Seekers gather a comet above you, then send it crashing into a nearby target.","Los buscadores forman un cometa sobre ti y lo lanzan contra un objetivo cercano."
+FUSION_COMET_NEST_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_TWIN_REAP_NAME,"Twin Reap","Siega doble"
+FUSION_TWIN_REAP_DESC,"Two extra blades scissor out and back. Each can hit again on its return.","Dos cuchillas salen en tijera y vuelven. Cada una puede volver a golpear al regresar."
+FUSION_TWIN_REAP_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_RIPTIDE_NAME,"Riptide","Resaca"
+FUSION_RIPTIDE_DESC,"When a wave ends, a second crest tears back to its starting point.","Al terminar la ola, una segunda cresta arrasa el camino de vuelta al origen."
+FUSION_RIPTIDE_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_FAULT_STAR_NAME,"Fault Star","Estrella de falla"
+FUSION_FAULT_STAR_DESC,"The tip of your lance bursts into six jagged crystal spikes at the end of its path.","Al terminar su recorrido, la punta de la lanza estalla en seis púas de cristal."
+FUSION_FAULT_STAR_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
+FUSION_FIREFLIES_NAME,"Fireflies","Luciérnagas"
+FUSION_FIREFLIES_DESC,"Wisp shots call a firefly that pierces the pack and leaps to another target.","Los fuegos fatuos invocan una luciérnaga que atraviesa al grupo y salta a otro objetivo."
+FUSION_FIREFLIES_UP,"The forged attack deals 16% more base damage per rank, then 4% past rank four.","El ataque forjado gana un 16% de daño base por nivel y un 4% a partir del quinto."
 FUSION_LIVE_RAIL_NAME,"Live Rail","Riel eléctrico"
 FUSION_LIVE_RAIL_DESC,"Fire a lighter beam every 1.8 s. Hit its rail within 2 s to shock nearby enemies.","Lanza un rayo más ligero cada 1,8 s. Golpea su riel en 2 s para electrocutar a los enemigos cercanos."
 FUSION_LIVE_RAIL_UP,"Each rail shocks one more target.","Cada riel electrocuta a un objetivo más."
@@ -2645,7 +2738,7 @@ CHALLENGE_REWARD_LAST_BREATH,"Last Light power  ·  Vigil robe","Poder Última l
 POWER_LAST_LIGHT,"Last Light","Última luz"
 ROBE_FIRMAMENT,"Firmament","Firmamento"
 ROBE_FIRMAMENT_HINT,"Win with every attack form.","Gana con todas las formas de ataque."
-UI_VAMPIRIC_CHANCE,"%d%% chance per kill to heal 3 HP. Up to 15 HP every 5 s.","Cada baja tiene un %d%% de probabilidad de curarte 3 PV. Máximo 15 PV cada 5 s."
+UI_VAMPIRIC_CHANCE,"%s%% chance per kill to heal 3 HP. Up to 15 HP every 5 s.","Cada baja tiene un %s%% de probabilidad de curarte 3 PV. Máximo 15 PV cada 5 s."
 POWER_FLYWHEEL_DESC,"Every fifth attack spins a cutting wheel in front of you.","Cada quinto ataque libera una rueda cortante frente a ti."
 POWER_FLYWHEEL_GAIN,"Wheel damage  %d","Daño de rueda  %d"
 POWER_BLOOD_MIRROR_DESC,"Store damage taken. Your next attack shatters the mirror around you. Stores up to 60 lost HP.","Acumula hasta 60 PV perdidos. Tu próximo ataque rompe el espejo a tu alrededor."
@@ -2670,6 +2763,42 @@ FUSION_THUNDERHEAD_UP,"Increase the strike radius by 0.18 m.","El radio del rayo
 FUSION_GLASS_LANCE_NAME,"Glass Lance","Lanza de cristal"
 FUSION_GLASS_LANCE_DESC,"Thrust to launch an ice lance. Its tip shatters on impact, spraying five shards through the back ranks.","Cada estocada lanza una pica de hielo. Al impactar, se rompe en cinco esquirlas que atraviesan la retaguardia."
 FUSION_GLASS_LANCE_UP,"Widen the lance and its shards by 0.08 m.","La lanza y las esquirlas se ensanchan 0,08 m."
+FUSION_IRON_WAKE_NAME,"Iron Wake","Estela de hierro"
+FUSION_IRON_WAKE_DESC,"Heavy swings drive a broad steel wedge through the front ranks.","Los golpes pesados lanzan una cuña de acero que atraviesa la primera fila."
+FUSION_IRON_WAKE_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_COUNTERWEIGHT_NAME,"Counterweight","Contrapeso"
+FUSION_COUNTERWEIGHT_DESC,"Hang a weight above your target. Step away to drop it early.","Cuelga una pesa sobre el objetivo. Aléjate para soltarla antes."
+FUSION_COUNTERWEIGHT_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_SCISSOR_BLADES_NAME,"Scissor Blades","Tijeras"
+FUSION_SCISSOR_BLADES_DESC,"Two blades cross ahead of you. Catch a target in the middle to hit twice.","Dos hojas se cruzan delante de ti. Atrapa al enemigo en el centro para golpearlo dos veces."
+FUSION_SCISSOR_BLADES_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_BLADE_HALO_NAME,"Blade Halo","Halo de hojas"
+FUSION_BLADE_HALO_DESC,"Two blades circle you in opposite directions and cut once each.","Dos hojas giran a tu alrededor en sentidos opuestos y cortan una vez cada una."
+FUSION_BLADE_HALO_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_UNDERTOW_NAME,"Undertow","Resaca"
+FUSION_UNDERTOW_DESC,"Draw nearby enemies into a second, tighter spin.","Atrae a los enemigos cercanos y remata con un segundo giro más cerrado."
+FUSION_UNDERTOW_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_OUTER_EDGE_NAME,"Outer Edge","Filo exterior"
+FUSION_OUTER_EDGE_DESC,"A ring of steel cuts enemies beyond the reach of your spin.","Un aro de acero corta a los enemigos que quedan fuera del alcance de tu giro."
+FUSION_OUTER_EDGE_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_HARPOON_NAME,"Harpoon","Arpón"
+FUSION_HARPOON_DESC,"Hook the first enemy in line and reel it into melee range.","Engancha al primer enemigo en línea y atráelo a distancia de espada."
+FUSION_HARPOON_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_PISTON_NAME,"Piston","Pistón"
+FUSION_PISTON_DESC,"Repeat your thrust twice. The last strike reaches the back line.","Repite tu estocada dos veces. El último golpe alcanza la retaguardia."
+FUSION_PISTON_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_BACKSWING_NAME,"Backswing","Revés"
+FUSION_BACKSWING_DESC,"Follow your wide slash with a half-turn that cuts behind you.","Tras el tajo amplio, da media vuelta y corta a los enemigos a tu espalda."
+FUSION_BACKSWING_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_FAULT_FAN_NAME,"Fault Fan","Abanico sísmico"
+FUSION_FAULT_FAN_DESC,"Three rows of steel teeth tear outward along your sweep.","Tres hileras de dientes de acero avanzan en abanico siguiendo el tajo."
+FUSION_FAULT_FAN_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_CROSSCUT_NAME,"Crosscut","Corte en cruz"
+FUSION_CROSSCUT_DESC,"Two staggered cuts draw an X. Both hit the center.","Dos tajos sucesivos trazan una X. Ambos golpean en el centro."
+FUSION_CROSSCUT_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
+FUSION_BLADE_STITCH_NAME,"Blade Stitch","Puntada"
+FUSION_BLADE_STITCH_DESC,"Plant a blade with each swing. Your next swing cuts between the two blades.","Clava una hoja con cada tajo. El siguiente corta entre las dos hojas."
+FUSION_BLADE_STITCH_UP,"+15 % base fusion damage.","+15 % de daño base de la fusión."
 UI_ABYSS_EVADE,Attacks absorbed · Dodge,Absorbe tus ataques · Esquiva
 UI_ABYSS_DEFEND,Guard the cores · Intact / required,Protege los núcleos · Quedan / necesarios
 UI_ABYSS_SWALLOWED,The Abyss takes you,El Abismo te devora
@@ -2677,14 +2806,41 @@ CHALLENGE_TITLE,Challenges,Desafíos
 CHALLENGE_OPEN,Inspect,Examinar
 CHALLENGE_LOCKED,LOCKED,BLOQUEADO
 CHALLENGE_CROWN,The Hollow Crown,Hollow Crown
-CHALLENGE_UNLOCK,Defeat the Hollow Crown to open the three challenges. Your first win in each earns a power and a robe.,Derrota a Hollow Crown para abrir los tres desafíos. Tu primera victoria en cada uno otorga un poder y una túnica.
+CHALLENGE_UNLOCK,Defeat the Hollow Crown to open twelve challenges. Each victory earns an achievement. Some also unlock a robe or power.,Derrota a Hollow Crown para abrir doce desafíos. Cada victoria otorga un logro. Algunos también desbloquean una túnica o un poder.
 CHALLENGE_ARCHIVE,Your achievements are in the Codex.,Tus logros están en el Códice.
 CHALLENGE_AVAILABLE,New challenges await in the Rune Ring.,Te esperan nuevos desafíos en el Anillo de Runas.
 CHALLENGE_COUNT,Completed  ·  %d / %d,Completados  ·  %d / %d
 CHALLENGE_OVERDRIVE,Overdrive,Sobrecarga
 CHALLENGE_DOUBLE_EDGE,Double Edge,Doble filo
 CHALLENGE_LAST_BREATH,Last Breath,Último aliento
-CHALLENGE_RULE_OVERDRIVE,"Bonus damage becomes attack speed, with no speed cap. Base damage, critical hits and elemental effects still work.","El daño adicional se convierte en velocidad de ataque sin límite. Conservas el daño base, los críticos y los efectos elementales."
+CHALLENGE_RULE_OVERDRIVE,"Keep your basic attack form. Bonus damage becomes uncapped attack speed. Attack cards, critical hits and elements still work.","Conserva tu ataque básico. El daño adicional se convierte en velocidad de ataque sin límite. Las cartas de ataque, los críticos y los elementos siguen activos."
+CHALLENGE_THREE_OF_A_KIND,Three of a Kind,Trío
+CHALLENGE_KINGS_GUARD,King's Guard,Guardia real
+CHALLENGE_CLOSE_QUARTERS,Close Quarters,A quemarropa
+CHALLENGE_BORROWED_POWER,Borrowed Power,Poder prestado
+CHALLENGE_GLASS_ARSENAL,Glass Arsenal,Arsenal de cristal
+CHALLENGE_STILLWATER,Stillwater,Agua en calma
+CHALLENGE_BLACK_RIBBON,Black Ribbon,Cinta negra
+CHALLENGE_INHERITANCE,Inheritance,Herencia
+CHALLENGE_RESHUFFLE,Reshuffle,Barajar de nuevo
+CHALLENGE_RULE_THREE_OF_A_KIND,Carry three attack cards and three passive powers. Upgrade or replace them. Your attack form and mobility stay separate.,Lleva tres cartas de ataque y tres poderes pasivos. Mejóralos o sustitúyelos. La forma de ataque y la movilidad van aparte.
+CHALLENGE_RULE_KINGS_GUARD,The crowned enemy halves damage to nearby allies. Kill it to stun them. A lone boss wears a breakable crest.,El enemigo coronado reduce a la mitad el daño que reciben sus aliados cercanos. Mátalo para aturdirlos. Los jefes solitarios llevan una corona que puedes romper.
+CHALLENGE_RULE_CLOSE_QUARTERS,Deal 60% more damage inside the inner ring and 45% less beyond the outer ring. Fight at the edge to stay safe.,Inflige un 60% más de daño dentro del anillo interior y un 45% menos fuera del exterior. Lucha al borde para mantenerte a salvo.
+CHALLENGE_RULE_BORROWED_POWER,Choose a rank 3 power for each floor. It expires on departure. Other passive powers appear half as often.,Elige un poder de nivel 3 para cada planta. Caduca al salir. Los demás poderes pasivos aparecen con la mitad de frecuencia.
+CHALLENGE_RULE_GLASS_ARSENAL,"Upgrades grant two ranks. At each new floor, powers, abilities, spells and attack cards lose one rank down to a minimum of one.","Cada mejora otorga dos niveles. Al cambiar de planta, los poderes, habilidades, hechizos y cartas de ataque pierden un nivel sin bajar del primero."
+CHALLENGE_RULE_STILLWATER,"Stand still for 0.75 s to charge a 2.5× hit. Move at full charge for 1.5 s of double attack speed instead. Uncharged hits deal 25% less damage.","Quédate quieto 0,75 s para cargar un golpe de daño ×2,5. Si te mueves con la carga llena, duplicas la velocidad de ataque durante 1,5 s. Sin carga haces un 25% menos de daño."
+CHALLENGE_RULE_BLACK_RIBBON,Choose one of two curses when you enter a floor. Defeat its boss to keep the benefit and shed the curse.,Elige una de dos maldiciones al entrar en cada planta. Derrota al jefe para conservar la ventaja y librarte de la maldición.
+CHALLENGE_RULE_INHERITANCE,Start with two passive powers. Each new floor lets you keep one. Preview the replacements for all the others before deciding.,Empieza con dos poderes pasivos. Conserva uno al cambiar de planta. Revisa los sustitutos de los demás antes de decidir.
+CHALLENGE_RULE_RESHUFFLE,"Each new floor reshuffles your abilities, attack cards, spells and passive powers. Keep your ranks and your hero's starting weapon.","Cada nueva planta cambia tus habilidades, cartas de ataque, hechizos y poderes pasivos al azar. Conservas los niveles y el arma inicial de tu héroe."
+CHALLENGE_LOAN_HINT,Choose a rank 3 power for this floor,Elige un poder de nivel 3 para esta planta
+CHALLENGE_RIBBON_HINT,Choose a curse. Its benefit stays after the boss.,Elige una maldición. Su ventaja se mantiene tras derrotar al jefe.
+CHALLENGE_HEIR_HINT,Keep this power and receive %s,Conserva este poder y recibe %s
+CHALLENGE_SWAP_HINT,Replace a power with %s or cancel,Sustituye un poder por %s o cancela
+CHALLENGE_MORE,More powers,Más poderes
+CHALLENGE_MORE_HINT,View the other powers you can keep,Ver los demás poderes que puedes conservar
+CHALLENGE_KEEP,Keep,Conservar
+CHALLENGE_GIVE_UP,Give up,Renunciar
+CHALLENGE_LOAN,This floor,Esta planta
 CHALLENGE_RULE_DOUBLE_EDGE,Deal twice as much damage. Every hit you take hurts twice as much too.,Infliges el doble de daño. Cada golpe que recibes también te hace el doble de daño.
 CHALLENGE_RULE_LAST_BREATH,Your maximum health stays at 1 HP for the entire run. One hit can end it.,Tu salud máxima se queda en 1 PV durante toda la partida. Un golpe puede acabar contigo.
 CHALLENGE_FOOTER,Resume here. Your normal save stays separate.,Continúa aquí. Tu partida normal se guarda aparte.

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/audio/generate_sfx.py",
-  "generator_version": 14,
+  "generator_version": 15,
   "format": "wav mono 44100 Hz 16-bit",
   "licence": "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem, Assetsmith and the field recordists (scripts/audio/foley/README.md). New encounter layers from Zero Depth's original Sound Room recordings and CC0 field recordings (scripts/audio/foley/encounter_sources.json). Boss door opening and impact supplied by Rius. Original score recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition. The Heart arrangements use original synthesis and local stage recordings.",
   "sounds": [
@@ -1147,16 +1147,6 @@
       "loop": false
     },
     {
-      "id": "guard_block",
-      "kind": "sfx",
-      "path": "assets/audio/sfx/guard_block.wav",
-      "sha256": "6dad4b59d9d2ef73aeb161009d111a91d3757e7ac61ede9c1bd9a4b88eaaf413",
-      "seconds": 0.48,
-      "peak_dbfs": -1.0,
-      "rms_dbfs": -14.01,
-      "loop": false
-    },
-    {
       "id": "stress_break",
       "kind": "sfx",
       "path": "assets/audio/sfx/stress_break.wav",
@@ -1634,10 +1624,10 @@
       "id": "arrival_altar",
       "kind": "sfx",
       "path": "assets/audio/sfx/arrival_altar.wav",
-      "sha256": "bc9d59e63a904091d661c1fb25943400c5c70a747458c55859216591be639155",
+      "sha256": "da1b9dfca5f24cef8c7ffa5d34523d117a77c88b2c604d07eecd2a792c0d6819",
       "seconds": 2.64,
       "peak_dbfs": -1.0,
-      "rms_dbfs": -14.19,
+      "rms_dbfs": -22.97,
       "loop": false
     },
     {
@@ -5429,38 +5419,6 @@
       "loop": false
     },
     {
-      "id": "hospital_block",
-      "kind": "sfx",
-      "path": "assets/audio/sfx/hospital_block.wav",
-      "sha256": "95127a3a8863c3a8a3179fb12a9a887e7e3dc883cc5bf9a2bc8f741236a46b16",
-      "seconds": 0.396,
-      "peak_dbfs": -1.82,
-      "rms_dbfs": -15.79,
-      "loop": false
-    },
-    {
-      "id": "hospital_block_2",
-      "kind": "take",
-      "cue_id": "hospital_block",
-      "path": "assets/audio/takes/hospital_block_2.wav",
-      "sha256": "62fa204cb7b800a1c056fcf7523f095ca422461851ec15acf39d3be8241a101c",
-      "seconds": 0.396,
-      "peak_dbfs": -2.83,
-      "rms_dbfs": -15.38,
-      "loop": false
-    },
-    {
-      "id": "hospital_block_3",
-      "kind": "take",
-      "cue_id": "hospital_block",
-      "path": "assets/audio/takes/hospital_block_3.wav",
-      "sha256": "6b84612f83c0c9ab0dd40bf6043222e14c8aaa3b63492e4d7510a2b43715418d",
-      "seconds": 0.396,
-      "peak_dbfs": -2.99,
-      "rms_dbfs": -16.12,
-      "loop": false
-    },
-    {
       "id": "draw_cut",
       "kind": "sfx",
       "path": "assets/audio/sfx/draw_cut.wav",
@@ -6395,6 +6353,78 @@
       "loop": false
     },
     {
+      "id": "guard_block",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/guard_block.wav",
+      "sha256": "0a58d7ca5f2489b528c6eead4dc574838f5933745098763a6e744f5fa9f054ef",
+      "seconds": 0.22,
+      "peak_dbfs": -3.41,
+      "rms_dbfs": -18.03,
+      "loop": false
+    },
+    {
+      "id": "hospital_block",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/hospital_block.wav",
+      "sha256": "6558b779ee10db5502525a2a34282b87daded4634b8fb3b7978922181a0b2656",
+      "seconds": 0.32,
+      "peak_dbfs": -3.02,
+      "rms_dbfs": -18.08,
+      "loop": false
+    },
+    {
+      "id": "hospital_block_2",
+      "kind": "take",
+      "cue_id": "hospital_block",
+      "path": "assets/audio/takes/hospital_block_2.wav",
+      "sha256": "9b65bf1b1f89be675c0ebc480bab577741cf026c154948e455bd4487c40a87af",
+      "seconds": 0.32,
+      "peak_dbfs": -3.66,
+      "rms_dbfs": -18.08,
+      "loop": false
+    },
+    {
+      "id": "hospital_block_3",
+      "kind": "take",
+      "cue_id": "hospital_block",
+      "path": "assets/audio/takes/hospital_block_3.wav",
+      "sha256": "eb2707de6032c89f7c4c4d2053cacdceb114f5c76a8aed036659f06c3d8f851f",
+      "seconds": 0.32,
+      "peak_dbfs": -2.81,
+      "rms_dbfs": -17.78,
+      "loop": false
+    },
+    {
+      "id": "rune_letter",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/rune_letter.wav",
+      "sha256": "3dd12d6981bcc66908f2c66b53261254fd3b1680c7832c1037aaddf8d827b19d",
+      "seconds": 0.19,
+      "peak_dbfs": -5.57,
+      "rms_dbfs": -18.42,
+      "loop": false
+    },
+    {
+      "id": "platform_land",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/platform_land.wav",
+      "sha256": "a5e855f18ab8d70165029a65ce80de1922d4306573f1da337e775e55c458e24e",
+      "seconds": 0.32,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -18.17,
+      "loop": false
+    },
+    {
+      "id": "sentry_fire",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/sentry_fire.wav",
+      "sha256": "a739f5d0c67640a4fc0d973e4c9723694ad4ba70546834d5c5d7e60d7e4bd16f",
+      "seconds": 0.096,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -12.96,
+      "loop": false
+    },
+    {
       "id": "dash_refund",
       "kind": "sfx",
       "path": "assets/audio/sfx/dash_refund.wav",
@@ -6502,6 +6532,16 @@
       "seconds": 2.77,
       "peak_dbfs": -1.0,
       "rms_dbfs": -12.11,
+      "loop": true
+    },
+    {
+      "id": "prox_timed_door",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/prox_timed_door.wav",
+      "sha256": "677df52c2ad8ffc22e3f5bebe700f32594fbc58c4d76378e504c818e003b490f",
+      "seconds": 1.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.92,
       "loop": true
     },
     {

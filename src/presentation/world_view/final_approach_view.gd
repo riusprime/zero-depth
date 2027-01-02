@@ -14,8 +14,8 @@ extends Node3D
 ##   crystal on top): dark until pressed, then they lock in (a quick punch, a flash, a burst of motes, the channels
 ##   or runes and the crystal lit, a light); they sink into the plateau once the fight begins (the sim has no body for
 ##   them);
-## - the walls of light: one glowing violet curtain per light wall (WorldReader.approach_light_wall), rising from the
-##   floor when they stand;
+## - the portcullis: the same falling iron bars as sealed combat rooms, following
+##   each segment of the curved collision boundary (WorldReader.approach_light_wall).
 ## - the camera: a thud as the hero lands at the causeway's foot, the vibration climbing through the buildup and a
 ##   heavier thud as the walls rise.
 ## Reduced motion: no punch, motes, orbit, rising or vibration; the pieces just light. Presentation only (EI-07).
@@ -35,7 +35,6 @@ const PUNCH_S := 0.45
 const PUNCH := 0.35
 const SINK_S := 1.4
 const WALL_RISE_TICKS := 30
-const WALL_H := 4.5
 ## The altar's release after the pop (ticks).
 const RELEASE_TICKS := 60
 ## The camera: the landing's thud, the buildup's climb, the walls' thud.
@@ -46,7 +45,7 @@ const RISE_THUD := 0.9
 
 var altar: CrownAltar
 var pylons: Array[Node3D] = []
-var walls: Array[MeshInstance3D] = []
+var walls: Array[Node3D] = []
 var rig: IsoRig
 var calm := false
 ## Pylon k's lock-in has played (tests read it), and the walls have risen.
@@ -76,25 +75,20 @@ func setup(reader: WorldReader, p_rig: IsoRig) -> void:
 	altar.setup(reader.approach_altar_pos())
 	for k in reader.approach_pylon_count():
 		pylons.append(_build_pylon(k, reader.approach_pylon_pos(k), reader.approach_altar_pos()))
-	_wall_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_wall_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_wall_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_wall_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_wall_mat.albedo_color = Color(VIOLET, 0.55)
+	_wall_mat.albedo_color = Color("#544C65")
+	_wall_mat.metallic = 0.6
+	_wall_mat.roughness = 0.5
 	for k in reader.approach_light_wall_count():
 		var o := reader.approach_light_wall(k)
-		var b := BoxMesh.new()
-		b.size = Vector3(o.half.x * 2.0 * 0.4, WALL_H, o.half.y * 2.0)
-		var mi := MeshInstance3D.new()
-		mi.name = "LightWall%d" % k
-		mi.mesh = b
-		mi.material_override = _wall_mat
-		mi.position = SimPlane.to_3d(o.center, WALL_H * 0.5)
-		mi.rotation.y = SimPlane.yaw_of(o.angle)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		add_child(mi)
-		walls.append(mi)
+		var bars := Node3D.new()
+		bars.name = "Portcullis%d" % k
+		bars.position = SimPlane.to_3d(o.center)
+		bars.rotation.y = SimPlane.yaw_of(o.angle)
+		bars.set_meta(ShaderWarmup.WARM_META, true)
+		bars.visible = false
+		add_child(bars)
+		LockdownView.attach_bars(bars, &"starfall", o.half.y * 2.0, _wall_mat)
+		walls.append(bars)
 	for k in pylons.size():
 		locked[k] = reader.approach_pylon_lit(k)  # a resumed save: already on, no lock-in replayed
 		_apply_pylon(k, 1.0 if locked[k] else 0.0)
@@ -147,8 +141,7 @@ func sync(reader: WorldReader) -> void:
 		var rise := 1.0 if calm else clampf(float(since) / WALL_RISE_TICKS, 0.0, 1.0)
 		for w in walls:
 			w.visible = true
-			w.scale = Vector3(1.0, maxf(rise, 0.01), 1.0)
-			w.position.y = WALL_H * 0.5 * rise
+			w.position.y = LockdownView.LIFT_M * (1.0 - rise * rise)
 	else:
 		altar.pose(-1.0, share)
 	for w in walls:

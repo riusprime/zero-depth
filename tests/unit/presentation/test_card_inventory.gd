@@ -22,6 +22,12 @@ const INVENTORY := [
 	"fusion_storm_roost fusion_furnace_choir area armour",
 	"cooldowns crit_damage move_speed pickup_range",
 	"fusion_sunwheel fusion_briar_tide fusion_thunderhead fusion_glass_lance",
+	"fusion_iron_wake fusion_counterweight fusion_scissor_blades fusion_blade_halo",
+	"fusion_undertow fusion_outer_edge fusion_harpoon fusion_piston",
+	"fusion_backswing fusion_fault_fan fusion_crosscut fusion_blade_stitch",
+	"fusion_orrery fusion_crownfall fusion_starcrusher fusion_prism_bloom",
+	"fusion_afterimage fusion_relay_sigil fusion_murmuration fusion_comet_nest",
+	"fusion_twin_reap fusion_riptide fusion_fault_star fusion_fireflies",
 	"flywheel blood_mirror last_light",
 	# fortune-atlas-04
 	"regen shard_gain melee_damage shot_damage",
@@ -135,7 +141,7 @@ func test_every_direct_painting_is_distinct_visible_and_clear_of_the_outer_edge(
 					if image.get_pixel(i, j).a > 0.62:
 						solid += 1
 			assert_gt(solid, 33, key)
-	assert_eq(found.size(), 258)
+	assert_eq(found.size(), 282)
 	for path in ResourceLoader.list_directory(A.ICON_DIR):
 		if not path.begins_with("icon_") or not path.ends_with(".png"):
 			continue

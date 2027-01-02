@@ -182,7 +182,7 @@ func test_both_exits_at_every_earned_stop_on_a_real_five_floor_campaign() -> voi
 		w.actors.invuln[0] = 30000
 		CombatLab.idle(w, w.boss_flow.arrive_left + 1)
 		if run.is_void():
-			assert_not_null(w.purple, "the next visit still needs fresh runes")
+			assert_null(w.purple, "the Void cannot offer another Void gate")
 		var late := earned % 2 == 1
 		if w.purple != null and not late:
 			_awaken(w)
@@ -210,9 +210,9 @@ func test_both_exits_at_every_earned_stop_on_a_real_five_floor_campaign() -> voi
 	var last := _plan(run)
 	_scaled_once(last)
 	assert_true(last.world.boss_flow.ascension)
-	assert_true(last.world.boss_flow.deep)
+	assert_false(last.world.boss_flow.deep)
 	assert_null(last.world.purple)
-	assert_gte(earned, 2)
+	assert_eq(earned, 1)
 	assert_eq(run.routes.count(VOID), earned)
 
 

@@ -298,6 +298,7 @@ static func _clear(w: World) -> void:
 	s.later_pos = PackedVector2Array()
 	s.rng_combat = null
 	s.rng_ai = null
+	Affinities.clear_arena(w)
 	if _is_overrun(w, room):
 		Overrun.on_clear(w)
 

@@ -46,6 +46,10 @@ func _ground_attacks() -> Array:
 	var out := []
 	for t in BossLab.tables():
 		for atk in t.attacks:
+			# RegionalBossView draws each beat from the real collision boxes.
+			# The sequence test checks all five per-lane strike windows.
+			if atk.id in RegionalBoss.SEQUENCES:
+				continue
 			# Resonance uses the slam move but its whole-room chimes are drawn by RegionalBossView.
 			if t.id == &"tollmaster" and atk.id == &"resonance":
 				continue

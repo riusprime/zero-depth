@@ -2,10 +2,9 @@ class_name BossTide
 extends RefCounted
 ## The
 ## Tidecaller's signature, The Pull, and its Undertow.
-## - The Pull: a `tide` attack (shielded) rings its bell through its windup; then for tide_pull_ticks the whole room
-##   pulls the player toward the boss (the pull's speed added to the player's own step, so running away is slower and
-##   coming in faster) while its Tide Rings fire (the attack's pattern, only inside the pull) and every shot of the
-##   boss bends toward it; then for tide_push_ticks the room pushes out, and no ring spawns.
+## - During the bell, breakwaters rise beside the hero and the boss. Staying in their calm
+##   patches cancels the drift. The pull pauses for a fresh warning as the safe side reverses,
+##   then the surge hits once and pushes outward. The streams wait until recovery.
 ## - Fair: the drift is never faster than MAX_MPS; it never presses the player deeper toward a wall than WALL_MARGIN_M
 ##   (the step is tried whole, then along each axis, and left out when every way presses closer), so it never drives
 ##   the player into a corner or pins them on a wall; the pull stops BODY_GAP_M short of the boss's body; a dashing
@@ -118,6 +117,8 @@ static func on_start(w: World, i: int, atk: BossAttackTable) -> void:
 	if not is_cadence(atk):
 		return
 	var t := BossAi.table_of(w, i)
+	if atk.move == M.TIDE and t.dance != null:
+		TideShelter.begin(w, i, BossAi.entry_of(w, i), atk)
 	var k := w.bosses.sig_of(w.actors.ids[i])
 	if t.sig_every_ticks > 0 and k >= 0:
 		w.bosses.sig_due[k] = w.tick + t.sig_every_ticks
@@ -150,6 +151,11 @@ static func drift_of(w: World, i: int) -> Vector2:
 	if ph == NONE or w.player_dead() or w.is_dashing():
 		return Vector2.ZERO
 	var atk := BossAi.attack_of(w, i)
+	if BossAi.table_of(w, i).dance != null:
+		if ph == PULL and w.actors.state_t[i] >= atk.tide_pull_ticks - TideShelter.WARN:
+			return Vector2.ZERO
+		if TideShelter.sheltered(w, BossAi.entry_of(w, i)):
+			return Vector2.ZERO
 	var to := w.actors.pos(i) - w.player_pos()
 	var d := Kin.length(to)
 	if d <= 0.0001:
@@ -184,10 +190,12 @@ static func rate_of(w: World, i: int, atk: BossAttackTable, ph: int) -> float:
 ## Tick phase 5, boss i's `tide` attack active: the room moves the player (the wall rule: shift()), in the pull the
 ## boss's shots bend toward it, and where a dance's throw sets the hero down the shots near it pop.
 static func move(w: World, i: int, atk: BossAttackTable) -> void:
+	var dance := BossAi.table_of(w, i).dance
+	if dance != null and w.actors.state_t[i] == atk.tide_pull_ticks - TideShelter.WARN:
+		TideShelter.reverse(w, i, BossAi.entry_of(w, i))
 	shift(w, drift_of(w, i))
 	if phase_of(w, i) == PULL and atk.tide_bend > 0:
 		bend(w, i, atk.tide_bend)
-	var dance := BossAi.table_of(w, i).dance
 	if dance != null and w.actors.state_t[i] == atk.tide_pull_ticks + atk.tide_push_ticks - 1:
 		pop_near(w, i, dance.push_clear_m)
 
@@ -221,6 +229,8 @@ static func pop_near(w: World, i: int, reach: float) -> int:
 static func resolve(w: World, i: int, b: int, atk: BossAttackTable, st: int) -> void:
 	if st < atk.tide_pull_ticks:
 		BossDodge.resolve_pattern(w, i, b, atk, st)
+	elif st == atk.tide_pull_ticks and BossAi.table_of(w, i).dance != null:
+		TideShelter.strike(w, i, b)
 
 
 ## Moves the player by `d` unless that presses them deeper toward a wall (within WALL_MARGIN_M of one) than they are:
@@ -301,13 +311,14 @@ static func state(w: World, i: int) -> Dictionary:
 		return {}
 	var a := w.actors
 	if a.state[i] == EnemyAi.State.WINDUP:
-		return {
+		var bell := {
 			"phase": NONE,
 			"windup": true,
 			"progress": clampi(a.state_t[i] * 1000 / maxi(1, atk.windup_ticks), 0, 1000),
 			"speed": 0.0,
 			"centre": a.pos(i),
 		}
+		return TideShelter.read(w, i, atk, bell) if BossAi.table_of(w, i).dance != null else bell
 	var ph := phase_of(w, i)
 	if ph == NONE:
 		return {}
@@ -315,10 +326,11 @@ static func state(w: World, i: int) -> Dictionary:
 	var from := 0 if ph == PULL else atk.tide_pull_ticks
 	var span := atk.tide_pull_ticks if ph == PULL else atk.tide_push_ticks
 	var speed := rate_of(w, i, atk, ph)
-	return {
+	var tide := {
 		"phase": ph,
 		"windup": false,
 		"progress": clampi((st - from) * 1000 / maxi(1, span), 0, 1000),
 		"speed": speed * SimTick.TICKS_PER_SECOND,
 		"centre": a.pos(i),
 	}
+	return TideShelter.read(w, i, atk, tide) if BossAi.table_of(w, i).dance != null else tide

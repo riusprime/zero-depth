@@ -37,6 +37,8 @@ static var _defaults := WandTable.new()
 ## The wand's slot count now (the floor's, WandTable.slots_at; six without a table). by the run's floor
 ## across loops (World.run_floor_index), so a wand never shrinks when a new loop starts.
 static func slots(w: World) -> int:
+	if w.challenge_id == &"three_of_a_kind":
+		return ChallengeRules.SET_SIZE + AttackSlots.held_of(w, ChallengeRules.form_slot(w)).size()
 	if w.wand_table == null:
 		return BuildSlots.SLOTS
 	return mini(MAX_SLOTS, w.wand_table.slots_at(w.run_floor_index()))

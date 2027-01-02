@@ -113,7 +113,7 @@ func test_rolls_are_per_victim_and_reproducible() -> void:
 	var successes := 0
 	for i in 2000:
 		successes += int(ItemProcs.vampiric_roll(w, i))
-	assert_between(successes, 170, 315)
+	assert_between(successes, 60, 140)
 	var snapshot := WorldSnapshot.take(w)
 	var resumed := _world([K.VAMPIRIC_CORE])
 	assert_eq(WorldSnapshot.apply(resumed, snapshot), "")
@@ -129,11 +129,13 @@ func test_rolls_are_per_victim_and_reproducible() -> void:
 	w.floor_index = 2
 	assert_true(CardLevels.can_take(w, idx))
 	assert_true(CardLevels.level_up(w, idx))
-	assert_eq(Offers.info(w, idx).heal_chance, 18)
+	assert_eq(Offers.info(w, idx).heal_chance, 5.5)
 	assert_false(CardLevels.can_take(w, idx))
 	w.loop = 9
 	assert_eq(CardLevels.cap(w, idx), 4)
-	assert_eq(ItemProcs.heal_chance(99), 300)
+	for rank in range(1, 5):
+		assert_eq(ItemProcs.heal_chance(rank), 45 + rank * 5)
+	assert_eq(ItemProcs.heal_chance(99), 65)
 
 
 func test_vampiric_core_heals_three_per_success_up_to_fifteen_per_five_seconds() -> void:
@@ -463,7 +465,7 @@ func test_the_pool_draws_every_item_without_repeats() -> void:
 	var all := ItemPool.draw(w, 99)
 	assert_eq(
 		all.size(),
-		56,
+		55,
 		(
 			"everything but the owned one (v0.6.0 MX4: the M-list's 24 usable here too; v0.6.5 WN3: the Gun"
 			+ " pool's 12; WN4: the Blade pool's 12 new cards and Blade Orbit, no longer an ability merge): 72;"
@@ -473,13 +475,14 @@ func test_the_pool_draws_every_item_without_repeats() -> void:
 			+ "; v0.9.0 TW: − Spread (merged into Twin); v0.9.0 XP: − Explosive"
 			+ "; v0.9.0 LZ: + Laser; BM: + Bomb; VP: + Void, − Gravity Well (the old Void card)"
 			+ "; AF1: + Lance, Scatter, − Charge; AF2: + Glaive, Seekers, − Boomerang; AF3: + Wave, Wisps"
-			+ "; − Bulwark (it fed the hold guard)"
+			+ "; − Bulwark (it fed the hold guard), − Spiral (now a curse-room pact)"
 		)
 	)
 	var seen := {}
 	for i in all:
 		seen[i] = true
 		w.add_pickup(i, Vector2(5, 5))
-	assert_eq(seen.size(), 56)
+	assert_eq(seen.size(), 55)
+	assert_false(seen.has(AttackScenario.item_index(w.item_tables, &"gun_spiral")))
 	assert_false(seen.has(_index(K.MOMENTUM)))
 	assert_eq(ItemPool.draw(w, 3).size(), 0, "all placed: nothing left to draw")

@@ -101,6 +101,8 @@ func _setup(reader: WorldReader, cover: Color) -> void:
 		add_child(fountain_root)
 		if biome in InteractionLooks.REGIONS:
 			const Fittings := preload("res://src/presentation/world_view/regional_fittings.gd")
+			if biome == &"hanging_market":
+				fountain_root.rotation.y = MODEL_YAW
 			water = Fittings.fountain(fountain_root, biome)
 		else:
 			_fountain_mat = _body(fountain_root, &"healing_fountain", stone, water_color)

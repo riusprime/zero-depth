@@ -14,6 +14,7 @@ const PART := Workshop.Part
 const REACH := 6.5
 const CLOSE := 1.65
 const RANGE := 6.0
+const ARC_PERIOD := 48
 
 const Device := preload("res://src/sim/abilities/workshop_device.gd")
 
@@ -377,7 +378,7 @@ func _sentry(w, u: Device) -> void:
 	u.start = point
 	u.finish = point
 	u.active = true
-	w.flash(u.pos, 0.09, &"rivet", point)
+	w.flash(u.pos, 0.09, &"sentry_shot", point)
 
 
 func _prey(w, at: Vector2, r: float) -> int:
@@ -495,24 +496,30 @@ func _workshop(w) -> void:
 		unit.manual = false
 		if form == FORM.SAW:
 			unit.start = unit.finish
-		if unit.live(w.tick):
-			fired = _lightning(w, unit, unit.root) or fired
-		if fired:
-			unit.engaged_until = w.tick + 2 * SimTick.TICKS_PER_SECOND
-			w.warm(3 if form == FORM.PRESS else 1)
-		unit.fired = w.tick
 		var period := upgrades.period() - (6 if unit.centered else 0)
 		if boosted and form in [FORM.SAW, FORM.ROVER, FORM.PRISM]:
 			period = maxi(5, period / 2)
 		unit.next = w.tick + Stats.auto_period(w, period)
+		if unit.live(w.tick):
+			fired = _lightning(w, unit, unit.root, period) or fired
+		if fired:
+			unit.engaged_until = w.tick + 2 * SimTick.TICKS_PER_SECOND
+			w.warm(3 if form == FORM.PRESS else 1)
+		unit.fired = w.tick
 
 
-func _lightning(w, unit: Device, root: int) -> bool:
+func _lightning(w, unit: Device, root: int, base_period := 0) -> bool:
 	if w.tick < unit.arc_tick:
 		return false
 	var found := _prey(w, unit.pos, RANGE)
 	if found < 0:
 		return false
 	w.flash(unit.pos, 0.18, &"arc", w.actors.pos(found))
-	unit.arc_tick = w.tick + Stats.auto_period(w, 48)
+	var delay := Stats.auto_period(w, ARC_PERIOD)
+	if base_period > 0:
+		# Powered arcs ride machine attacks. Rounding the two clocks independently
+		# could make a faster Prism wait five pulses instead of four (45 vs 4 × 11).
+		var pulses := (ARC_PERIOD + base_period - 1) / base_period
+		delay = mini(delay, pulses * (unit.next - w.tick))
+	unit.arc_tick = w.tick + delay
 	return w.strike(found, 9, unit.pos, root, -1, true)

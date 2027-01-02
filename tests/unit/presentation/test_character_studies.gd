@@ -65,6 +65,20 @@ func test_mason_reaches_and_turns_the_wrist_without_stretching_either_link() -> 
 	assert_lt(hero.wrists[0].global_position.distance_to(rest), 0.045)
 
 
+func test_bomb_gesture_uses_the_committed_facing_then_releases_to_placement() -> void:
+	var hero := Heroes.Engineer.new()
+	_mount(hero)
+	hero._aim_yaw = SimPlane.yaw_of(0)
+	hero.command(true, true, false, 2048)
+	for i in 16:
+		hero.advance(DT)
+	assert_lt(cos(hero._body_yaw), -0.95, "The throw faces left while the cursor is right")
+	assert_almost_eq(hero._aim_yaw, SimPlane.yaw_of(0), 0.001)
+	for i in 24:
+		hero.advance(DT)
+	assert_gt(cos(hero._body_yaw), 0.95, "Held placement aims normally after the throw")
+
+
 func test_dash_streams_and_then_releases_each_coat() -> void:
 	for rig: GDScript in Heroes.LINEUP:
 		var model: PlayerAvatar = rig.new()

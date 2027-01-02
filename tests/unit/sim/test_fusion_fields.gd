@@ -69,7 +69,7 @@ func test_split_supplies_shards_without_a_single_ranged_enemy() -> void:
 	F.fuse(w, R.EVENT_HORIZON)
 	assert_true(BuildSlots.take(w, W.item(w, &"gun_void")))
 	W.run(w, 1, 0, W.S)
-	var shards := _wait(w, &"shard", 100)
+	var shards := _wait(w, &"shard", Modifiers.bolt(w).life_ticks + 4)
 	assert_eq(shards.size(), 5)
 	if shards.is_empty():
 		return

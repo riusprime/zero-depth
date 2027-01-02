@@ -31,6 +31,20 @@ func test_the_arrival_card_names_the_growth() -> void:
 	)
 
 
+func test_a_pact_or_draft_gets_a_clear_heading_during_arrival() -> void:
+	var h := Hud.new()
+	add_child_autofree(h)
+	for panel: Control in [h.events.panel, h.constellation, h.minimap.full_map, h.fusion]:
+		h.show_floor(2, "BIOME_RUINS")
+		panel.show()
+		h._process(0.01)
+		assert_false(h.floor_card_showing())
+		h._process(10.0)
+		panel.hide()
+		h._process(0.01)
+		assert_false(h.floor_card_showing(), "no stale title after a long choice")
+
+
 func test_the_line_is_in_english_and_spanish() -> void:
 	var was := TranslationServer.get_locale()
 	TranslationServer.set_locale("en")

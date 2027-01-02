@@ -1,9 +1,8 @@
 extends GutTest
 ## The Clockwork Judge's time mechanics as the player sees them, each view built from WorldReader only:
 ## JudgeTimeViews (the cast, the wave's ring, the hour orbs and their clocks, the stopped gears on their walls'
-## footprints, the slow fields), JudgeRewindViews (the pale copy, the Bell's closing ring and line, the throw's
-## flashes), AttackSlowHud (the loss and the pips won back), the hint arrows on the orbs, the borrowed sounds and
-## the cast's clip. Nothing stays once the Judge is gone.
+## footprints, the slow fields), JudgeRewindViews (the Bell and all three patterns), AttackSlowHud
+## (the loss and the pips won back), orb hints, sounds and cast clip. Nothing stays once the Judge is gone.
 
 const DT := 1.0 / 60.0
 
@@ -246,89 +245,6 @@ func test_nothing_of_the_wave_stays_after_the_judge() -> void:
 	assert_true(view.quiet, "and the view rests")
 
 
-func _line(tick: int) -> Vector2:
-	return Vector2(-10.0 + 0.01 * tick, -8.0)
-
-
-func _walk_line(w: World, n: int) -> void:
-	for k in n:
-		w.actors.set_pos(0, _line(w.tick))
-		w.step(InputFrame.new())
-
-
-func test_the_pale_copy_follows_and_the_bell_closes_on_it() -> void:
-	var s := _fight(0, Vector2(-10, -8), Vector2(6, 6))
-	var w: World = s[0]
-	var aid: int = s[1]
-	var r: WorldReader = s[2]
-	var view := _rewind_view()
-	_walk_line(w, 300)
-	view.sync(r)
-	view.advance(DT)
-	assert_false(view.copy_shown(), "no copy before the Rewind")
-	JudgeLab.set_phase(w, aid, 1)
-	w.boss_fight.time_field_due = 1 << 29
-	_walk_line(w, 1)
-	view.sync(r)
-	view.advance(DT)
-	assert_true(view.copy_shown(), "the Rewind is on: the copy stands")
-	var copy: Vector2 = r.boss_time()["copy"]
-	assert_almost_eq(view.copy_position(), copy, Vector2(0.001, 0.001), "on the copy's point")
-	assert_false(view.bell_shown(), "no bell yet")
-	_walk_line(w, 90)
-	view.sync(r)
-	for k in 60:
-		view.advance(DT)
-	copy = r.boss_time()["copy"]
-	assert_gt(copy.distance_to(w.player_pos()), 1.0, "it trails the hero")
-	assert_almost_eq(view.copy_position(), copy, Vector2(0.01, 0.01), "and the figure follows it")
-	w.boss_fight.time_bell_due = w.tick
-	_walk_line(w, 2)
-	assert_gte(int(r.boss_time()["bell"]), 0, "the Bell is cast")
-	view.sync(r)
-	view.advance(DT)
-	assert_true(view.bell_shown(), "its ring")
-	assert_almost_eq(view.bell_position(), w.player_pos(), Vector2(0.001, 0.001), "round the hero")
-	var land: Vector2 = r.boss_time()["land"]
-	assert_true(view.land_shown(), "a marker where the hero will land")
-	assert_almost_eq(view.land_position(), land, Vector2(0.001, 0.001))
-	var radius := view.bell_radius()
-	var link := view.link_alpha()
-	var body := view.copy_alpha()
-	_walk_line(w, 100)
-	view.sync(r)
-	view.advance(DT)
-	assert_lt(view.bell_radius(), radius - 1.2, "closing as the toll nears")
-	assert_almost_eq(
-		view.bell_position(), w.player_pos(), Vector2(0.001, 0.001), "on the hero as it walks"
-	)
-	assert_almost_eq(view.land_position(), land, Vector2(0.001, 0.001), "the marker stays put")
-	assert_gt(view.link_alpha(), link + 0.3, "the line to the marker brightening")
-	assert_gt(view.copy_alpha(), body, "the copy too")
-	for k in 30:
-		_walk_line(w, 1)
-		if not JudgeLab.effects(w, &"judge_rewind").is_empty():
-			break
-	assert_eq(JudgeLab.effects(w, &"judge_rewind").size(), 1, "the toll throws the hero")
-	view.sync(r)
-	view.advance(DT)
-	assert_eq(view.flashes_shown(), 2, "a flash where the hero was and where it landed")
-	assert_true(view.streak_shown(), "the streak between them")
-	assert_false(view.bell_shown(), "the ring is done")
-	assert_false(view.land_shown(), "and the marker")
-	assert_almost_eq(w.player_pos(), land, Vector2(0.001, 0.001), "the hero landed on it")
-	for k in 40:
-		view.advance(DT)
-	assert_eq(view.flashes_shown(), 0)
-	assert_false(view.streak_shown())
-	_kill(w, aid)
-	view.sync(r)
-	for k in 40:
-		view.advance(DT)
-	assert_false(view.copy_shown(), "no copy once the Judge is gone")
-	assert_true(view.quiet)
-
-
 func test_the_judges_return_flashes_at_both_ends() -> void:
 	var s := _fight(0)
 	var w: World = s[0]
@@ -431,99 +347,107 @@ func test_the_pack_rows_name_the_owners_effect() -> void:
 		assert_gte(def.row(id), 0, "%s is in the table" % id)
 
 
-## The middle and the width of a square's drawn edge (world x and z).
-func _square_box(n: Node3D) -> Rect2:
-	var bb: AABB = ((n.get_node("Edge") as MeshInstance3D).mesh as ImmediateMesh).get_aabb()
-	return Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)
-
-
-## A world with the Rewind on and the Bell cast (its unlocked square on the landing). Returns [world, id, reader, view].
-func _bell_cast() -> Array:
-	var s := _fight(0, Vector2(-10, -8), Vector2(6, 6))
+func _bell(kind: int) -> World:
+	var s := JudgeLab.fight(Vector2(5, 0), Vector2.ZERO)
 	var w: World = s[0]
+	var i := _i(w, s[1])
+	var phase := 2 if kind == BossRewind.FACES else 1
+	JudgeLab.set_phase(w, s[1], phase)
+	w.step(InputFrame.new())
+	w.boss_fight.beat_k = 0 if kind == BossRewind.HAND else 2
+	assert_true(BossRewind.begin_bell(w, i, phase))
+	assert_eq(w.boss_fight.time_bell_pattern, kind)
+	return w
+
+
+func _show(w: World, view: JudgeRewindViews, age: int) -> Dictionary:
+	var fs := w.boss_fight
+	w.tick = fs.time_bell_from + _time_cast(w) + age
+	var reader := WorldReader.new(w)
+	view.sync(reader)
+	view.advance(DT)
+	return reader.boss_time()
+
+
+func _time_cast(w: World) -> int:
+	return BossAi.table_of(w, _i(w, w.boss_fight.time_boss)).time.bell_cast_ticks
+
+
+func test_hand_arc_and_return_opening_match_the_sim_under_reduced_motion() -> void:
+	var w := _bell(BossRewind.HAND)
 	var view := _rewind_view()
-	JudgeLab.set_phase(w, s[1], 1)
-	w.boss_fight.time_field_due = 1 << 29
-	_walk_line(w, 100)
-	w.boss_fight.time_bell_due = w.tick
-	_walk_line(w, 2)
-	assert_gte(int(s[2].boss_time()["bell"]), 0, "the Bell is cast")
-	return [w, s[1], s[2], view]
+	ViewPrefs.reduced_motion = true
+	var state := _show(w, view, -60)
+	assert_true(view.bell_shown())
+	assert_false(view.hand_open())
+	assert_true(view._blades[0].visible)
+	assert_false(view._blades[1].visible)
+	assert_eq(SimPlane.to_sim(view._hand.position), state["pivot"])
+	var theta := float(view._hand_mat.get_shader_parameter("angle"))
+	state = _show(w, view, BossRewind.SWEEP_TICKS)
+	assert_ne(float(view._hand_mat.get_shader_parameter("angle")), theta)
+	assert_true(view.hand_open())
+	var gap := Vector2(state["gap_from"], state["gap_to"])
+	assert_eq(view._hand_mat.get_shader_parameter("opening"), gap)
+	var first := view._blades[0]
+	var second := view._blades[1]
+	var pivot := view._hand.position
+	assert_true(second.visible)
+	assert_almost_eq(
+		Vector2(first.position.x - pivot.x, first.position.z - pivot.z).length() + first.scale.x,
+		gap.x,
+		0.001
+	)
+	assert_almost_eq(
+		Vector2(second.position.x - pivot.x, second.position.z - pivot.z).length(), gap.y, 0.001
+	)
+	assert_false(view._wakes[0].visible)
+	assert_false(view._wakes[1].visible)
+	BossRewind.cancel(w)
+	view.sync(WorldReader.new(w))
+	view.advance(DT)
+	assert_false(view.bell_shown(), "no stale hand after interruption")
+	assert_false(first.visible or second.visible)
 
 
-func test_a_bell_square_is_drawn_where_the_sim_puts_it_and_follows_the_landing() -> void:
-	var c := _bell_cast()
-	var w: World = c[0]
-	var r: WorldReader = c[2]
-	var view: JudgeRewindViews = c[3]
-	view.sync(r)
-	var squares: Array = r.boss_time()["bell_squares"]
-	assert_eq(squares.size(), 1, "one toll pending: one square")
-	assert_false(squares[0]["locked"], "not locked yet")
-	assert_eq(squares[0]["center"], r.boss_time()["land"], "on the landing")
-	var nodes := view._squares.extra_nodes()
-	assert_eq(nodes.size(), 1, "one view")
-	var box := _square_box(nodes[0])
-	var at := SimPlane.to_3d(squares[0]["center"])
-	var half := float(squares[0]["half"])
-	assert_almost_eq(box.get_center().x, at.x, 0.2, "at its centre")
-	assert_almost_eq(box.get_center().y, at.z, 0.2)
-	assert_almost_eq(box.size.x, half * 2.0, 0.3, "its size")
-	w.boss_fight.time_land_x += 3.0  # the sim's landing moves (a later toll's): the view goes with it
-	view.sync(r)
-	var moved: Vector2 = r.boss_time()["bell_squares"][0]["center"]
-	assert_gt(moved.distance_to(squares[0]["center"]), 1.0, "the landing moved")
-	box = _square_box(view._squares.extra_nodes()[0])
-	assert_almost_eq(box.get_center().x, SimPlane.to_3d(moved).x, 0.2, "the view followed")
-	assert_almost_eq(box.get_center().y, SimPlane.to_3d(moved).z, 0.2)
+func test_the_fan_shows_the_bolts_each_returned_quarter_cancels() -> void:
+	var w := _bell(BossRewind.FAN)
+	var view := _rewind_view()
+	BossSlow.apply(w, w.boss_fight.time_boss, 750)
+	_show(w, view, -20)
+	assert_eq(view.bolts_shown(), 0, "paths only before release")
+	var before := _show(w, view, 31)
+	assert_eq(view.bolts_shown(), 8)
+	for k in 8:
+		assert_eq(SimPlane.to_sim(view._bolt_nodes[k].position), before["lanes"][k]["bolt"])
+	for k in 3:
+		BossSlow.give_back(w, 250)
+		_show(w, view, BossRewind.BOLT_TICKS + k)
+		assert_eq(view.bolts_shown(), 7 - k, "one fewer bolt returning")
+	_show(w, view, BossRewind.BOLT_TICKS + BossRewind.FREEZE_TICKS + 4)
+	assert_false(view._lane_nodes[0].visible, "removed paths are visibly clear")
+	assert_true(view._lane_nodes[7].visible)
 
 
-func test_a_locked_bell_square_stays_and_two_squares_are_two_views() -> void:
-	var c := _bell_cast()
-	var w: World = c[0]
-	var r: WorldReader = c[2]
-	var view: JudgeRewindViews = c[3]
-	var held := Vector2(2.0, -3.0)
-	w.boss_fight.time_bv_at = w.tick + 200
-	w.boss_fight.time_bv_x = held.x
-	w.boss_fight.time_bv_y = held.y
-	view.sync(r)
-	var squares: Array = r.boss_time()["bell_squares"]
-	assert_eq(squares.size(), 2, "the locked one and the next toll's")
-	assert_true(squares[0]["locked"], "the locked one first")
-	assert_eq(view._squares.extra_nodes().size(), 2, "two views")
-	_walk_line(w, 30)
-	view.sync(r)
-	var box := _square_box(view._squares.extra_nodes()[0])
-	assert_almost_eq(box.get_center().x, SimPlane.to_3d(held).x, 0.2, "the locked square stays")
-	assert_almost_eq(box.get_center().y, SimPlane.to_3d(held).z, 0.2)
-
-
-func test_a_bell_square_goes_when_the_reader_has_none_and_its_drop_strikes() -> void:
-	var c := _bell_cast()
-	var w: World = c[0]
-	var r: WorldReader = c[2]
-	var view: JudgeRewindViews = c[3]
-	var strikes := BossStrikeViews.new()
-	add_child_autofree(strikes)
-	strikes.set_process(false)
-	view.sync(r)
-	strikes.sync(r)
-	assert_eq(view._squares.extra_nodes().size(), 1)
-	assert_eq(strikes.strike_count(), 0, "nothing strikes yet")
-	var dropped: SimEvent = null
-	for k in 400:
-		_walk_line(w, 1)
-		view.sync(r)
-		strikes.sync(r)
-		dropped = JudgeLab.effects(w, &"judge_bell_verdict").pop_back()
-		if dropped != null:
-			break
-	assert_not_null(dropped, "the Bell's Verdict drops")
-	assert_eq(strikes.strike_count(), 1, "it strikes its square as the Judge's Verdict does")
-	assert_eq(strikes.strikes()[0][0], &"cj_verdict")
-	assert_eq(strikes.strikes()[0][1], &"beam")
-	w.boss_fight.time_bell_at = -1
-	w.boss_fight.time_bv_at = -1
-	view.sync(r)
-	assert_eq(view._squares.extra_nodes().size(), 0, "no square, no view")
+func test_the_three_hour_faces_share_one_impact_order_and_clear_on_cancel() -> void:
+	var w := _bell(BossRewind.FACES)
+	var view := _rewind_view()
+	var state := _show(w, view, -30)
+	assert_eq(view.faces_shown(), 3)
+	assert_true(view._crowns[0].visible)
+	assert_false(view._crowns[1].visible)
+	assert_false(view._bursts[0].visible)
+	assert_eq(view._squares.extra_nodes().size(), 1, "only next strike winds up")
+	for k in 3:
+		assert_eq(SimPlane.to_sim(view._face_nodes[k].position), state["faces"][k]["centre"])
+		assert_almost_eq(view._face_nodes[k].scale.x, BossRewind.FACE_RADIUS_M, 0.001)
+	_show(w, view, 1)
+	assert_true(view._bursts[0].visible)
+	assert_false(view._bursts[1].visible)
+	_show(w, view, 2 * BossRewind.FACE_TICKS + BossRewind.FREEZE_TICKS + 15)
+	assert_eq(view.faces_shown(), 2, "one dial is spent")
+	BossRewind.cancel(w)
+	view.sync(WorldReader.new(w))
+	view.advance(DT)
+	assert_eq(view.faces_shown(), 0)
+	assert_eq(view._squares.extra_nodes().size(), 0)

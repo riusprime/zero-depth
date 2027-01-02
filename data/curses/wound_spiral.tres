@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CurseDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/curse_definition.gd" id="1_curse"]
+
+[resource]
+script = ExtResource("1_curse")
+name_key = &"CURSE_SPIRAL"
+desc_key = &"CURSE_SPIRAL_DESC"
+effect = &"curved_shots"
+amount = 35.0
+up_effect = &"spiral_damage"
+up_amount = 35.0
+up_desc_key = &"CURSE_SPIRAL_UP"
+threat = 1
+weight = 0
+id = &"wound_spiral"

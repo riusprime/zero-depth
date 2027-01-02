@@ -5,7 +5,7 @@ extends Node3D
 
 const DISC_SHADER := preload("res://src/presentation/world_view/attack_forms/glaive_disc.gdshader")
 const WAKE_SHADER := preload("res://src/presentation/world_view/attack_forms/glaive_wake.gdshader")
-const DISCS_MAX := 12
+const DISCS_MAX := 64
 const HEIGHT := SimPlane.CORE_HEIGHT
 const SIZE := 1.0
 const SPIN := 0.19
@@ -48,6 +48,8 @@ var _nodes: Array[MeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
 var _wakes: Array[MeshInstance3D] = []
 var _wake_mat := ShaderMaterial.new()
+var _plane := PlaneMesh.new()
+var _ribbon := PlaneMesh.new()
 var _pos: Array[Vector2] = []
 var _back: Array[bool] = []
 var _ids := PackedInt32Array()
@@ -70,24 +72,27 @@ func _ready() -> void:
 
 func _init() -> void:
 	name = "GlaiveView"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE
+	_plane.size = Vector2.ONE
 	_make_arcs()
-	var ribbon := PlaneMesh.new()
-	ribbon.size = Vector2(WAKE_LENGTH, SIZE)
-	ribbon.center_offset = Vector3(WAKE_LENGTH * 0.5, 0.0, 0.0)
+	_ribbon.size = Vector2(WAKE_LENGTH, SIZE)
+	_ribbon.center_offset = Vector3(WAKE_LENGTH * 0.5, 0.0, 0.0)
 	_wake_mat.shader = WAKE_SHADER
-	for k in DISCS_MAX:
+	_grow(12)
+
+
+func _grow(count: int) -> void:
+	for k in range(_nodes.size(), mini(count, DISCS_MAX)):
 		var mat := ShaderMaterial.new()
 		mat.shader = DISC_SHADER
 		mat.render_priority = 2
-		var disc := _node(plane, mat)
+		var disc := _node(_plane, mat)
 		add_child(disc)
 		_nodes.append(disc)
 		_mats.append(mat)
-		var wake := _node(ribbon, _wake_mat)
+		var wake := _node(_ribbon, _wake_mat)
 		disc.add_child(wake)
 		_wakes.append(wake)
+	_colour()
 
 
 ## The pool of lightning rings (one shared material, the Lance's ring look).
@@ -166,6 +171,8 @@ func sync(reader: WorldReader) -> void:
 			_turned[id] = _spin
 		if _pos.size() < DISCS_MAX:
 			var k := _pos.size()
+			if k == _nodes.size():
+				_grow(k + 4)
 			_pos.append(p)
 			_back.append(back)
 			_ids.append(id)
@@ -181,7 +188,7 @@ func sync(reader: WorldReader) -> void:
 	discs = _pos.size()
 	if previous_ids.is_empty() != (discs == 0):
 		set_process(discs > 0)
-	for k in DISCS_MAX:
+	for k in _nodes.size():
 		var on := k < discs
 		_nodes[k].visible = on
 		if on:

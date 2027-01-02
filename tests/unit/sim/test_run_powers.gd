@@ -228,7 +228,9 @@ func test_prize_ownership_is_separate_from_firing_and_survives_continue() -> voi
 	for id in ChallengeBook.IDS:
 		ChallengeRewards.grant(profile, id)
 		ChallengeRewards.grant(profile, id)
-	assert_eq(profile.section("unlocks").robes.size(), 3)
+	var robes: Array = profile.section("unlocks").robes
+	assert_eq(robes.size(), 4, "the original three robes and the Three of a Kind reward")
+	assert_has(robes, "trinity")
 	assert_eq(ChallengeRewards.available(ChallengeRewards.locked(null)), 0)
 	w.reward_powers = ChallengeRewards.available(ChallengeRewards.locked(profile))
 	for kind: int in [K.FLYWHEEL, K.MIRROR, K.LIGHT]:

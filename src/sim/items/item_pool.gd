@@ -94,6 +94,8 @@ static func available(
 ## Never a card the run's attack form can't use (AttackSlots.usable: the form × card table).
 static func usable(w: World, idx: int) -> bool:
 	var it := w.item_tables[idx]
+	if it.id == &"gun_spiral":
+		return false  # Kept for existing wands only. New runs take the curse-room pact.
 	# The wand's trigger cards (WAND.md T1–T4) are offered in both weapons' runs.
 	if it.retired:
 		return false  # A retired v0.6 card (WAND.md; data/wand/migration.tres)

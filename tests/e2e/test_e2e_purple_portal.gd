@@ -162,8 +162,8 @@ func test_awaken_the_purple_runes_and_the_boss_opens_the_purple_portal() -> void
 	assert_false(main.view.stage.deep, "no second violet haze over the native sky")
 	assert_true(main.run.is_void())
 	assert_eq(main.run_biome_id(), &"void")
-	assert_not_null(w3.purple, "a fresh rune puzzle for a consecutive visit")
-	assert_false(main.driver.reader.has_deep_portal(), "the second visit must be earned again")
+	assert_null(w3.purple, "the Void cannot start another purple rune puzzle")
+	assert_false(main.driver.reader.has_deep_portal(), "no consecutive Void gate")
 	gut.p(
 		(
 			"PURPLE_E2E| seed=%d room=%d cells=%d vibration_peak=%.2f"
@@ -213,7 +213,7 @@ func test_continue_inside_the_void_and_restart_the_floor_then_the_run() -> void:
 	assert_eq(main.run_biome_id(), &"void")
 	assert_not_null(main.view.stage.edge.fold)
 	assert_eq(Curses.threat(e.world()), 1)
-	assert_not_null(e.world().purple)
+	assert_null(e.world().purple, "restarting a Void floor keeps the second gate disabled")
 	await e.tap(KEY_ESCAPE)
 	await e.tap(KEY_DOWN)  # Resume to Build
 	await e.tap(KEY_DOWN)  # Build to Restart run

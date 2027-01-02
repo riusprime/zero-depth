@@ -267,10 +267,10 @@ func attacking() -> bool:
 	return attack_pressed() or (order.held & InputFrame.PRIMARY) != 0
 
 
-func destination(reach: float) -> Vector2:
+func destination(reach: float, angle := -1) -> Vector2:
 	var origin := player_pos()
 	var distance := clampf(aim_dist_cm * 0.01, 0.65, reach)
-	var direction := Kin.dir(aim_angle)
+	var direction := Kin.dir(aim_angle if angle < 0 else angle)
 	# Retract the preview and the actual placement together at the nearest wall.
 	var end := origin + distance * direction
 	var hit := wall_entry(origin, end, 0.23)

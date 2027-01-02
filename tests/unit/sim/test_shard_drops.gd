@@ -1,7 +1,7 @@
 extends GutTest
 ## v0.10.5 O7b (owner P6, 2026-11-01: "can we also make the shards stay on the floor instead of flying around"): a
 ## normal kill's shards lie at the body (ShardDrops) until the hero comes within pickup range; merged within 0.5 m,
-## at most 24 on a floor (the oldest merged into its nearest), taken with you at the portal, saved with the world.
+## at most 24 on a floor (new value merges into the nearest), taken with you at the portal, saved with the world.
 
 const KIND := ActorStore.Kind
 
@@ -99,9 +99,37 @@ func test_the_floor_holds_at_most_the_cap_and_loses_nothing() -> void:
 	for k in ShardDrops.MAX_ON_FLOOR + 3:
 		want += 1 + k
 	assert_eq(w.shard_drops.size(), ShardDrops.MAX_ON_FLOOR, "capped")
-	assert_eq(w.shard_drops.total(), want, "the oldest merged in, none lost")
-	assert_eq(w.shard_drops.pos(0), Vector2(13, 0), "the three oldest went")
-	assert_eq(w.shard_drops.amounts[0], 1 + 2 + 3 + 4, "into their nearest, in turn")
+	assert_eq(w.shard_drops.total(), want, "all incoming value retained")
+	assert_eq(w.shard_drops.pos(0), Vector2(10, 0), "the first drop stays put")
+	assert_eq(w.shard_drops.amounts[-1], 24 + 25 + 26 + 27, "nearest stack gains the overflow")
+
+
+func test_a_horde_keeps_every_shard_through_a_partial_pickup_and_resume() -> void:
+	var w := SaveLab.floor_world(77, 1)
+	var start := w.shards
+	var origin := w.player_pos()
+	var total := 0
+	for i in 4096:
+		var amount := 1 + (i % 7)
+		var offset := Vector2(float(i % 37) * 2.0, float((i / 37) % 4) * 2.0)
+		ShardDrops.drop(w, origin + offset, amount)
+		total += amount
+	assert_eq(w.shard_drops.size(), ShardDrops.MAX_ON_FLOOR)
+	ShardDrops.advance(w)
+	assert_gt(w.shards, start)
+	assert_gt(w.shard_drops.total(), 0)
+	assert_eq(w.shards + w.shard_drops.total(), start + total)
+	var restored := World.from_snapshot(
+		bytes_to_var(var_to_bytes(WorldSnapshot.take(w))), SaveLab.floor_world(77, 1)
+	)
+	assert_not_null(restored)
+	if restored == null:
+		return
+	assert_eq(restored.shard_drops.seqs, w.shard_drops.seqs)
+	assert_eq(restored.shard_drops.amounts, w.shard_drops.amounts)
+	ShardDrops.collect_all(restored)
+	assert_eq(restored.shards, start + total)
+	assert_eq(restored.shard_drops.size(), 0)
 
 
 func test_a_boss_kill_still_pays_at_once() -> void:

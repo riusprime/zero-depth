@@ -17,6 +17,7 @@ var _surface := SubViewport.new()
 var _ink := Etching.new()
 var _hints: OnboardingHints
 var _floor: ShaderMaterial
+var _map: Control
 
 
 func _init(reader: WorldReader, hints: OnboardingHints, floor_mat: ShaderMaterial = null) -> void:
@@ -40,10 +41,22 @@ func _init(reader: WorldReader, hints: OnboardingHints, floor_mat: ShaderMateria
 	refresh()
 
 
+## While Select is held, the lettering would show through the translucent map footer.
+func follow_map(overlay: Control) -> void:
+	_map = overlay
+	_map.visibility_changed.connect(_show_carving)
+	_show_carving()
+
+
+func _show_carving() -> void:
+	if _floor != null:
+		var covered := is_instance_valid(_map) and _map.is_visible_in_tree()
+		_floor.set_shader_parameter(&"carved", visible and not covered)
+
+
 func refresh() -> void:
 	visible = _hints.store.enabled()
-	if _floor != null:
-		_floor.set_shader_parameter(&"carved", visible)
+	_show_carving()
 	if not visible:
 		return
 	var pad := _hints.device == InputRebind.PAD

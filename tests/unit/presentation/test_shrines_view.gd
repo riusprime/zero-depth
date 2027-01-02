@@ -67,6 +67,27 @@ func test_the_stand_ins_without_the_models() -> void:
 	assert_true(v.water.visible)
 
 
+func test_market_spout_faces_the_camera_and_only_its_water_disappears() -> void:
+	var w := _world()
+	var reader := WorldReader.new(w)
+	var v := ShrinesView.new()
+	v.biome = &"hanging_market"
+	add_child_autofree(v)
+	v.setup(reader)
+	var at := SimPlane.to_3d(w.shrine.fountain_pos)
+	assert_eq(v.fountain_root.position, at)
+	assert_almost_eq(v.fountain_root.rotation.y, ShrinesView.MODEL_YAW, .0001)
+	assert_true(v.water.visible)
+	w.actors.hp[0] = 10
+	Shrines.press_fountain(w, w.shrine.fountain_entry)
+	v.sync(reader)
+	v._fountain_flash = 0.0
+	v._apply()
+	assert_false(v.water.visible)
+	assert_true((v.fountain_root.get_node("Basin") as Node3D).visible)
+	assert_eq(v.fountain_root.position, at)
+
+
 func test_blood_paid_dims_and_the_fountain_runs_dry() -> void:
 	ShopModels.manifest = "res://no_such_manifest.json"
 	ShopModels.clear_cache()

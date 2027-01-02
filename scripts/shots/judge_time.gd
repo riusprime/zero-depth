@@ -5,8 +5,8 @@ extends SceneTree
 ##   c_hud_slowed.png  the HUD's corner, twice its size: the slowed state with one orb's share won back;
 ##   d_gears_rising.png the second phase's wave just landed: the stopped gears rolling up out of the floor,
 ##                     throwing up its stone;
-##   b_phase_2.png     the second phase: the stopped gears, a slow field with the hero's shots inside it, the pale
-##                     copy, the Bell's ring closing on the hero and the marker where the toll will land it.
+##   b_phase_2.png     the first Bell warning beside slow fields and stopped gears;
+##   e_second_verdict.png, f_borrowed_seconds.png, g_striking_hour.png  the three patterns.
 ## Needs a renderer (no --headless); run it off screen:
 ##   godot --path . --position -10000,-10000 --audio-driver Dummy --resolution 1600x900 -s scripts/shots/judge_time.gd
 ## Writes build/shots/<version>/judge_time/ and prints each path with what the sim held at that moment.
@@ -30,10 +30,15 @@ var _wait := 12
 var _dir := ""
 var _hero := HERO_AT
 var _shoot := false
+var _beats: BossBeatTable
 var _run := 0
 
 
 func _initialize() -> void:
+	_startup.call_deferred()
+
+
+func _startup() -> void:
 	_dir = "res://build/shots/%s/judge_time/" % GameVersion.label()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	TranslationServer.set_locale("en")
@@ -47,6 +52,7 @@ func _initialize() -> void:
 	var s := JudgeLab.fight(HERO_AT, BOSS_AT)
 	_world = s[0]
 	_boss = s[1]
+	_beats = BossAi.table_of(_world, _i()).beats
 	JudgeLab.hush(_world, _boss)
 	BossAi.table_of(_world, _i()).speed = 0.0
 	_world.boss_fight.time_bell_due = 1 << 29
@@ -106,6 +112,8 @@ func _frame() -> Image:
 
 
 func _process(_delta: float) -> bool:
+	if _hud == null:
+		return false
 	if _run > 0:  # a tick a frame, so the pack's one-shot effects play out in their own time
 		_step(1)
 		_run -= 1
@@ -164,7 +172,7 @@ func _process(_delta: float) -> bool:
 					]
 				)
 			)
-			# The second phase: the hero walks a line (the copy trails it), the Judge casts again as it walks.
+			# The second phase: the Judge casts again as the hero moves.
 			JudgeLab.set_phase(_world, _boss, 1)
 			for k in 240:
 				_hero = Vector2(-9.5 + 0.02 * k, 3.0 - 0.02 * k)
@@ -202,21 +210,47 @@ func _process(_delta: float) -> bool:
 				"b_phase_2.png",
 				_frame(),
 				(
-					"tick %d gears %d fields %d shots %d (in a field %d) rewind %s bell %d copy %s land %s"
+					"tick %d gears %d fields %d shots %d (in a field %d) pattern %s bell %d"
 					% [
 						_world.tick,
 						(t["gears"] as Array).size(),
 						fields.size(),
 						_reader.projectile_count(),
 						inside,
-						t["rewind"],
-						t.get("bell", -1),
-						t.get("copy", Vector2.ZERO),
-						t.get("land", Vector2.ZERO)
+						t.get("pattern", &""),
+						t.get("bell", -1)
 					]
 				)
 			)
+			_shoot = false
+			_step(182)
+			_wait = SETTLE
+		5:
+			_save("e_second_verdict.png", _frame(), "opening in the return stroke")
+			_preview(1, 2, 52)
+		6:
+			_save("f_borrowed_seconds.png", _frame(), "fan and central safety lane")
+			_preview(2, 2, 42)
+		7:
+			_save("g_striking_hour.png", _frame(), "successive winding dials")
 			quit(0)
 			return true
 	_stage += 1
 	return false
+
+
+## Enter the same beat as the live scheduler, then step the real simulation to its pose.
+func _preview(phase: int, slot: int, age: int) -> void:
+	var t := BossAi.table_of(_world, _i())
+	BossRewind.cancel(_world)
+	BossGears.drop(_world, BossGears.ALL)
+	BossPickups.on_boss_gone(_world, _boss)
+	JudgeLab.set_phase(_world, _boss, phase)
+	_hero = Vector2(-1, -2)
+	_world.actors.set_pos(0, _hero)
+	_world.boss_fight.beat_k = slot
+	t.beats = _beats
+	BossRewind.begin_bell(_world, _i(), phase)
+	t.beats = null
+	_step(t.time.bell_cast_ticks + age)
+	_wait = SETTLE

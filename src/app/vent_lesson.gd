@@ -54,6 +54,7 @@ func observe() -> void:
 		or reader.choosing()
 		or reader.swapping()
 		or reader.constellation_open()
+		or reader.challenge_open()
 		or reader.shop_open()
 		or reader.event_open()
 		or reader.fusion_open()

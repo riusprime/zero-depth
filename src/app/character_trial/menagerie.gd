@@ -30,9 +30,15 @@ var _size := 1.0
 
 
 func build(species: int, index: int, forms: Dictionary = {}, writer: Object = null) -> void:
+	# Match the player root between fixed ticks. Only the local joints are baked.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	kind = species
 	_offset = index * 2.39
 	_phase = _offset
+	_assemble(forms, writer)
+
+
+func _assemble(forms: Dictionary, writer: Object) -> void:
 	if writer != null and forms.has(kind) and not forms[kind].is_empty():
 		_rig = Rig.new()
 		_rig.build(self, forms[kind], writer)
@@ -40,9 +46,12 @@ func build(species: int, index: int, forms: Dictionary = {}, writer: Object = nu
 		Models.assemble(self)
 
 
-func pose(at: Vector2, face: int, tick: int, recent: int, size_factor: float, leap := 0.0) -> void:
-	var target := SimPlane.to_3d(at)
+func pose(
+	at: Vector2, face: int, tick: int, recent: int, size_factor: float, leap := 0.0, ground := 0.0
+) -> void:
+	var target := SimPlane.to_3d(at, ground)
 	var d := target - position
+	d.y = 0.0
 	var first := (
 		_prev_tick < 0 or tick < _prev_tick or tick - _prev_tick > 8 or d.length_squared() > 6.25
 	)
@@ -53,7 +62,7 @@ func pose(at: Vector2, face: int, tick: int, recent: int, size_factor: float, le
 	var distance := 0.0 if first else d.length()
 	var moving := distance > 0.002
 	var aim := SimPlane.yaw_of(face)
-	if moving:
+	if moving and kind != Kind.MOTH:
 		aim = atan2(-d.z, d.x)
 	if first:
 		_yaw = aim
@@ -63,16 +72,17 @@ func pose(at: Vector2, face: int, tick: int, recent: int, size_factor: float, le
 		_bank = 0.0
 	if ticks > 0:
 		var turn := angle_difference(_yaw, aim)
-		_yaw += clampf(
-			turn * (1.0 - exp(-delta * (32.0 if moving else 10.0))), -0.64 * ticks, 0.64 * ticks
-		)
+		# Moonwheel travels in a tight circle. Keep the thorax facing the
+		# command direction so its wings don't spin with the contact path.
+		var limit := delta * 2.45 if kind == Kind.MOTH else 0.39 * ticks
+		_yaw += clampf(turn * (1.0 - exp(-delta * (17.0 if moving else 8.0))), -limit, limit)
 		var speed := distance / maxf(delta, 0.001)
-		_pace = lerpf(_pace, smoothstep(0.018, 0.92, speed), 1.0 - exp(-delta * 27))
+		_pace = lerpf(_pace, smoothstep(0.018, 0.92, speed), 1.0 - exp(-delta * 18))
 		_bound = lerpf(_bound, smoothstep(4, 11, speed), 1.0 - exp(-delta * 16))
 		_bank = lerpf(_bank, clampf(turn, -0.83, 0.83) * _pace, 1.0 - exp(-delta * 13))
 		_size = lerpf(_size, size_factor, 1.0 - exp(-delta * 17))
 		_phase += minf(
-			distance * TAU / (STRIDE * _size), delta * (22.0 if kind == Kind.SENTINEL else 29.0)
+			distance * TAU / (STRIDE * _size), delta * (12.4 if kind == Kind.SENTINEL else 20.0)
 		)
 	position = target
 	rotation.y = _yaw
@@ -82,24 +92,30 @@ func pose(at: Vector2, face: int, tick: int, recent: int, size_factor: float, le
 	var walk := 0.0 if calm else _pace
 	var bank := 0.0 if calm else _bank
 	if kind == Kind.SPIDER:
-		body.position = Vector3(0, 0.288 + 0.021 * absf(sin(_phase)) * walk, 0)
-		body.rotation = Vector3(-bank * 0.18, 0, -0.17 * hit)
-		for j in wings.size():
-			var s := 1.0 if j < 4 else -1.0
-			var step := _phase + (j % 2) * PI + (0.0 if j < 4 else PI)
-			wings[j].rotation.y = s * sin(step) * walk * 0.34
-			wings[j].rotation.x = -s * maxf(0, cos(step)) * walk * 0.25
+		_crawl(walk, bank, hit)
 	elif kind == Kind.MOTH or kind == Kind.SHADE:
 		_flight(time, walk, bank, hit, calm)
 	else:
 		_ground(time, walk, bank, hit, 0.0 if calm else leap, calm)
 	if _rig != null:
 		_rig.upload()
+	if first and is_inside_tree():
+		reset_physics_interpolation()
+
+
+func _crawl(walk: float, bank: float, hit: float) -> void:
+	body.position = Vector3(0, 0.288 + 0.021 * absf(sin(_phase)) * walk, 0)
+	body.rotation = Vector3(-bank * 0.18, 0, -0.17 * hit)
+	for j in wings.size():
+		var s := 1.0 if j < 4 else -1.0
+		var step := _phase + (j % 2) * PI + (0.0 if j < 4 else PI)
+		wings[j].rotation.y = s * sin(step) * walk * 0.34
+		wings[j].rotation.x = -s * maxf(0, cos(step)) * walk * 0.25
 
 
 func _flight(time: float, walk: float, bank: float, hit: float, calm: bool) -> void:
 	var moth := kind == Kind.MOTH
-	var beat := time * 14.1 + sin(time * 2.44) * 0.43
+	var beat := time * 10.8 + sin(time * 2.44) * 0.43
 	var lift := 0.0 if calm else sin(time * 3.47) * 0.069 - cos(beat) * 0.042
 	body.position = Vector3(0, 0.87 + lift + walk * 0.08 - hit * 0.12, 0)
 	body.rotation = Vector3(-bank * 0.66, 0, -0.18 * walk - 0.21 * hit)
@@ -125,7 +141,7 @@ func _ground(t: float, walk: float, bank: float, hit: float, leap: float, calm: 
 	var rise := lerpf(sin(_phase) * sin(_phase) * 0.024, 0.051 * (1.0 - cos(_phase)), sprint) * walk
 	body.position = Vector3(hit * 0.054, 0.468 + breath + rise - crouch - hit * 0.043 + leap, 0)
 	body.rotation = Vector3(
-		-0.174 * bank, 0, -0.12 * hit + (0.036 + 0.148 * sprint) * walk * sin(_phase)
+		-0.174 * bank, 0, -0.12 * hit + (0.028 + 0.092 * sprint) * walk * sin(_phase)
 	)
 	head.rotation.z = breath * 2.45 - 0.245 * hit - 0.056 * walk
 	if kind == Kind.RAM:

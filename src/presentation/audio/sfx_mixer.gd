@@ -14,6 +14,7 @@ const DISTANT_DB := {
 	&"enemy_down": -11.0,
 	&"enemy_strike": -13.0,
 	&"enemy_fire": -18.0,
+	&"sentry_fire": -14.0,
 	&"bomb_lob": -11.0,
 	&"bomb_blast": -13.0,
 	&"drone_blast": -13.0,
@@ -56,8 +57,10 @@ func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> floa
 		gain -= 1.5 + 3.5 * active(cue.voice_key(), now)
 	elif cue.voice_group == &"enemy_strike":
 		gain -= 3.0 * active(cue.voice_key(), now)
+	var gap := now - float(_last.get(cue.id, -1.0))
+	if cue.id == &"sentry_fire":
+		gain -= 5.0 * (1.0 - smoothstep(0.115, 0.36, gap))
 	if cue.takes > 1 and cue.id != &"hit_taken":
-		var gap := now - float(_last.get(cue.id, -1.0))
 		# Orbs can fire continuously. Keep the first pulse and tuck the
 		# later shots below enemy tells, especially with Rapid Fire.
 		var repeat_db := -3.0

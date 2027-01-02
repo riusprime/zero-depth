@@ -81,7 +81,7 @@ func test_the_data_row_holds_every_number_the_code_reads() -> void:
 	assert_eq(content_keys, keys, "the validator's key list and the code's agree")
 
 
-func test_the_wave_row_allows_the_eight_cards_and_keeps_six_off() -> void:
+func test_the_wave_row_allows_its_modifiers_and_ring_replaces_it() -> void:
 	var w := _world([])
 	w.slot_table = WandCompiler.slots(W.repo(), w.item_tables)
 	w.floor_index = 3
@@ -90,10 +90,11 @@ func test_the_wave_row_allows_the_eight_cards_and_keeps_six_off() -> void:
 		assert_true(AttackSlots.usable(w, W.item(w, id)), "%s is on" % id)
 	for id in [&"gun_twin", &"gun_backfire"]:
 		assert_true(AttackSlots.usable(w, W.item(w, id)), "%s stays on" % id)
-	for id in [
-		&"halo_shot", &"gun_ring", &"gun_pierce", &"orbit_rounds", &"gun_swirl", &"gun_threadline"
-	]:
+	for id in [&"halo_shot", &"gun_pierce", &"orbit_rounds", &"gun_swirl", &"gun_threadline"]:
 		assert_false(AttackSlots.usable(w, W.item(w, id)), "%s stays off" % id)
+	var ring := W.item(w, &"gun_ring")
+	assert_true(AttackSlots.usable(w, ring))
+	assert_eq(AttackSlots.replaced_code(w, ring), W.item(w, &"gun_wave"))
 
 
 func test_a_plain_wave_leaves_no_state() -> void:

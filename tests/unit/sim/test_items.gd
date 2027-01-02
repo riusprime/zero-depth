@@ -140,14 +140,13 @@ func test_the_pool_never_repeats_and_skips_owned_and_placed() -> void:
 	w.player.utility = PlayerTable.Utility.BUBBLE
 	var all := ItemPool.draw(w, 100)
 	assert_eq(
-		all.size(),
-		57,
-		"the pool: every usable item here (retired cards, Bulwark now too, are never drawn)"
+		all.size(), 56, "ordinary rewards exclude retired cards and Spiral, which belongs to a pact"
 	)
 	var seen := {}
 	for i in all:
+		assert_ne(w.item_tables[i].id, &"gun_spiral")
 		seen[i] = true
-	assert_eq(seen.size(), 57, "no repeats")
+	assert_eq(seen.size(), all.size(), "no repeats")
 	var v := _world([], [])
 	v.player.utility = PlayerTable.Utility.BUBBLE
 	var first := ItemPool.available(v)  # v0.5.0 CP: index 0 may be an ability mod, never drawn here
@@ -160,7 +159,7 @@ func test_the_pool_never_repeats_and_skips_owned_and_placed() -> void:
 		assert_false(i in held)
 		v.add_pickup(i, Vector2(5, 5))
 	var rest := ItemPool.draw(v, 100)
-	assert_eq(rest.size(), 52, "57 - owned - 4 placed")
+	assert_eq(rest.size(), all.size() - 5, "one owned and four placed")
 	for i in rest:
 		assert_false(i in some or i in held)
 

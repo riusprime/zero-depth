@@ -70,6 +70,7 @@ func test_the_curse_indices_stay() -> void:
 			&"swift_foes",
 			&"tunnel_vision",
 			&"withering",
+			&"wound_spiral",  # Append only so older saves keep the same curse indices.
 		],
 		"the order World.ev.curses' indices name"
 	)

@@ -103,7 +103,7 @@ func test_power_pass_draws_behind_the_cover_and_owns_only_its_samples() -> void:
 	assert_not_null(effects)
 	assert_eq(original.power_proxies, 0)
 	assert_eq(original.get_child_count(), 0)
-	assert_eq(effects.power_proxies, 9)
+	assert_eq(effects.power_proxies, 10)
 	assert_eq(effects.get_child_count(), effects.power_proxies)
 	assert_lt(effects.global_transform.basis.get_scale().x, 0.01)
 	assert_false(effects.is_processing())
@@ -130,7 +130,7 @@ func test_synchronous_tool_keeps_power_samples_under_the_main_warmup() -> void:
 	var q := ViewBuildQueue.new()
 	ShaderWarmup.Powers.build()
 	original._queue_powers(v[0], q)
-	assert_eq(original.power_proxies, 9)
+	assert_eq(original.power_proxies, 10)
 	assert_eq(original.get_child_count(), original.power_proxies)
 	assert_true(q.done())
 

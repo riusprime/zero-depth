@@ -15,7 +15,6 @@ DURATIONS = {
     "fault_break": 0.63,
     "time_mark": 0.212,
     "time_strike": 0.336,
-    "hospital_block": 0.396,
     "draw_cut": 0.45,
     "fleet_launch": 0.295,
     "fleet_impact": 0.32,
@@ -114,12 +113,6 @@ def powers(m, cue):
         m.play("stage_clock", .4, .97, .056)
         m.play(GLOW, .3, .64, .064, hi=4800)
         m.rush(.38, 0, .258, 1150, 97, .17)
-    elif cue == "hospital_block":
-        m.play("bubble2", .57, .84, hi=4500)
-        m.play(GLOW, .67, 1.33, .011, hi=6450)
-        m.play("stage_pulse", .59, 1.09, .01, hi=1280)
-        m.bloom("stage_string", .21, 1.32, .012, .36)
-        m.rush(.34, .009, .222, 460, 1620)
     elif cue == "draw_cut":
         m.play(CUT, .69, .92)
         m.rush(.58, 0, .223, 2250, 148, .31)

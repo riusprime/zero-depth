@@ -436,6 +436,8 @@ func _build_causeway(reader: WorldReader, _rng: RandomNumberGenerator) -> void:
 	)
 	spine.name = "Spine"
 	spine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	const FOUNDATION := preload("crown_foundation.gd")
+	FOUNDATION.new().place(root, top + axis * span, yaw, width * 0.5)
 	var material := ShaderMaterial.new()
 	material.shader = THREAD
 	material.set_shader_parameter("stone", ASHLAR)

@@ -3,18 +3,17 @@ extends GutTest
 ## v0.9.0 NB4 (owner Q24 "ok go for those"; docs/roadmap/v0.9.0/BOSSES_4_5.md row N4; PLAN NB "Keep the empty hood"):
 ## The Lantern Shade, floor 5's second boss. Lights out (every 12 s; v0.11.0 O4b: shielded only through its 1 s
 ## telegraph): 4 s after the first
-## starts the room goes dark; only 3.5 m round you and the lit lanterns on the room's edge (3 m wide) stay lit.
+## starts the room goes dark. Only 4.4 m around you and the lit lanterns (3 m radius) stay lit.
 ## v0.11.0 O4 (owner Q10 a: "40 % damage in the dark, 150 % inside a lit pool; a lantern stays lit 6 s; dark 9 s /
 ## light 4 s"): the lanterns start out and stepping on one lights it 6 s; dark 9 s and light 4 s alternate; the Shade
 ## takes 40 % in the dark, 100 % in your light or the full light, 150 % in a lit pool, never 0; the hint points at the
 ## unlit lanterns in the dark. Wisp Bloom: a slow flower of wisps. Snuff: a tracked circle that, on strike, puts out
-## the nearest lanterns. Markers always draw. Phases at 66 % and 33 %, determinism, a mid-dark save, an older save, the
+## lanterns in its circle. Check markers, phase thresholds, determinism, old and mid-dark saves and the
 ## death lines. The two scripted bots: test_lantern_shade_bots.gd.
 
 const LONG := 1 << 20
-## The test world has no sealed room: the lanterns stand round where the Shade rose (BossShade.FALLBACK_HALF_M 7 m,
-## inset 1.5 m): north, east, south, west of the origin.
-const LAMPS := [Vector2(0, -5.5), Vector2(5.5, 0), Vector2(0, 5.5), Vector2(-5.5, 0)]
+## The boss starts at the origin. A circuit is ordered north, east, south, west.
+const LAMPS := [Vector2(0, -4.75), Vector2(4.75, 0), Vector2(0, 4.75), Vector2(-4.75, 0)]
 
 
 func _fight(player_at: Vector2, boss_at := Vector2.ZERO) -> Array:
@@ -79,8 +78,8 @@ func test_the_data_is_the_approved_row() -> void:
 	assert_eq(t.kind, ActorStore.Kind.LANTERN_SHADE)
 	assert_eq(t.phase_threshold, PackedInt32Array([1000, 660, 330]), "phases at 66 % and 33 %")
 	assert_eq(t.sig_every_ticks, 720, "Lights Out every 12 s")
-	assert_eq(t.lamp_count, 4, "four lanterns on the room's edge")
-	assert_almost_eq(t.light_m, 3.5, 0.0001, "your light 3.5 m")
+	assert_eq(t.lamp_count, 4, "four lanterns near the Shade")
+	assert_almost_eq(t.light_m, 4.4, 0.0001, "more time to see incoming wisps")
 	assert_eq(t.lamp_ticks, 360, "v0.11.0 O4 (owner Q10 a): a lantern stays lit 6 s")
 	assert_almost_eq(t.lamp_m, 3.0, 0.0001, "a lantern lights 3 m round it")
 	assert_eq(t.dark_hold_ticks, 540, "O4: dark 9 s")
@@ -153,7 +152,7 @@ func test_bad_light_numbers_are_errors() -> void:
 	assert_has(_codes_with(no_cut), &"missing", "O4: a Lights Out names its cut")
 
 
-func test_four_lanterns_stand_on_the_edge_out_and_the_room_starts_lit() -> void:
+func test_four_lanterns_stand_near_the_shade_and_the_room_starts_lit() -> void:
 	var s := _fight(Vector2(-3, 0))
 	var w: World = s[0]
 	_hush(w, s[1])
@@ -162,9 +161,7 @@ func test_four_lanterns_stand_on_the_edge_out_and_the_room_starts_lit() -> void:
 	assert_eq(w.bosses.lamp_x.size(), 4)
 	for k in 4:
 		var at := Vector2(w.bosses.lamp_x[k], w.bosses.lamp_y[k])
-		assert_almost_eq(
-			at.distance_to(LAMPS[k]), 0.0, 0.001, "lantern %d at the wall's middle" % k
-		)
+		assert_almost_eq(at.distance_to(LAMPS[k]), 0.0, 0.001, "lantern %d near the Shade" % k)
 		assert_eq(w.bosses.lamp_t[k], 0, "O4: out until the player lights it")
 	assert_false(BossShade.dark(w), "the room is lit before the first Lights Out")
 	assert_true(BossShade.lit(w, Vector2(30, 30)), "everywhere")
@@ -207,15 +204,15 @@ func test_in_the_dark_only_your_circle_and_the_lit_lanterns_are_lit() -> void:
 	var lt := w.bosses.lamp_t
 	lt[0] = 200
 	w.bosses.lamp_t = lt
-	assert_true(BossShade.lit(w, me + Vector2(3.4, 0)), "3.4 m from you: lit")
-	assert_false(BossShade.lit(w, me + Vector2(3.6, 0)), "3.6 m from you (no lantern near): dark")
+	assert_true(BossShade.lit(w, me + Vector2(4.3, 0)), "4.3 m from you: lit")
+	assert_false(BossShade.lit(w, me + Vector2(4.5, 0)), "4.5 m from you (no lantern near): dark")
 	assert_true(BossShade.lit(w, LAMPS[0] + Vector2(2.9, 0)), "2.9 m from a lit lantern: lit")
 	assert_true(BossShade.in_pool(w, LAMPS[0] + Vector2(2.9, 0)), "in its pool")
 	assert_false(BossShade.in_pool(w, me), "your own light is no pool")
 	assert_false(BossShade.lit(w, Vector2(5.5, 5.5)), "a corner between lanterns: dark")
 	lt[0] = 0
 	w.bosses.lamp_t = lt
-	assert_false(BossShade.lit(w, LAMPS[0] + Vector2(1.0, 0)), "an out lantern lights nothing")
+	assert_false(BossShade.lit(w, LAMPS[0] + Vector2(0, -1.0)), "an out lantern lights nothing")
 	var st := BossShade.state(w)
 	assert_true(st["dark"])
 	assert_eq(st["lamps"].size(), 4)
@@ -253,7 +250,7 @@ func _hit_tags(w: World, aid: int, amount: int) -> Array:
 
 
 ## O4 (owner Q10 a: "40 % damage in the dark, 150 % inside a lit pool"): no immunity; the hero's own light is 100 %.
-## The player stands 6 m off (outside their 3.5 m light, inside the ranged armour's full 5 m) unless said.
+## The player stands 6 m off (outside their 4.4 m light, inside the ranged armour's full 5 m) unless said.
 func test_the_shade_takes_40_in_the_dark_100_in_your_light_150_in_a_lit_pool() -> void:
 	var s := _dark(Vector2(-1.5, -1.5))
 	var w: World = s[0]
@@ -276,7 +273,7 @@ func test_the_shade_takes_40_in_the_dark_100_in_your_light_150_in_a_lit_pool() -
 	assert_eq(int(dk[1]) & SimEvent.TAG_BLOCKED, 0, "never blocked")
 	assert_false(WorldReader.new(w).boss_invulnerable(i), "the bar never says Invulnerable")
 	assert_eq(WorldReader.new(w).boss_light_permille(i), 400, "the bar reads 40 %")
-	w.actors.set_pos(0, corner + Vector2(-4.4, 0))  # its body inside your 3.5 m light
+	w.actors.set_pos(0, corner + Vector2(-4.4, 0))  # its body inside your light
 	assert_eq(BossShade.light_permille(w, i), 1000, "in your light: 100 %")
 	var mine := int(_hit_tags(w, aid, 100)[1])
 	assert_eq(mine & (SimEvent.TAG_SHADE_DARK | SimEvent.TAG_SHADE_LIT), 0, "no light tag at 100 %")
@@ -393,13 +390,14 @@ func test_the_hint_points_at_the_unlit_lanterns_in_the_dark() -> void:
 	assert_eq(w.objectives.size(), 0, "cleared at the fight's end")
 
 
-func test_snuff_puts_out_the_two_lanterns_nearest_its_strike() -> void:
+func test_snuff_only_puts_out_lanterns_touched_by_the_mark_in_darkness() -> void:
 	var p := LAMPS[1] + Vector2(-1.5, 0.5)
 	var s := _dark(Vector2(-1.5, -1.5))
 	var w: World = s[0]
 	var aid: int = s[1]
 	var lt := w.bosses.lamp_t
 	lt.fill(360)
+	lt[3] = 0  # Three lit. All four would interrupt the cast.
 	w.bosses.lamp_t = lt
 	_hold(w, p, 1)
 	BossLab.start(w, _i(w, aid), &"snuff")
@@ -409,7 +407,96 @@ func test_snuff_puts_out_the_two_lanterns_nearest_its_strike() -> void:
 	var out := []
 	for k in 4:
 		out.append(w.bosses.lamp_t[k] == 0)
-	assert_eq(out, [false, true, true, false], "the two nearest the circle (east, south) went out")
+	assert_eq(out, [false, true, false, true], "only the east lamp was in the marked circle")
+
+
+func test_base_speed_circuit_breaks_the_darkness_and_exposes_the_boss() -> void:
+	var s := _dark(Vector2(-1.5, -1.5))
+	var w: World = s[0]
+	var aid: int = s[1]
+	var i := _i(w, aid)
+	var reader := WorldReader.new(w)
+	var start := w.tick
+	for k in 4:
+		for step in 120:
+			if w.bosses.lamp_t[k] > 0:
+				break
+			var towards: Vector2 = LAMPS[k] - w.player_pos()
+			var stick := Vector2i((towards.normalized() * 127).round())
+			w.step(InputFrame.make(stick, 0, 0, 0, 0))
+		assert_gt(w.bosses.lamp_t[k], 0, "walked to lamp %d without a dash" % k)
+		assert_eq(BossShade.dark(w), k < 3, "the last lamp lifts the dark immediately")
+	assert_lt(w.tick - start, 360, "a full loop fits inside one flame's burn time")
+	assert_false(w.objectives.has(ObjectiveMarkers.SHADE_LANTERN))
+	assert_true(reader.boss_stunned(i))
+	assert_false(reader.boss_invulnerable(i))
+	assert_eq(w.bosses.stagger_t[BossAi.entry_of(w, i)], 240)
+	assert_false(BossShade.in_pool(w, w.actors.pos(i), w.actors.radius[i]))
+	assert_eq(reader.boss_light_permille(i), 1500, "the whole room grants vulnerability")
+	var hero := w.actors.ids[0]
+	assert_eq(Damage.tick_dot(w, i, 100, hero, hero, &"burn"), 150)
+	var saved := WorldSnapshot.take(w)
+	var copy := World.from_snapshot(
+		bytes_to_var(var_to_bytes(saved)), _dark(Vector2(-1.5, -1.5))[0]
+	)
+	assert_not_null(copy)
+	if copy == null:
+		return
+	assert_eq(copy.state_hash(), w.state_hash(), "the reward survives Continue")
+	_hold(w, Vector2(-1.5, -1.5), 240)
+	_hold(copy, Vector2(-1.5, -1.5), 240)
+	assert_eq(copy.state_hash(), w.state_hash(), "the reset is deterministic")
+	assert_false(reader.boss_stunned(i))
+	assert_true(BossShade.dark(w), "a new circuit begins after four seconds")
+	assert_eq(w.bosses.lamp_t, PackedInt32Array([0, 0, 0, 0]))
+
+
+func test_lanterns_fit_near_walls_and_do_not_chase_the_boss() -> void:
+	for boss: Vector2 in [Vector2(9, -6), Vector2(18.5, 0), Vector2(18.5, -18.5)]:
+		var s := _fight(Vector2.ZERO, boss)
+		var w: World = s[0]
+		_hush(w, s[1])
+		w.bosses.arena = Rect2(-20, -20, 40, 40)
+		_hold(w, Vector2.ZERO, 2)
+		var i := _i(w, s[1])
+		var lamps: Array = BossShade.state(w)["lamps"]
+		for k in 4:
+			var at: Vector2 = lamps[k]["pos"]
+			assert_true(w.bosses.arena.grow(-1.49).has_point(at), "inside the sealed walls")
+			assert_gt(at.distance_to(boss), 1.85, "the boss does not cover the post")
+			assert_lt(at.distance_to(lamps[(k + 1) % 4]["pos"]), 6.8, "one short leg")
+			if boss == Vector2(9, -6):
+				assert_almost_eq(at.distance_to(boss), 4.75, 0.001)
+		w.actors.set_pos(i, Vector2(-3, 4))
+		BossLab.start(w, i, &"lights_out")
+		_hold(w, Vector2.ZERO, 241)
+		var fixed: Array = BossShade.state(w)["lamps"]
+		assert_eq(fixed[0]["pos"], Vector2(-3, 4) + LAMPS[0], "fresh circuit at blackout")
+		w.actors.set_pos(i, Vector2(10, -5))
+		_hold(w, Vector2.ZERO, 30)
+		assert_eq(BossShade.state(w)["lamps"][0]["pos"], fixed[0]["pos"], "no moving targets")
+
+
+func test_last_lamp_breaks_a_signature_shield_without_skipping_a_phase_gate() -> void:
+	for gate in [false, true]:
+		var s := _dark(Vector2(-1.5, -1.5))
+		var w: World = s[0]
+		var i := _i(w, s[1])
+		var b := BossAi.entry_of(w, i)
+		if gate:
+			BossGates.begin(w, i, b, 1)
+		else:
+			BossLab.start(w, i, &"lights_out")
+			assert_true(BossDodge.shielded(w, i))
+		w.bosses.lamp_t = PackedInt32Array([100, 100, 100, 0])
+		_hold(w, LAMPS[3], 1)
+		assert_false(BossShade.dark(w))
+		if gate:
+			assert_eq(w.actors.state[i], BossAi.GATE, "the gate finishes first")
+			_hold(w, LAMPS[3], w.bosses.gate_t[b])
+		assert_false(BossDodge.shielded(w, i))
+		assert_true(BossShade.stunned(w, i))
+		assert_eq(w.bosses.stagger_t[b], 240, "no lost time")
 
 
 func test_markers_draw_in_the_dark() -> void:

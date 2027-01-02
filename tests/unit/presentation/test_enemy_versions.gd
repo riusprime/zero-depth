@@ -53,6 +53,13 @@ func test_every_version_has_its_own_colours_and_every_base_keeps_its_own() -> vo
 		assert_ne(EnemyPalettes.color(v, &"eye"), EnemyPalettes.color(base, &"eye"))
 
 
+static func _version_body(kind: int) -> Color:
+	# The Rubble Warden wears the enamel of the seven crust plates on its shell.
+	if kind == WorldReader.KIND_RUBBLE_WARDEN:
+		return Color(WardenAvatar.Vault.COLORS[&"crust"][0])
+	return EnemyPalettes.color(kind, &"body")
+
+
 func test_a_version_built_on_its_bases_model_wears_its_colours() -> void:
 	for v: int in PAIRS:
 		var base: int = PAIRS[v]
@@ -61,9 +68,7 @@ func test_a_version_built_on_its_bases_model_wears_its_colours() -> void:
 		assert_true(
 			mine.has(EnemyPalettes.color(base, &"body").to_html()), "base %d: its own body" % base
 		)
-		assert_true(
-			theirs.has(EnemyPalettes.color(v, &"body").to_html()), "version %d: its body colour" % v
-		)
+		assert_true(theirs.has(_version_body(v).to_html()), "version %d: its body colour" % v)
 		assert_false(
 			theirs.has(EnemyPalettes.color(base, &"body").to_html()),
 			"version %d: none of its base's body colour" % v
@@ -109,7 +114,7 @@ func test_the_game_view_builds_a_version_in_its_colours() -> void:
 	for v: int in ids:
 		var av: AvatarBase = actors.actor_node(ids[v]).get_meta(&"enemy_avatar")
 		assert_eq(av.look_kind, v, "kind %d wears its own colours" % v)
-		assert_true(_albedos(av).has(EnemyPalettes.color(v, &"body").to_html()), "kind %d" % v)
+		assert_true(_albedos(av).has(_version_body(v).to_html()), "kind %d" % v)
 
 
 func _avatar(body: int, look: int) -> AvatarBase:

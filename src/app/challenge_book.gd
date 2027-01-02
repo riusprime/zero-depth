@@ -3,7 +3,7 @@ extends RefCounted
 ## A win means the last body of the Hollow Crown fell. Reaching the arena,
 ## finishing a phase cleanly or owning the Loop device is not sufficient.
 
-const IDS: Array[StringName] = [&"overdrive", &"double_edge", &"last_breath"]
+const IDS: Array[StringName] = ChallengeRules.IDS
 const KEY := "challenges"
 
 

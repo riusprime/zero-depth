@@ -46,6 +46,7 @@ var height := 2.6
 var body: Node3D
 var model: Node3D
 var parts := {}
+var _charging := false
 var _rest := {}
 var _glow_mat: ShaderMaterial
 var _glow_pieces: Array[GeometryInstance3D] = []
@@ -96,6 +97,7 @@ func setup(p_kind: int) -> void:
 
 ## A retired model starts again with its original joints and materials.
 func reset_pose() -> void:
+	_charging = false
 	_die_t = -1.0
 	_last_at = Vector3.INF
 	_rise = 0.0
@@ -140,6 +142,7 @@ func dying() -> bool:
 
 ## The values straight to _apply (no Dictionary per elite per sync).
 func sync(reader: WorldReader, i: int) -> void:
+	_charging = kind == WorldReader.KIND_BREAKER and reader.breaker_charging(i)
 	_apply(
 		reader.actor_state(i),
 		reader.elite_attack(i),
@@ -151,6 +154,7 @@ func sync(reader: WorldReader, i: int) -> void:
 
 ## The same as sync() from plain values (tests drive the avatar with this).
 func apply_state(s: Dictionary) -> void:
+	_charging = bool(s.get("charging", false))
 	_apply(
 		int(s["state"]),
 		int(s.get("pick", WorldReader.ELITE_BASIC)),
@@ -208,7 +212,7 @@ func advance(delta: float) -> void:
 		_snap = (
 			1.0 if _strike_end_s < 0.0 else 1.0 - smoothstep(.075, .38, _strike_s - _strike_end_s)
 		)
-	var window := _state == WorldReader.STATE_RECOVER and ability
+	var window := _state == WorldReader.STATE_RECOVER and ability and (not _charging or _vulnerable)
 	_slump = move_toward(_slump, 1.0 if window else 0.0, dt * (8.0 if window else 2.5))
 	var grounded := kind == WorldReader.KIND_CONDUIT and window
 	_float = move_toward(_float, 0.0 if grounded else 1.0, dt * (3.4 if grounded else 1.6))
@@ -310,7 +314,15 @@ func _hammer(ability: bool, swing: float, sway: float, inhale: float, rebound: f
 		var down := clampf((_progress - .845) / .155, 0.0, 1.0)
 		hit = down * down * down
 		wind *= 1.0 - hit
-	if ability:
+	if _charging:
+		# Brace behind the leading forearm. Keep the hammer down while running.
+		brace = maxf(_raise, maxf(hit, _slump))
+		turn = -.46 * brace
+		pitch = -.26 * brace - .12 * hit
+		arm.rotation = Vector3(-.2 * brace, .12 * brace, .79 * brace + .12 * swing)
+		elbow.rotation.z = .92 * brace
+		off.rotation.z = -.37 * brace - .42 * swing
+	elif ability:
 		# Sit back against the weight, load the right shoulder, then
 		# transfer it past the hip. The fist stays down throughout stun.
 		hit = maxf(hit, _slump)

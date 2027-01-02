@@ -138,9 +138,28 @@ func _draw() -> void:
 			var gap: float = DOWN_GAPS.get(m["reason"], DOWN_GAP_PX)
 			dir = Vector2.DOWN
 			tip = at + Vector2(0, -gap * k + bob)
+		if m["reason"] == MechanicHints.JUDGE_ORB:
+			_hour_pointer(tip, dir, size_px, alpha)
+			continue
 		var side := dir.orthogonal() * size_px * 0.6
 		var back := tip - dir * size_px
 		draw_colored_polygon(
 			PackedVector2Array([tip, back + side, back + dir * size_px * 0.3, back - side]),
 			Color(c, alpha)
 		)
+
+
+## The clock hands point at the hour pickups even on bright floors.
+func _hour_pointer(tip: Vector2, dir: Vector2, px: float, alpha: float) -> void:
+	var side := dir.orthogonal() * px * 0.39
+	var tail := tip - dir * px * 0.82
+	var mid := tail + dir * px * 0.28
+	var trim := Color("#361b21", alpha)
+	var gold := Color("#ffb641", alpha)
+	var light := Color("#fff1b7", alpha)
+	var shape := PackedVector2Array([tip, tail + side, mid, tail - side, tip])
+	draw_polyline(shape, trim, px * 0.14, true)
+	draw_colored_polygon(PackedVector2Array([tip, tail + side, mid]), light)
+	draw_colored_polygon(PackedVector2Array([tip, tail - side, mid]), gold)
+	draw_circle(tail, px * 0.138, trim)
+	draw_circle(tail, px * 0.087, light)

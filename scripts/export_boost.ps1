@@ -6,6 +6,7 @@ param(
     [switch]$AllowRuntimeShaders
 )
 $ErrorActionPreference = 'Stop'
+
 # Recording bypasses the exporter that isolates the preview's save directory.
 if ($env:ZERO_DEPTH_RECORD_SHADERS -eq '1') {
     throw 'Unset ZERO_DEPTH_RECORD_SHADERS before exporting a playable build.'
@@ -102,7 +103,10 @@ try {
     }
     $pack = Get-Item -LiteralPath "$out/ZeroDepth.pck"
     if ($pack.LastWriteTimeUtc -lt $start -or $pack.Length -eq 0) { throw 'No new pack' }
-    if ((Get-FileHash "$out/ZeroDepth.exe").Hash -ne $actual) { throw 'Unexpected template' }
+    # Godot embeds the application icon and version in the exported executable.
+    if ((Get-FileHash "$out/ZeroDepth.exe").Hash -ne $manifest.exported_exe_sha256) {
+        throw 'Unexpected Boost executable. Verify the template, icon and version against the export manifest.'
+    }
     if ((Get-FileHash "$out/$dll").Hash -ne (Get-FileHash "$root/native/bin/$dll").Hash) { throw 'Unexpected native library' }
     Copy-Item -LiteralPath "$root/scripts/Play Safe.cmd" -Destination $out -Force
     Get-FileHash -LiteralPath "$out/ZeroDepth.exe","$out/ZeroDepth.pck","$out/$dll"

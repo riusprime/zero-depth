@@ -20,6 +20,7 @@ const BREAKABLE_BARREL := Breakables.Kind.BARREL
 ## v0.11.0 O1 (owner Q7: "drawn fast (~0.15 s), glow fading ~0.5 s"): how long beams() keeps the last lance for the
 ## view (presentation timing: the lance hit on its firing tick).
 const LANCE_GLOW_TICKS := 30
+const RUNE_BURSTS_MAX := RuneExplosion.LIVE_MAX
 const BREAKABLE_EXPLOSIVE := Breakables.Kind.EXPLOSIVE
 ## The timed door's states (timed_door_state).
 const TIMED_SHUT := TimedDoor.State.SHUT
@@ -435,6 +436,8 @@ const EVENT_REWARD_OVERCLOCK := Events.Reward.OVERCLOCK
 const EVENT_REWARD_SHARDS := Events.Reward.SHARDS
 const EVENT_REWARD_CHEST := Events.Reward.CHEST
 const EVENT_REWARD_CLEANSE := Events.Reward.CLEANSE
+const EVENT_REWARD_PACT := Events.Reward.PACT
+const EVENT_REWARD_POWER := Events.Reward.POWER
 const EVENT_BLOCK_OK := Events.OK
 const EVENT_BLOCK_SHARDS := Events.NEED_SHARDS
 const EVENT_BLOCK_NOTHING := Events.NEED_NOTHING_TO_GAIN
@@ -1587,6 +1590,7 @@ func rings_live() -> Array[Dictionary]:
 					"vel": st.ring_vel[k] if moving else Vector2.ZERO,
 					"orb": st.ring_orb[k] if moving else 0.0,
 					"orb_a": st.ring_orb_a[k] if moving else 0,
+					"curve": st.ring_curve[k] if k < st.ring_curve.size() else 0,
 				}
 			)
 		)
@@ -1599,7 +1603,9 @@ static func ring_place(r: Dictionary, t: float) -> Array:
 	var age := t - float(r["start"])
 	var life := int(r["end"]) - int(r["start"])
 	return [
-		ModifierAbilities.travel_centre(r["from"], r["vel"], float(r["orb"]), int(r["orb_a"]), age),
+		ModifierAbilities.travel_centre(
+			r["from"], r["vel"], float(r["orb"]), int(r["orb_a"]), age, int(r.get("curve", 0))
+		),
 		ModifierAbilities.travel_radius(float(r["radius"]), int(r["pulses"]), life, age),
 	]
 
@@ -1823,6 +1829,55 @@ func floor_count() -> int:
 
 func challenge_id() -> StringName:
 	return _w.challenge_id
+
+
+func challenge_signs() -> Dictionary:
+	return ChallengeCombat.read(_w)
+
+
+func challenge_swap() -> bool:
+	return _w.swap_code >= 0 and ChallengeRules.power_swap(_w, _w.swap_code)
+
+
+func challenge_reserved_slot() -> int:
+	return ChallengeRules.form_slot(_w) if _w.challenge_id == &"three_of_a_kind" else -1
+
+
+func challenge_open() -> bool:
+	return not _w.challenge_offer.is_empty() or challenge_swap()
+
+
+func challenge_choices() -> PackedInt32Array:
+	if not challenge_swap():
+		return _w.challenge_offer.duplicate()
+	var codes := PackedInt32Array()
+	for k in ChallengeRules.powers(_w):
+		codes.append(Offers.power_code(k))
+	return codes
+
+
+func challenge_draft(keep: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _w.challenge_id != &"inheritance" or not _w.challenge_offer.has(keep):
+		return out
+	var counts := ChallengeLoadout.draft(_w, Offers.power_of(keep))
+	for k in counts.size():
+		if counts[k] > 0 and k != Offers.power_of(keep):
+			out.append({"name": RunPowers.info(_w, k)["name_key"], "level": counts[k]})
+	return out
+
+
+func challenge_power_info(code: int) -> Dictionary:
+	var k := Offers.power_of(code)
+	var info := RunPowers.info(_w, k)
+	var rank := (
+		ChallengeRules.BORROWED_RANK
+		if _w.challenge_id == &"borrowed_power"
+		else RunPowers.copies(_w, k)
+	)
+	info.level = rank
+	info.amount = RunPowers.UNIT[k] * rank
+	return info
 
 
 ## The run's loop (1 until the first Ascend) and its floor counted across loops.
@@ -2426,7 +2481,7 @@ func regional_boss() -> Dictionary:
 
 ## True while boss i is stunned by a mechanic and taking more damage.
 func boss_stunned(i: int) -> bool:
-	return BossQuake.stunned(_w, i) or RegionalBoss.stunned(_w, i)
+	return BossQuake.stunned(_w, i) or RegionalBoss.stunned(_w, i) or BossShade.stunned(_w, i)
 
 
 func boss_in_gate(i: int) -> bool:
@@ -2733,6 +2788,16 @@ func boss_echo(i: int) -> Dictionary:
 ## none) and "boss_mult" (BossShade.state).
 func boss_light() -> Dictionary:
 	return BossShade.state(_w)
+
+
+## A hostile projectile's whole visual, including its trail and glow, waits for its centre
+## to enter actual light. The shot itself keeps moving and colliding in the simulation.
+func shade_dark() -> bool:
+	return _w != null and BossShade.dark(_w)
+
+
+func shade_lit(p: Vector2) -> bool:
+	return BossShade.lit(_w, p)
 
 
 ## The per-mille of a hit boss i takes from the room's light now (the Lantern Shade: 400 in
@@ -5302,6 +5367,14 @@ func elite_vulnerable(i: int) -> bool:
 ## The Conduit i's beam while it fires (and a moment after), else null.
 func elite_beam(i: int) -> Obb:
 	return EliteAi.beam_now(_w, i)
+
+
+func breaker_charging(i: int) -> bool:
+	return Breaker.charging(_w.actors, i)
+
+
+func breaker_waves(i: int) -> Dictionary:
+	return Breaker.read(_w, i)
 
 
 ## The floor's elites now: {"active": false} on a floor that never had one, else the elite rooms (and which arrived),

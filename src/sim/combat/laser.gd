@@ -234,6 +234,8 @@ static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 		LaserMods.after_shot(w, m, beams, dmg, milli, full)
 	if not w.fusions.is_empty() and not ctx.secondary and ctx.depth == 0:
 		LiveRail.cast(w, spec, beams, full)
+		if not ctx.repeat and not ctx.back:
+			RangedFusions.beam(w, beams, full)
 	if w.powers != null and not ctx.repeat and ctx.depth == 0:
 		PowerSalvos.embed_beams(w, beams)
 	LaserMods.record(w, beams)

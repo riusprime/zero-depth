@@ -524,6 +524,8 @@ static func damage_bucket(w: World, moving: bool) -> int:
 static func bucket_at(w: World, v: int, moving: bool, speed_v := -1) -> int:
 	var sv := value(w, Stat.ATTACK_SPEED) if speed_v < 0 else speed_v
 	var b := v + hoard_bonus(w) + haste_damage_at(w, sv)
+	if w.trinity_robe and w.actors.hp[0] * 3 <= w.actors.max_hp[0]:
+		b += 330
 	return b + value(w, Stat.ONRUSH) if moving else b
 
 

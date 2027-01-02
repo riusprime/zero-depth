@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
 
-[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_7rjuu"]
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_26r8i"]
 
 [resource]
-script = ExtResource("1_7rjuu")
+script = ExtResource("1_26r8i")
 version = "0.12.0"
 body_en = "# Zero Depth v0.12.0 — Bosses You Learn
 _2026-11-23_ · Seven bosses rebuilt around a mechanic you learn in every phase, a final boss that remembers your run and steals your best card, new models for every enemy, new props and hall centrepieces, and faster big fights.

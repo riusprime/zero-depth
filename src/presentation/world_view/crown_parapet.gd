@@ -102,6 +102,11 @@ func _stone(z: Vector2, y: Vector2, w: float, tint: Color, coping: bool) -> void
 		var out := (base[j] - base[i]).cross(UP).normalized()
 		var side := tint.darkened(_rng.randf_range(0.10, 0.24))
 		var bevel := tint.lerp(WORN, _rng.randf_range(0.08, 0.54))
+		# The landing's outer face receives no direct sun. A lighter, weathered
+		# cut keeps the courses visible between the coping and the bronze studs.
+		if absf((_turn * out).x) > 0.5:
+			side = side.lerp(Color("#aca0c6"), 0.54 if coping else 0.43)
+			bevel = bevel.lerp(Color("#d8bed4"), 0.44)
 		_quad(base[i], base[j], shoulder[j], shoulder[i], out, side)
 		_quad(shoulder[i], shoulder[j], cap[j], cap[i], out + UP, bevel)
 		_crown(cap[i], cap[j], center, tint)

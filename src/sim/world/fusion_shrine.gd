@@ -9,9 +9,18 @@ const OFFSET := 1.9
 const CORNERS := [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
 
 
+## Permanent weapon eligibility, independent of the cards and spell slots currently held.
+static func supports(w: World) -> bool:
+	return _supports_weapon(w, true) or _supports_weapon(w, false)
+
+
+static func _supports_weapon(w: World, gun: bool) -> bool:
+	return not w.get("hero_id") and (AttackSlots.gun(w) if gun else PlayerBuild.has_blade(w))
+
+
 static func setup(w: World, clearance := 0.6) -> void:
 	var f := w.floor_layout
-	if w.floor_index != FLOOR or f == null or w.forge.entry >= 0:
+	if w.floor_index != FLOOR or f == null or w.forge.entry >= 0 or not supports(w):
 		return
 	# Rotate round the landing pad without drawing from the floor's random streams.
 	# Check the actual footprint and all exits before installing a static plinth.
@@ -69,6 +78,7 @@ static func _can_use(w: World) -> bool:
 		and w.interactables.kind[i] == Interactables.Kind.FUSION
 		and Kin.length(w.player_pos() - w.interactables.pos[i]) <= w.interactables.reach[i]
 		and not BuildSlots.swapping(w)
+		and supports(w)
 	)
 
 
@@ -103,7 +113,7 @@ static func choose(w: World, frame: InputFrame) -> void:
 ## first. A partner after a Trigger would move to another attack, so require a reorder first.
 static func reason(w: World, recipe: int, a: int, b: int) -> StringName:
 	var gun := FusionRecipes.gun(recipe)
-	if w.get("hero_id") or not (AttackSlots.gun(w) if gun else PlayerBuild.has_blade(w)):
+	if not _supports_weapon(w, gun):
 		return &"FUSION_NEED_GUN" if gun else &"FUSION_NEED_BLADE"
 	if a < 0 or b < 0 or a == b:
 		return &"FUSION_MISSING"
@@ -138,6 +148,8 @@ static func read(w: World) -> Dictionary:
 
 static func recipes(w: World) -> Array[Dictionary]:
 	var book: Array[Dictionary] = []
+	if not supports(w):
+		return book
 	var wand := Wand.read(w)
 	var pairs := 0
 	var mask := ElementPairs.mask(w)

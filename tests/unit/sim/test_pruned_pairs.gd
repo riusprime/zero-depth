@@ -7,7 +7,6 @@ extends GutTest
 
 const W := preload("res://tests/support/mx4_world.gd")
 const VOID_PRUNED: Array[StringName] = [
-	&"gun_ring",
 	&"gun_backfire",
 	&"gun_ricochet",
 	&"gun_homing",

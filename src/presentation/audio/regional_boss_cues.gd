@@ -70,6 +70,26 @@ func scan(reader: WorldReader, i: int, id: int, voiced: Dictionary, out: Array) 
 		if d.attack == &"seed_snare" and not d.window and before.get("window", false):
 			out.append([&"pylon_lock", at, 0.81])
 		return
+	if d.state == &"active" and not d.sequence.is_empty():
+		var first: Dictionary = d.sequence[0]
+		if first.left <= 0 and (changed or before.get("age", -1) < d.age + first.left):
+			var sound := &"rune_erupt" if d.attack == &"root_bloom" else &"silk_sweep"
+			out.append([sound, d.pos, .89 + first.index * .08, -4.0])
+		return
+	_release(reader, i, id, voiced, out, d, before, changed)
+
+
+func _release(
+	reader: WorldReader,
+	i: int,
+	id: int,
+	voiced: Dictionary,
+	out: Array,
+	d: Dictionary,
+	before: Dictionary,
+	changed: bool
+) -> void:
+	var at: Vector2 = d.pos
 	if d.state != &"active" or not RELEASE.has(d.attack):
 		return
 	if d.attack in [&"mallet_drop", &"mallet_cascade"]:

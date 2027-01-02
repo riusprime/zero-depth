@@ -1,11 +1,7 @@
 # gdlint: disable=max-public-methods
 extends GutTest
-## The Clockwork Judge fights with time (owner brief rows CJ1-CJ5 and the Rewind; docs/roadmap/v0.12.0/BOSS_BRIEF.md):
-## the Time Wave on its cadence takes 75 % of the weapon's rate, undodgeable and without damage; three hour orbs of 25
-## each, spread apart, with hint markers; from phase 2 stopped gears across the lines to the orbs that never seal one
-## in, slow fields between the hero and the Judge, and the Judge's side-step; the Rewind (the pale copy, the Bell's
-## throw, the Bell's own Verdict on the copy); phase 3's running orbs, double toll and the Judge's own return; the
-## end of the fight; determinism and a save in the middle of it.
+## Time Wave, adjacent hour orbs, route-safe gears, slow fields, the Judge's personal
+## return and snapshot parity. The three Bell patterns have separate geometry tests.
 
 const S := EnemyAi.State
 const WAVE_CAST := 90
@@ -48,7 +44,7 @@ func test_the_data_is_the_brief() -> void:
 	assert_eq([tt.wave_first_ticks, tt.wave_every_ticks, tt.wave_cut], [480, 1500, 750])
 	assert_eq([tt.orb_count, tt.orb.amount, tt.orb.life_ticks, tt.orb.max_count], [3, 250, 0, 3])
 	assert_almost_eq(tt.orb.radius_m, 1.2, 0.0001)
-	assert_almost_eq(tt.orb_gap_m, 8.0, 0.0001)
+	assert_almost_eq(tt.orb_gap_m, 3.5, 0.0001)
 	assert_eq([tt.orb_late_phase, tt.orb_late.life_ticks], [2, 600], "phase 3: each lasts 10 s")
 	assert_eq(
 		[tt.gear_phase, tt.gear_count, tt.gear_ticks], [1, 4, 720], "gears from phase 2, 12 s"
@@ -57,9 +53,9 @@ func test_the_data_is_the_brief() -> void:
 	assert_eq([tt.field_phase, tt.field_every_ticks], [1, 420], "a field every 7 s from phase 2")
 	assert_eq([tt.field.life_ticks, tt.field.speed_permille, tt.field.max_count], [480, 200, 3])
 	assert_almost_eq(tt.field.radius_m, 1.75, 0.0001)
-	assert_eq([tt.rewind_phase, tt.trail_ticks, tt.step_ticks], [1, 240, 15], "the copy 4 s behind")
+	assert_eq([tt.rewind_phase, tt.trail_ticks, tt.step_ticks], [1, 240, 15], "timing table")
 	assert_eq([tt.bell_first_ticks, tt.bell_every_ticks, tt.bell_cast_ticks], [900, 1200, 120])
-	assert_eq(tt.bell_verdict_ticks, 27, "the Bell's Verdict drops 0.45 s after the toll")
+	assert_eq(tt.bell_verdict_ticks, 27, "legacy delay serialized in old tables")
 	assert_eq(BossRewind.verdict_attack(t), t.attack_index(&"verdict"), "and it is the Verdict's")
 	assert_eq(
 		[tt.late_phase, tt.late_trail_ticks, tt.late_tolls, tt.toll_gap_ticks], [2, 360, 2, 180]
@@ -180,10 +176,11 @@ func test_three_orbs_spread_apart_give_it_back() -> void:
 		var c: Vector2 = orbs[k]["centre"]
 		assert_eq([orbs[k]["amount"], orbs[k]["left"]], [250, -1], "25 each, they stay")
 		assert_almost_eq(float(orbs[k]["radius"]), 1.2, 0.0001)
-		assert_gte(c.distance_to(hero), 8.0, "8 m from the hero")
+		var previous: Vector2 = hero if k == 0 else orbs[k - 1]["centre"]
+		assert_lte(c.distance_to(previous), 3.51, "one short step per orb")
 		assert_true(w.bosses.arena.grow(-2.19).has_point(c), "inside the room, off its walls")
 		for j in k:
-			assert_gte(c.distance_to(orbs[j]["centre"]), 8.0, "8 m from each other")
+			assert_gte(c.distance_to(orbs[j]["centre"]), 2.4, "separate pickup discs")
 	assert_eq(WorldReader.new(w).objectives().size(), 3, "a marker on each")
 	assert_true(w.objectives.has(ObjectiveMarkers.JUDGE_ORB))
 	assert_true(w.boss_fight.gear_x.is_empty(), "phase 1: in the open, no gears")
@@ -232,7 +229,7 @@ func test_phase_3_orbs_run_out() -> void:
 	assert_eq(BossSlow.cut(w), 750, "the cut stays")
 
 
-func test_gears_cross_the_lines_to_the_orbs_and_go_after_12_s() -> void:
+func test_gears_leave_the_pickup_route_clear_and_go_after_12_s() -> void:
 	var s := _after_wave(1)
 	var w: World = s[0]
 	var hero := w.player_pos()
@@ -245,13 +242,13 @@ func test_gears_cross_the_lines_to_the_orbs_and_go_after_12_s() -> void:
 	assert_eq(gears.size(), n, "the view reads them")
 	for g in n:
 		var c: Vector2 = gears[g]["centre"]
-		var orb: Vector2 = orbs[g % 3]["centre"]
-		assert_lt(
-			BossGears.seg_dist(c, hero, orb), 0.01, "gear %d lies across the line to its orb" % g
-		)
+		var previous := hero
+		for orb: Dictionary in orbs:
+			var p: Vector2 = orb["centre"]
+			assert_lt(w.wall_entry(previous, p, w.player.radius_m), 0.0, "no gear on the route")
+			previous = p
 		assert_eq(gears[g]["half"], Vector2(2.5, 0.4), "5 m long")
 		assert_eq(gears[g]["left"] + gears[g]["age"], 720, "12 s")
-		assert_eq(gears[g]["angle"], (Kin.angle_of(orb - hero) + 1024) & 4095, "across it")
 		assert_false(EnemyAi.clear_of_walls(w, c, 0.1), "solid")
 		assert_gte(
 			BossGears.seg_dist(hero, _end(gears[g], -1), _end(gears[g], 1)), 0.4 + 0.35 + 0.5
@@ -352,8 +349,12 @@ func test_every_orb_stays_reachable_with_the_gears_up() -> void:
 		var orbs := _orbs(w)
 		orbs_placed += orbs.size()
 		var r := w.player.radius_m - 0.12
+		var previous := hero
 		for o: Dictionary in orbs:
 			var c: Vector2 = o["centre"]
+			if previous.distance_to(c) > 3.51 or w.wall_entry(previous, c, r) >= 0.0:
+				fail_test("seed %d: orb route is too long or obstructed" % sv)
+			previous = c
 			if not JudgeLab.reachable(w, hero, c, r, 0.2, 0.5):
 				assert_true(false, "seed %d: the orb at %s is sealed in" % [sv, c])
 		for g in w.boss_fight.gear_x.size():
@@ -439,245 +440,8 @@ func _line(tick: int) -> Vector2:
 	return Vector2(-10.0 + 0.01 * tick, -8.0)
 
 
-func test_the_pale_copy_follows_4_s_behind_then_6() -> void:
-	var s := JudgeLab.fight(Vector2(-10, -8), Vector2(6, 6))
-	var w: World = s[0]
-	var aid: int = s[1]
-	JudgeLab.hush(w, aid)
-	BossAi.table_of(w, _i(w, aid)).speed = 0.0
-	_walk_line(w, 500)
-	assert_false(bool(WorldReader.new(w).boss_time()["rewind"]), "no Rewind in phase 1")
-	JudgeLab.set_phase(w, aid, 1)
-	w.boss_fight.time_field_due = 1 << 29
-	_walk_line(w, 100)
-	var st := WorldReader.new(w).boss_time()
-	assert_true(bool(st["rewind"]), "on from phase 2")
-	assert_eq(st["trail"], 240)
-	var newest := (w.tick - 1) / 15 * 15  # The last tick a point was kept (the walk sets the place before each step)
-	assert_almost_eq(
-		st["copy"], _line(newest - 240), Vector2(0.001, 0.001), "where you stood 4 s ago"
-	)
-	JudgeLab.set_phase(w, aid, 2)
-	w.boss_fight.time_bell_due = 1 << 29
-	_walk_line(w, 30)
-	st = WorldReader.new(w).boss_time()
-	newest = (w.tick - 1) / 15 * 15
-	assert_eq(st["trail"], 360)
-	assert_almost_eq(st["copy"], _line(newest - 360), Vector2(0.001, 0.001), "6 s in phase 3")
-
-
-func test_the_bell_throws_you_to_the_copy() -> void:
-	var s := JudgeLab.fight(Vector2(-10, -8), Vector2(6, 6))
-	var w: World = s[0]
-	var aid: int = s[1]
-	JudgeLab.hush(w, aid)
-	BossAi.table_of(w, _i(w, aid)).speed = 0.0
-	_walk_line(w, 300)
-	JudgeLab.set_phase(w, aid, 1)
-	w.boss_fight.time_field_due = 1 << 29
-	_walk_line(w, 1)
-	var due := w.boss_fight.time_bell_due
-	assert_eq(due, w.tick - 1 + 900, "the first cast 15 s into phase 2")
-	var bell: SimEvent = null
-	for k in 905:
-		w.actors.set_pos(0, _line(w.tick))
-		w.step(InputFrame.new())
-		var found := JudgeLab.effects(w, BossRewind.BELL)
-		if not found.is_empty():
-			bell = found[0]
-			break
-	assert_not_null(bell, "the Bell is cast")
-	assert_eq([bell.tick, bell.amount], [due, 120], "a 2 s cast")
-	assert_eq(WorldReader.new(w).boss_time()["bell_left"], 119)
-	w.actors.invuln[0] = 10000  # A dash does not prevent it
-	_walk_line(w, 119)
-	assert_true(JudgeLab.effects(w, BossRewind.SNAP).is_empty(), "not before the toll")
-	var copy: Vector2 = WorldReader.new(w).boss_time()["copy"]
-	var hp := w.actors.hp[0]
-	w.actors.set_pos(0, _line(w.tick))
-	w.step(InputFrame.new())
-	var snaps := JudgeLab.effects(w, BossRewind.SNAP)
-	assert_eq(snaps.size(), 1, "it tolls")
-	assert_eq(snaps[0].tick, due + 120)
-	assert_almost_eq(snaps[0].pos, copy, Vector2(0.151, 0.001), "to where the copy stands")
-	assert_almost_eq(w.player_pos(), snaps[0].pos, Vector2(0.001, 0.001), "the hero is there")
-	assert_almost_eq(
-		float(snaps[0].amount), 240.0 * 0.01 * 1000.0, 160.0, "thrown back 4 s of walking"
-	)
-	assert_eq(w.actors.hp[0], hp, "no damage")
-	assert_eq(WorldReader.new(w).boss_time()["bell"], -1, "one toll in phase 2")
-	assert_eq(w.boss_fight.time_bell_due, due + 1200, "the next cast 20 s after this one began")
-
-
-func test_phase_3_tolls_twice_3_s_apart() -> void:
-	var s := JudgeLab.fight(Vector2(-10, -8), Vector2(6, 6))
-	var w: World = s[0]
-	var aid: int = s[1]
-	JudgeLab.hush(w, aid)
-	BossAi.table_of(w, _i(w, aid)).speed = 0.0
-	JudgeLab.set_phase(w, aid, 2)
-	w.step(InputFrame.new())
-	w.boss_fight.time_back = 1  # Not this test's
-	w.boss_fight.time_field_due = 1 << 29
-	w.boss_fight.time_wave_due = 1 << 29
-	var due := w.boss_fight.time_bell_due
-	CombatLab.idle(w, 900 + 120 + 180 + 2)
-	var bells := JudgeLab.effects(w, BossRewind.BELL)
-	var snaps := JudgeLab.effects(w, BossRewind.SNAP)
-	assert_eq(bells.map(func(e: SimEvent) -> int: return e.tick), [due, due + 120])
-	assert_eq(bells.map(func(e: SimEvent) -> int: return e.amount), [120, 180], "2 s, then 3 s")
-	assert_eq(snaps.map(func(e: SimEvent) -> int: return e.tick), [due + 120, due + 300], "twice")
-	assert_eq(w.boss_fight.time_bell_at, -1, "and no third")
-
-
-func test_the_throw_never_lands_in_a_wall_a_gear_or_the_judge() -> void:
-	var seeds := Seeds.count(400)
-	var moved := 0
-	for sv in seeds:
-		var rng := RngStream.derive(sv, "judge_snap_test")
-		var s := JudgeLab.fight(Vector2(-9, -9), Vector2(3, 3), sv + 1)
-		var w: World = s[0]
-		var i := _i(w, s[1])
-		for g in 6:
-			var c := Vector2(rng.range_int(-900, 900), rng.range_int(-900, 900)) * 0.01
-			if c.distance_to(w.player_pos()) > 4.0:
-				w.add_barrier(Obb.make(c, Vector2(2.5, 0.4), rng.range_int(0, 4095)))
-		var to := Vector2(rng.range_int(-1300, 1300), rng.range_int(-1300, 1300)) * 0.01
-		if sv % 4 == 0:
-			to = w.actors.pos(i) + Vector2(0.3, 0.2)  # Inside the Judge
-		elif sv % 4 == 1:
-			to = w.walls[w.walls.size() - 1].center  # Inside a gear
-		var at := BossRewind.snap(w, i, to)
-		moved += 1 if at.distance_to(Vector2(-9, -9)) > 0.01 else 0
-		if not (
-			EnemyAi.clear_of_walls(w, at, w.player.radius_m)
-			and at.distance_to(w.actors.pos(i)) >= 1.4 + w.player.radius_m
-			and w.bosses.arena.has_point(at)
-		):
-			assert_true(false, "seed %d: thrown to %s, not free" % [sv, at])
-		elif BossRewind.is_free(w, i, to) and at != to:
-			assert_true(false, "seed %d: a free spot is taken as it is" % sv)
-		elif at.distance_to(to) > 6.01 and at.distance_to(Vector2(-9, -9)) > 0.01:
-			assert_true(false, "seed %d: farther than the search reaches" % sv)
-	gut.p("snaps: %d seeds, %d moved the hero" % [seeds, moved])
-	assert_gt(moved, seeds * 9 / 10, "nearly every throw finds a free spot")
-
-
-## A hushed, still Judge in `phase` with the hero 400 ticks along its line and the Bell's cast due on the next tick.
-## Returns [world, the Judge's id, the tick the cast begins].
-func _cast(phase: int) -> Array:
-	var s := JudgeLab.fight(Vector2(-10, -8), Vector2(6, 6))
-	var w: World = s[0]
-	JudgeLab.hush(w, s[1])
-	BossAi.table_of(w, _i(w, s[1])).speed = 0.0
-	JudgeLab.set_phase(w, s[1], phase)
-	w.boss_fight.time_field_due = 1 << 29
-	w.boss_fight.time_back = 1  # Not these tests'
-	_walk_line(w, 400)
-	w.boss_fight.time_bell_due = w.tick
-	w.actors.hp[0] = 100
-	w.actors.max_hp[0] = 100
-	return [w, s[1], w.tick]
-
-
-func _squares(w: World) -> Array:
-	return WorldReader.new(w).boss_time()["bell_squares"]
-
-
 func _drops(w: World) -> Array[SimEvent]:
 	return JudgeLab.effects(w, BossRewind.BELL_VERDICT)
-
-
-func test_the_bells_verdict_stands_on_the_landing_locks_at_the_toll_and_drops_once() -> void:
-	for busy: bool in [false, true]:
-		var s := _cast(1)
-		var w: World = s[0]
-		var cast: int = s[2]
-		var reader := WorldReader.new(w)
-		assert_eq(_squares(w), [], "no square before the cast")
-		_walk_line(w, 1)
-		var sq := _squares(w)
-		assert_eq(sq.size(), 1, "the cast brings its square")
-		var first: Vector2 = sq[0]["center"]
-		assert_eq(first, reader.boss_time()["land"], "on the landing")
-		assert_eq([sq[0]["locked"], sq[0]["left"]], [false, 119 + 27])
-		assert_almost_eq(float(sq[0]["half"]), 1.5, 0.0001, "the Verdict's size")
-		_walk_line(w, 60)
-		sq = _squares(w)
-		assert_eq(sq[0]["center"], first, "it stays on the landing while the copy walks to it")
-		assert_gt((reader.boss_time()["copy"] as Vector2).distance_to(first), 0.3)
-		_walk_line(w, 59)
-		assert_eq([w.tick, _squares(w)[0]["left"]], [cast + 120, 27])
-		if busy:  # The Judge is casting its Time Wave when the square drops
-			BossLab.start(w, _i(w, s[1]), &"time_wave")
-		_walk_line(w, 1)
-		var snaps := JudgeLab.effects(w, BossRewind.SNAP)
-		assert_eq(snaps.map(func(e: SimEvent) -> int: return e.tick), [cast + 120], "the toll")
-		sq = _squares(w)
-		assert_eq(sq.size(), 1)
-		assert_eq(
-			sq[0]["center"], snaps[0].pos, "locked where the copy stood: where the hero landed"
-		)
-		assert_eq([sq[0]["locked"], sq[0]["left"]], [true, 26])
-		assert_eq(w.actors.hp[0], 100, "the throw deals no damage")
-		CombatLab.idle(w, 26)
-		assert_eq([w.actors.hp[0], _drops(w).size()], [100, 0], "0.45 s to leave it")
-		assert_eq(_squares(w)[0]["left"], 0)
-		w.step(InputFrame.new())
-		var drops := _drops(w)
-		assert_eq(drops.map(func(e: SimEvent) -> int: return e.tick), [cast + 147])
-		assert_eq([drops[0].amount, drops[0].pos], [30, snaps[0].pos])
-		assert_eq(w.actors.hp[0], 70, "one Verdict hit: 30 of 100, under the 40 % the brief allows")
-		assert_false(w.player_dead(), "never a kill from full HP")
-		assert_eq([_squares(w), w.boss_fight.time_bv_at], [[], -1], "the square is gone")
-		if busy:
-			assert_eq(w.actors.state[_i(w, s[1])], S.WINDUP, "beside the Judge's own attack")
-		CombatLab.idle(w, 200)
-		assert_eq([w.actors.hp[0], _drops(w).size()], [70, 1], "and only one")
-
-
-func test_leaving_the_bells_square_in_time_costs_nothing() -> void:
-	var s := _cast(1)
-	var w: World = s[0]
-	_walk_line(w, 121)
-	var c: Vector2 = _squares(w)[0]["center"]
-	assert_almost_eq(w.player_pos(), c, Vector2(0.001, 0.001), "thrown onto it")
-	CombatLab.idle(w, 20)
-	w.actors.set_pos(0, c + Vector2(0.0, 1.5 + w.player.radius_m + 0.05))  # Just past its edge
-	CombatLab.idle(w, 10)
-	var drops := _drops(w)
-	assert_eq(drops.size(), 1, "it drops all the same")
-	assert_eq([drops[0].amount, w.actors.hp[0]], [0, 100], "on nobody")
-
-
-func test_a_bells_verdict_that_kills_names_the_verdict() -> void:
-	var s := _cast(1)
-	var w: World = s[0]
-	_walk_line(w, 121)
-	w.actors.hp[0] = 10
-	CombatLab.idle(w, 30)
-	assert_true(w.player_dead())
-	var t := BossAi.table_of(w, _i(w, s[1]))
-	assert_eq(w.killer_attack, t.attack_index(&"verdict"), "the death recap's cause is the Verdict")
-
-
-func test_phase_3_each_toll_brings_its_own_verdict() -> void:
-	var s := _cast(2)
-	var w: World = s[0]
-	var cast: int = s[2]
-	_walk_line(w, 121)
-	var sq := _squares(w)
-	assert_eq(sq.size(), 2, "the first locked, the second already on its landing")
-	assert_eq([sq[0]["locked"], sq[0]["left"]], [true, 26])
-	assert_eq([sq[1]["locked"], sq[1]["left"]], [false, 179 + 27])
-	assert_eq(sq[1]["center"], WorldReader.new(w).boss_time()["land"])
-	CombatLab.idle(w, 180 + 27 + 5)
-	var drops := _drops(w)
-	assert_eq(drops.map(func(e: SimEvent) -> int: return e.tick), [cast + 147, cast + 327])
-	assert_eq(drops.map(func(e: SimEvent) -> int: return e.amount), [30, 30], "one hit each")
-	assert_ne(drops[0].pos, drops[1].pos, "each where the hero landed at its toll")
-	assert_eq(w.actors.hp[0], 40)
-	assert_eq([_squares(w), w.boss_fight.time_bell_at, w.boss_fight.time_bv_at], [[], -1, -1])
 
 
 func test_the_ordinary_verdict_follows_the_hero_in_every_phase() -> void:
@@ -700,9 +464,7 @@ func test_the_ordinary_verdict_follows_the_hero_in_every_phase() -> void:
 		assert_almost_eq(
 			v["center"], w.player_pos(), Vector2(0.02, 0.001), "phase %d: on you" % (phase + 1)
 		)
-		if phase > 0:
-			var copy: Vector2 = reader.boss_time()["copy"]
-			assert_gt((v["center"] as Vector2).distance_to(copy), 2.0, "not on the copy")
+		assert_false(reader.boss_time().has("copy"), "no pending player rewind")
 		w.actors.hp[0] = 100
 		w.actors.max_hp[0] = 100
 		CombatLab.idle(w, 95 - 20 + 2)  # The hero stops; the windup ends
@@ -763,7 +525,7 @@ func test_everything_goes_when_the_judge_dies() -> void:
 	var aid: int = s[1]
 	BossShotFields.place(w, aid, _time(w, aid).field, Vector2(0, 0))
 	w.boss_fight.time_bell_at = w.tick + 50
-	w.boss_fight.time_bv_at = w.tick + 50
+	w.boss_fight.time_bell_pattern = BossRewind.HAND
 	assert_gt(w.boss_fight.gear_x.size(), 0)
 	assert_eq(BossSlow.cut(w), 750)
 	var i := _i(w, aid)
@@ -779,9 +541,9 @@ func test_everything_goes_when_the_judge_dies() -> void:
 	assert_eq(bs.gear_x.size(), 0, "the gears")
 	assert_eq(w.walls.size(), 4, "their walls")
 	assert_eq(
-		[bs.time_boss, bs.time_bell_at, bs.time_px.size()], [-1, -1, 0], "the clocks and the trail"
+		[bs.time_boss, bs.time_bell_at, bs.time_bx.size()], [-1, -1, 0], "the clocks and the trail"
 	)
-	assert_eq(bs.time_bv_at, -1, "the Bell's Verdict")
+	assert_eq(bs.time_bell_pattern, -1, "the Bell's Verdict")
 	assert_eq(BossSlow.cut(w), 0, "the cut")
 	assert_eq(_orbs(w).size(), 0, "the orbs")
 	assert_eq(WorldReader.new(w).boss_shot_fields().size(), 0, "the fields")
@@ -799,7 +561,7 @@ func test_leaving_the_room_or_dying_drops_the_gears_and_the_toll() -> void:
 		var w: World = s[0]
 		w.boss_fight.time_bell_at = w.tick + 50
 		w.boss_fight.time_bell_from = w.tick
-		w.boss_fight.time_bv_at = w.tick + 50
+		w.boss_fight.time_bell_pattern = BossRewind.HAND
 		assert_gt(w.boss_fight.gear_x.size(), 0)
 		if dead:
 			w.actors.hp[0] = 0
@@ -810,7 +572,7 @@ func test_leaving_the_room_or_dying_drops_the_gears_and_the_toll() -> void:
 		assert_eq(w.boss_fight.gear_x.size(), 0, "no gear stays")
 		assert_eq(w.walls.size(), 4)
 		assert_eq(w.boss_fight.time_bell_at, -1, "no toll pending")
-		assert_eq(w.boss_fight.time_bv_at, -1, "no Bell's Verdict hanging")
+		assert_eq(w.boss_fight.time_bell_pattern, -1, "no Bell's Verdict hanging")
 		assert_eq(_orbs(w).size(), 0)
 		assert_false(w.objectives.has(ObjectiveMarkers.JUDGE_ORB))
 		CombatLab.idle(w, 80)
@@ -836,30 +598,33 @@ func test_deterministic_and_a_save_mid_fight_restores() -> void:
 	assert_eq(a.state_hash(), b.state_hash(), "two runs agree")
 	assert_ne(a.state_hash(), _mid_fight(8).state_hash(), "another seed, another fight")
 	var bs := a.boss_fight
-	assert_gt(bs.time_px.size(), 0, "the trail is in the state")
+	assert_gt(bs.time_bx.size(), 0, "the trail is in the state")
 	assert_gt(JudgeLab.effects(a, BossTime.WAVE).size(), 0, "a wave landed")
-	assert_gt(JudgeLab.effects(a, BossRewind.SNAP).size(), 0, "a toll threw the hero")
+	assert_true(JudgeLab.effects(a, BossRewind.SNAP).is_empty(), "never move the hero")
 	var before := a.state_hash()
-	bs.time_px[0] += 0.5
+	bs.time_bx[0] += 0.5
 	assert_ne(a.state_hash(), before, "the trail is hashed")
-	bs.time_px[0] -= 0.5
+	bs.time_bx[0] -= 0.5
 	bs.time_bell_due += 1
 	assert_ne(a.state_hash(), before, "the clocks too")
 	bs.time_bell_due -= 1
-	bs.time_bv_x += 0.5
-	assert_ne(a.state_hash(), before, "and the Bell's Verdict square")
-	bs.time_bv_x -= 0.5
-	assert_gt(_drops(a).size(), 0, "a Bell's Verdict dropped")
-	# A save with gears standing, a toll pending and a Bell's Verdict locked
+	assert_gt(JudgeLab.effects(a, BossRewind.BELL).size(), 0, "a Bell pattern began")
+	# A save with gears standing and a hand paused at the reversal.
 	var c := _mid_fight(7)
 	var i := c.actors.index_of(c.boss_fight.time_boss)
 	var t := BossAi.table_of(c, i)
 	BossTime.resolve_wave(c, i, BossAi.entry_of(c, i), t.attacks[t.attack_index(&"time_wave")])
-	c.boss_fight.time_bell_at = c.tick + 40
-	c.boss_fight.time_bell_from = c.tick
-	c.boss_fight.time_bv_at = c.tick + 20
-	c.boss_fight.time_bv_x = c.player_pos().x
-	c.boss_fight.time_bv_y = c.player_pos().y
+	BossRewind.cancel(c)
+	c.boss_fight.beat_k = 0
+	assert_true(BossRewind.begin_bell(c, i, 1))
+	var fs := c.boss_fight
+	fs.time_bell_from = c.tick - t.time.bell_cast_ticks - BossRewind.SWEEP_TICKS - 5
+	fs.time_bell_at = (
+		fs.time_bell_from + t.time.bell_cast_ticks + BossRewind.duration(BossRewind.HAND)
+	)
+	var locked := c.state_hash()
+	fs.time_bell_hits = 1
+	assert_ne(c.state_hash(), locked, "stroke hits are hashed")
 	assert_gt(c.boss_fight.gear_x.size(), 0, "gears stand in the save")
 	var snap := WorldSnapshot.take(c)
 	var base := JudgeLab.world(7)
@@ -869,9 +634,9 @@ func test_deterministic_and_a_save_mid_fight_restores() -> void:
 		return
 	assert_eq(restored.state_hash(), c.state_hash(), "same hash restored")
 	assert_eq(
-		[restored.boss_fight.time_bv_at, restored.boss_fight.time_bv_x],
-		[c.boss_fight.time_bv_at, c.boss_fight.time_bv_x],
-		"the Bell's Verdict is in the save"
+		[restored.boss_fight.time_bell_pattern, restored.boss_fight.time_bell_x],
+		[c.boss_fight.time_bell_pattern, c.boss_fight.time_bell_x],
+		"the pattern and pivot are in the save"
 	)
 	assert_eq(restored.walls.size(), c.walls.size(), "the gears are walls again")
 	for k in 600:
@@ -879,7 +644,7 @@ func test_deterministic_and_a_save_mid_fight_restores() -> void:
 		c.step(f)
 		restored.step(f)
 	assert_eq(restored.state_hash(), c.state_hash(), "same hash 600 ticks on")
-	assert_gt(JudgeLab.effects(c, BossRewind.SNAP).size(), 0)
+	assert_true(JudgeLab.effects(c, BossRewind.SNAP).is_empty())
 
 
 func test_a_world_without_a_judge_keeps_no_time_state() -> void:
@@ -887,5 +652,5 @@ func test_a_world_without_a_judge_keeps_no_time_state() -> void:
 	BossLab.ready_boss(w, &"tidecaller")
 	CombatLab.idle(w, 40)
 	assert_eq(w.boss_fight.time_boss, -1)
-	assert_true(w.boss_fight.time_px.is_empty())
+	assert_true(w.boss_fight.time_bx.is_empty())
 	assert_eq(WorldReader.new(w).boss_time(), {})

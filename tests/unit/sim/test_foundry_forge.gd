@@ -331,6 +331,51 @@ func test_with_no_slag_to_come_a_pool_drops_where_the_hero_stands() -> void:
 	assert_eq(_fx(other[0], BossSlag.SLAG_DROP).size(), 0, "never before the slag's phase")
 
 
+func test_a_fresh_pool_can_never_replace_the_slab_the_hero_is_standing_on() -> void:
+	var s := _only(Vector2(-5, 3), LAST, ["slab", "over"])
+	var w: World = s[0]
+	var f := ForgeLab.forge(w, s[1])
+	var i := _i(w, s[1])
+	var c := w.player_pos()
+	ForgeLab.slab(w, s[1], c, f.over_cast_ticks + f.over_ticks + 40)
+	w.boss_fight.fg_over_due = w.tick
+	f.drop_ticks = 360
+	_idle(w, 60)  # The remaining lifetime now falls short of a second full cast.
+	assert_gte(w.boss_fight.fg_over_from, 0)
+	assert_false(BossHazard.place(w, i, c))
+	assert_false(BossHazard.place(w, i, c + Vector2(3.9, 0)))
+	assert_eq(_idle(w, 359), 0, "the only platform stays cool to the end of the burn")
+	assert_eq(w.bosses.hz_id.size(), 0, "no automatic drop beneath the hero")
+	assert_eq(_idle(w, 10), 0)
+	assert_eq(w.bosses.hz_id.size(), 1, "the next pool can form elsewhere after the burn")
+	if w.bosses.hz_id.size() == 1:
+		var pool := Vector2(w.bosses.hz_x[0], w.bosses.hz_y[0])
+		assert_gt(pool.distance_to(c), 4.0)
+
+
+func test_a_dangerous_or_unreachable_slab_is_never_the_overpressure_target() -> void:
+	var s := _only(Vector2(-6, 0), LAST, ["over"])
+	var w: World = s[0]
+	var i := _i(w, s[1])
+	var f := ForgeLab.forge(w, s[1])
+	w.player.move_speed = 2.0 / 60.0
+	var c := Vector2(-4, 4)
+	assert_true(BossHazard.place(w, i, c))
+	ForgeLab.slab(w, s[1], c, 6000)  # A still-arming second pool covers an old slab.
+	ForgeLab.slab(w, s[1], Vector2(10, -5), 6000)
+	ForgeLab.slab(w, s[1], Vector2(-5, 0), f.over_cast_ticks + f.over_ticks)
+	w.boss_fight.fg_over_due = w.tick
+	_idle(w, 2)
+	assert_lt(w.boss_fight.fg_over_from, 0)
+	var clear := Vector2(-6, -4)
+	ForgeLab.slab(w, s[1], clear, 6000)
+	_idle(w, 2)
+	var events := _fx(w, BossSlag.OVER_CAST)
+	assert_eq(events.size(), 1)
+	if not events.is_empty():
+		assert_eq(events[0].pos, clear)
+
+
 func test_a_pool_does_not_cool_before_the_last_phase() -> void:
 	var s := _only(Vector2(-8, 0), PLATE, ["plate", "slab"])
 	var w: World = s[0]

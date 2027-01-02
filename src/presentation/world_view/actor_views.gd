@@ -3,22 +3,18 @@ extends Node3D
 ## Actor transforms follow interpolated sim ticks. CritterCrowd and EnemyBatch own the batched actors.
 const Heroes := preload("heroes/rigs.gd")
 const Field := preload("actor_light.gd")
+const ChallengeSigns := preload("challenge_signs.gd")
 const BiomeFoes := preload("biome_foes/avatar.gd")
 ## A constant dark contact disc keeps pale biome outlines off the ground.
 const CONTACT_COLOR := Color("#1A1A22")
 const CUBE := 0.7
 const BAR_W := 0.55
-## Projectile nodes kept for reuse per look, at most this many idle (hordes fire hundreds a second).
 const PROJECTILE_POOL_MAX := ShotViews.POOL_MAX
-## Fallback cull radius for views built without a camera.
 const ANIMATE_RADIUS_M := 24.0
-## Radians of tilt at full Void pull speed.
 const LEAN_RAD := 0.35
 ## Body colours under this saturation count as grey (stone, metal, bone) for the biome's enemy cast.
 const GREY_SATURATION := 0.3
-## The meta tint_greys leaves on a grey material it pulled toward a cast (role_glow skips it).
 const CAST_GREY := &"cast_grey"
-## A body material's rest emission without a role glow: [colour, energy] (flashable's dark white).
 const NO_GLOW := [Color.WHITE, 0.0]
 ## Keep saturated role plates visible under biome tint and dim light.
 const ROLE_GLOW := 0.45
@@ -33,12 +29,9 @@ const MODEL_LIFT := {
 	WorldReader.KIND_GRAVITY_NODE: 1.2,
 }
 
-## The role glow's energy the views build with (ROLE_GLOW; the line-up shot script sweeps it, 0 = none).
 static var role_glow_energy := ROLE_GLOW
-## Enable EnemyBatch for supported kinds.
 static var batch_enemies := true
 
-## The floor's lighting mood; with one, the hero carries a small warm light (StageKit.hero_light).
 var hero_mood: BiomeMood
 var biome_style := &""  # The stage's world-space light projection, shared by the hero and the crowds.
 var flash_frames := 3  # How many frames a hit flashes the actor white (PRESENTATION §6, starting value).
@@ -54,14 +47,12 @@ var hero_rig: GDScript = Heroes.Keeper
 var cull: ScreenCull  # Updated by WorldViewRoot each tick.
 ## Shared VAT enemies, allocated on first use.
 var vat_crowd: VatCrowd
-## EnemyBatch owns its actors' discs, rings, bars and blobs.
 var batch: EnemyBatch
 ## This view's own batching switch (null: the shared batch_enemies; the probe's twin sets false).
 var batching: Variant = null
 var shots := ShotViews.new(self)  # The plain shots (ShotViews: their nodes hang under this view).
 ## CritterCrowd batches without nodes. Flash, hold_flash and set_tint address critters by id.
 var critters: CritterCrowd
-## The disc, rings and bar every actor wears, shared per size and colour (a spawn builds none of them).
 var elites := preload("res://src/presentation/world_view/elite_reserve.gd").new()
 var bosses := BossAvatars.new()
 var shared_parts := ActorParts.new()
@@ -70,8 +61,8 @@ var _actors := {}
 var _flash := {}
 var _flash_hold := {}  # Frame seconds an actor's flash is held lit and uncounted, by id.
 var _tint := {}  # A steady glow per actor id (e.g. burning), shown when not flashing: [color, energy].
-## The red rim every enemy wears for a moment when the danger tier rises (the hero never does).
 var _rise := TierRiseFlash.new()
+var _contract_marks: ChallengeSigns
 var _shown := {}  # Last emission by ID. Cache [lit] or [false, colour, energy] to skip redundant writes.
 var _anim_on := {}  # Whether each enemy model was animating at the last sync (the hysteresis's state), by id.
 ## Each actor node's parts, read once from its metas (get_meta every sync was most of actors.update), by
@@ -81,6 +72,7 @@ var _parts := {}
 var _vat_on := ViewPrefs.enemy_vat  # The switches' values the actors were built with (a flip rebuilds them).
 var _batch_on := batch_enemies
 var _cart_id := -1  # The Siege Engine's ammo cart actor ID (-1 if absent).
+var _forge_drone: Node3D
 
 
 func _init() -> void:
@@ -101,6 +93,13 @@ func prepare_hero(reader: WorldReader) -> void:
 
 
 func sync(reader: WorldReader) -> void:
+	if reader.challenge_id() in [&"kings_guard", &"close_quarters", &"stillwater"]:
+		if _contract_marks == null:
+			_contract_marks = ChallengeSigns.new()
+			add_child(_contract_marks)
+		_contract_marks.sync(reader, _grounded)
+	elif _contract_marks != null:
+		_contract_marks.hide()
 	heat_tier = reader.heat_tier()
 	if _rise.note(reader.tier()):
 		_refresh_rise()
@@ -158,14 +157,17 @@ func sync(reader: WorldReader) -> void:
 			var t_sp := PerfMarks.start()
 			var is_hero := reader.actor_team(i) == 0
 			var duelist := is_hero and DuelistAvatar.wears(reader, hero_look)
-			node = _make_actor(kinds[i], is_hero, reader.actor_radius(i), id, duelist)
+			if kinds[i] == WorldReader.KIND_BOMB_DRONE and not ViewPrefs.enemy_vat:
+				node = ForgePlateViews.take_drone(self)
+			if node == null:
+				node = _make_actor(kinds[i], is_hero, reader.actor_radius(i), id, duelist)
 			_actors[id] = node
 			if node.has_meta(&"batched"):  # No node of it in the tree: the batch draws it
 				var heights := Vector2(node.get_meta(&"bar_y"), node.get_meta(&"dazed_y", -1.0))
 				var blob := ViewPrefs.enemy_shadows == "blob"
 				var av: AvatarBase = node.get_meta(&"enemy_avatar")
 				_batch().add(id, node, av, pos, reader.actor_radius(i), heights, blob)
-			else:
+			elif node.get_parent() == null:
 				add_child(node)
 			if node.has_meta(&"elite"):  # Its own framed bar with its name (EliteBar)
 				elites.add_bar(node, tr(reader.elite_name_key(i)))
@@ -342,7 +344,6 @@ func node_count() -> int:
 	return _actors.size()
 
 
-## The enemies drawn with no node in the tree (EnemyBatch; the probe's count).
 func batched_count() -> int:
 	return batch.ids().size() if batch != null else 0
 
@@ -356,7 +357,6 @@ func _is_critter_id(id: int) -> bool:
 	return critters != null and critters.has(id)
 
 
-## The critter crowd (made with the first sync), on the floor's look.
 func _critters() -> CritterCrowd:
 	if critters == null:
 		critters = CritterCrowd.new()

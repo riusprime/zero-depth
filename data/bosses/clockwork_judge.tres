@@ -212,9 +212,9 @@ signature_first_seconds = 4.0
 beats = {
 "calm_seconds": 3.0,
 "first_seconds": 3.0,
-"gap_seconds": [2.0, 2.0, 2.0],
-"light": [["gear_spiral"], ["gear_spiral_2"], ["gear_spiral_3"]],
-"orders": [["the_echo", "time_wave"], ["time_wave", "the_echo", "bell", "the_echo"], ["bell", "the_echo", "time_wave"]]
+"gap_seconds": [2.0, 1.0, 1.0],
+"light": [[], [], []],
+"orders": [["the_echo", "time_wave"], ["bell", "time_wave", "bell", "the_echo"], ["time_wave", "bell", "bell", "the_echo", "bell"]]
 }
 time = {
 "bell_cast_seconds": 2.0,
@@ -237,7 +237,7 @@ time = {
 "late_tolls": 2,
 "late_trail_seconds": 6.0,
 "orb_count": 3,
-"orb_gap_m": 8.0,
+"orb_gap_m": 3.5,
 "orb_late_phase": 2,
 "orb_late_seconds": 10.0,
 "orb_permille": 250,

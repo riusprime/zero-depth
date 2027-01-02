@@ -54,6 +54,30 @@ var _sparks := 0
 var _ring_try := 0
 
 
+## Pay for the first live skinned rig, its lighting and shadow behind the loading cover.
+## VAT floors already stage their batched version in ShaderWarmup.
+static func prepare_drone(actors: ActorViews, reader: WorldReader) -> void:
+	if ViewPrefs.enemy_vat or actors._forge_drone != null:
+		return
+	var radii := reader.enemy_contact_radii([WorldReader.KIND_BOMB_DRONE])
+	if radii.is_empty():
+		return
+	var drone := actors._make_actor(WorldReader.KIND_BOMB_DRONE, false, radii[0])
+	drone.hide()
+	drone.process_mode = Node.PROCESS_MODE_DISABLED
+	actors.add_child(drone)
+	actors._forge_drone = drone
+
+
+static func take_drone(actors: ActorViews) -> Node3D:
+	var drone := actors._forge_drone
+	if drone != null:
+		actors._forge_drone = null
+		drone.process_mode = Node.PROCESS_MODE_INHERIT
+		drone.show()
+	return drone
+
+
 func _init() -> void:
 	name = "ForgePlateViews"
 

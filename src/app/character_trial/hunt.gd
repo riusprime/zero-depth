@@ -135,6 +135,19 @@ func bank() -> int:
 	return pair[0].charge + pair[1].charge
 
 
+## Full stick travel should reach the same point as a distant mouse command.
+func order_reach() -> float:
+	match form:
+		Form.HUNTERS:
+			return REACH
+		Form.MOONWHEEL:
+			return 6.6
+		Form.WARDENS, Form.STAMPEDE:
+			return 9.0
+		_:
+			return 8.5
+
+
 func _choose(w: World) -> int:
 	var origin := w.player_pos()
 	var aim := Kin.dir(w.aim_angle)
@@ -319,7 +332,7 @@ func _guide(w) -> void:
 			last_order = w.tick + 26
 		else:
 			last_order = maxi(last_order, w.tick + 3)
-		centre = w.destination(8.5)
+		centre = w.destination(order_reach())
 	var live: bool = w.tick < last_order
 	if live and w.tick >= next_cycle:
 		_start(w, 6, 26)
@@ -383,7 +396,7 @@ func _stampede(w) -> void:
 				* (1 if i == 0 else -1)
 			)
 			pair[i].pos = w.clip_path(hero, hero + side, 0.14)
-			outbound.append(w.clip_path(pair[i].pos, pair[i].pos + forward * 9.0, 0.14))
+			outbound.append(w.clip_path(pair[i].pos, pair[i].pos + forward * order_reach(), 0.14))
 	var arrived := true
 	for i in 2:
 		var s := pair[i]
@@ -410,7 +423,7 @@ func orbit_radius(w = null) -> float:
 
 
 func _wheel(w) -> void:
-	var goal: Vector2 = w.destination(6.6) if w.attacking() else w.player_pos()
+	var goal: Vector2 = w.destination(order_reach()) if w.attacking() else w.player_pos()
 	centre = centre.move_toward(goal, 0.24)
 	# With the cursor right on a target the orbit can miss forever. Pulse its
 	# core once per half-turn, including inside the wider formation.
@@ -623,7 +636,7 @@ func _wardens(w) -> void:
 	if w.attack_pressed() and w.action_cd == 0:
 		var s := pair[post]
 		s.posted = true
-		s.anchor = w.destination(9.0)
+		s.anchor = w.destination(order_reach())
 		s.ripple = 0.0
 		s.wave_hits.clear()
 		s.next_bite = w.tick
@@ -675,7 +688,7 @@ func _pulse(w, s: Spirit) -> void:
 func _ambush(w) -> void:
 	if w.attacking() and w.action_cd == 0 and not closing:
 		pouncing = true
-		centre = w.destination(8.5)
+		centre = w.destination(order_reach())
 		var flank := (
 			Kin.dir(w.aim_angle).orthogonal()
 			* ((5.0 if w.rank(Rune.WIDE) >= 2 else 4.4) if Rune.WIDE in parts else 2.85)
@@ -728,7 +741,7 @@ func _procession(w) -> void:
 	if trail.size() > n * 2 + 1:
 		trail.remove_at(0)
 	if w.attacking() and w.action_cd == 0:
-		centre = w.destination(8.5)
+		centre = w.destination(order_reach())
 		_start(w, 12, 48)
 		w.action_cd = Stats.period(w, 48)
 		last_order = w.tick

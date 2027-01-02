@@ -1,15 +1,6 @@
 class_name CodexTile
 extends Button
-## One Codex entry in the page's grid; Ember stone: a small carved stone tablet,
-## its picture (CodexIcon) in a round socket with a glowing inlay ring and its name, the glowing groove at its foot,
-## both in the card's colour (CardFrames) or the page's colour; the focused tile is ember-lit. A locked entry is a dark,
-## unlit tablet with a silhouette named "???". It is a Button, so the keyboard, the mouse and the pad reach it through
-## the focus.
-## An Astral tile (AstralUi.TileBox: a 1 px frame,
-## an inner frame 6 px in, a medallion ring with a dotted inner ring round the picture; focus: the frame and the ring
-## brighten, a second frame 6 px outside, four small stars round the ring); a locked one drawn fainter. Its name in
-## Astral's type.
-
+## Framed portraits for creatures and regions. Other pages keep the round card socket.
 const SIZE := Vector2(116, 128)
 const ICON := 46.0
 ## The picture's socket (its glowing inlay ring in the entry's colour), round the picture.
@@ -21,6 +12,7 @@ var entry := {}
 var locked := true
 var picture := CodexIcon.new()
 var name_label := Label.new()
+var _box := VBoxContainer.new()
 var _tint := AstralCardArt.ACCENT
 
 
@@ -28,7 +20,7 @@ func _init() -> void:
 	custom_minimum_size = SIZE
 	focus_mode = Control.FOCUS_ALL
 	clip_contents = true
-	var box := VBoxContainer.new()
+	var box := _box
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	box.offset_top = SOCKET_TOP + (SOCKET - ICON) * 0.5
 	box.offset_left = 6
@@ -57,6 +49,12 @@ func show_entry(p_entry: Dictionary, title: String, p_locked: bool) -> void:
 	entry = p_entry
 	locked = p_locked
 	name = "Tile_%s" % p_entry["id"]
+	var large := CodexIcon.exhibit(p_entry.page)
+	_box.offset_top = 7.0 if large else SOCKET_TOP + (SOCKET - ICON) * 0.5
+	_box.add_theme_constant_override("separation", 2 if large else 6)
+	picture.custom_minimum_size = Vector2(102, 77) if large else Vector2(ICON, ICON)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.custom_minimum_size.y = 34.0 if large else 0.0
 	picture.show_entry(p_entry, p_locked)
 	name_label.text = "???" if p_locked else title
 	TextFit.fit_label_words(name_label, SIZE.x - 12.0, NAME_SIZE)  # A long word shrinks
@@ -89,7 +87,7 @@ func _style() -> void:
 	hover.rim = AstralCardArt.ACCENT
 	var ring := Rect2(Vector2((SIZE.x - SOCKET) * 0.5, SOCKET_TOP), Vector2(SOCKET, SOCKET))
 	for b: AstralUi.TileBox in [normal, lit, hover]:
-		b.ring = ring
+		b.ring = Rect2() if CodexIcon.exhibit(entry.page) else ring
 	add_theme_stylebox_override("normal", normal)
 	add_theme_stylebox_override("hover", hover)
 	add_theme_stylebox_override("pressed", lit)

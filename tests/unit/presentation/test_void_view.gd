@@ -54,10 +54,8 @@ func test_a_void_shot_is_a_travelling_lens_not_a_pulse() -> void:
 	W.run(w, 10, 0, 0)
 	_view.sync(r)
 	var later := _core_pos()
-	assert_gt(
-		later.x - first.x, 1.0, "it moves with the shot: a moving anomaly, not a standing vortex"
-	)
-	W.run(w, 80, 0, 0)
+	assert_almost_eq(later.x - first.x, 0.9, 0.001, "10 ticks of the travelling lens")
+	W.run(w, 120, 0, 0)
 	_view.sync(r)
 	assert_eq([_view.voids, _view.puffs], [0, 0], "gone with the shot")
 
@@ -81,11 +79,11 @@ func test_fc3_the_ring_is_drawn_growing_and_a_still_echo_void_is_a_void() -> voi
 	var r := WorldReader.new(w)
 	var seen := 0
 	var echoes := 0
-	for k in 100:
+	for k in 170:
 		W.run(w, 1, 0, W.S if k == 0 else 0)
 		_view.sync(r)
 		seen = maxi(seen, _view.arcs)
-		echoes = maxi(echoes, _view.voids if k > 68 else 0)
+		echoes = maxi(echoes, _view.voids if k > 121 else 0)
 	assert_gte(seen, 1, "a lightning ring is drawn while it grows")
 	assert_eq(r.void_rings().size(), 0, "and it is gone")
 	assert_gte(echoes, 1, "the echo void is drawn")
@@ -129,7 +127,7 @@ func test_w3o8_split_minis_are_smaller_still_and_collapse_from_their_size() -> v
 	var r := WorldReader.new(w)
 	var mini_size := 0.0
 	var mini_puffs := -1
-	for k in 70:
+	for k in 125:
 		W.run(w, 1, 0, W.S if k == 0 else 0)
 		_view.sync(r)
 		for j in _view.voids:

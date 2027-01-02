@@ -44,7 +44,7 @@ float ShotsScratch::sweep(WallGrid &walls, float ax, float ay, float vx, float v
 	actor = -1;
 	wall = -1;
 	const Box *base = walls.boxes.data();
-	if (mode != MODE_CROSS_WALLS) { // Big Shot's lance crosses the walls (NativeShots ends it at its room's edge)
+	if (!(mode & MODE_CROSS_WALLS)) { // Big Shot's lance crosses the walls (NativeShots ends it at its room's edge)
 		walls.walls_in(x0, y0, x1, y1, [&](const Box &b) {
 			const float t = sweep_vs_obb(ax, ay, ex, ey, r, b);
 			if (t < 0.0f) {
@@ -58,19 +58,21 @@ float ShotsScratch::sweep(WallGrid &walls, float ax, float ay, float vx, float v
 			}
 		});
 	}
-	if (mode != MODE_WALLS_ONLY && bodies > 0) {
-		const float g = grid.cell * 0.5f; // A small body's centre lies within its radius (at most cell / 2)
+	if (!(mode & MODE_WALLS_ONLY) && bodies > 0) {
+		// Match NativeShots.LANCE_MARGIN_M for pierce exits. Both broad-phase tests need it too.
+		const float pad = (mode & MODE_LANCE) ? 0.04f : 0.0f;
+		const float g = grid.cell * 0.5f + pad;
 		grid.query_rect(x0 - g, y0 - g, x1 + g, y1 + g, cand);
 		for (const int k : cand) {
 			if (bteam[k] == team || bdead[k] == 1) {
 				continue;
 			}
-			const double reach = double(br[k]) + 0.001;
+			const double reach = double(br[k]) + pad + 0.001;
 			if (double(bx[k]) + reach < double(x0) || double(bx[k]) - reach > double(x1) ||
 					double(by[k]) + reach < double(y0) || double(by[k]) - reach > double(y1)) {
 				continue;
 			}
-			const double t = sweep_vs_circle(ax, ay, ex, ey, r, bx[k], by[k], br[k]);
+			const double t = sweep_vs_circle(ax, ay, ex, ey, r + pad, bx[k], by[k], br[k]);
 			// Ascending bodies and a strict test: a tie keeps the wall, else the lower body.
 			if (t >= 0.0 && t < best) {
 				best = t;

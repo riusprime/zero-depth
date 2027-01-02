@@ -78,7 +78,7 @@ func test_the_pick_card_wears_its_slot_and_a_ribbon_in_both_languages() -> void:
 
 
 func test_the_replaced_ribbon_burns_and_comes_back_whole() -> void:
-	var w := _world([&"gun_twin"])
+	var w := _world([&"gun_laser"])
 	var s := PickSlot.new(0)
 	add_child_autofree(s)
 	s.show_card(PickPanel.card_face(self, WorldReader.new(w), WandLab.code(w, &"gun_ring")))
@@ -99,13 +99,13 @@ func test_the_wand_tiles_and_the_pips_read_the_slots() -> void:
 	assert_eq(
 		[row.slot_of(0), row.slot_of(1), row.slot_of(2), row.slot_of(3)],
 		[
-			WorldReader.SLOT_PATTERN,
+			WorldReader.SLOT_FORM,
 			WorldReader.SLOT_SECONDARY,
 			WorldReader.SLOT_ELEMENT,
 			WorldReader.SLOT_NONE
 		]
 	)
-	assert_eq(row.level_text(0), "Volley", "the role alone: Ring doesn't level")
+	assert_eq(row.level_text(0), "Form", "the role alone: Ring doesn't level")
 	assert_eq(row.level_text(2), "Lv 1/3 · Element", "a 3-level card: its level, then the tag")
 	assert_eq(row.level_text(3), "Lv 1 · Passive", "a free card: its level, then its role")
 	var page := BuildPage.new()
@@ -114,12 +114,12 @@ func test_the_wand_tiles_and_the_pips_read_the_slots() -> void:
 	assert_true(page.pips.visible)
 	assert_eq(
 		page.pips.text(),
-		"Form: Orbs ●  ·  Volley ●  ·  Trait ●○  ·  Element ●○",
+		"Form: Ring ●  ·  Volley ○  ·  Trait ●○  ·  Element ●○",
 		"Form 1, Volley 1, 2, 2"
 	)
 	TranslationServer.set_locale("es")
 	page.pips.show_wand(r.wand())
-	assert_eq(page.pips.text(), "Forma: Orbes ●  ·  Ráfaga ●  ·  Rasgo ●○  ·  Elemento ●○")
+	assert_eq(page.pips.text(), "Forma: Anillo ●  ·  Ráfaga ○  ·  Rasgo ●○  ·  Elemento ●○")
 	var blade := _blade_world()
 	var pips := SlotPips.new()
 	add_child_autofree(pips)

@@ -61,7 +61,7 @@ func test_no_crystal_art_is_left_in_the_ui() -> void:
 	# loaded by AstralCardArt only.
 	assert_eq(
 		Array(DirAccess.get_directories_at("res://assets/ui")),
-		["card_backs", "card_frames", "card_icons", "cursors", "fx", "menu"],
+		["card_backs", "card_frames", "card_icons", "codex", "cursors", "fx", "menu"],
 		"the crystal frames and plaques retired"
 	)
 	for dir: String in PRESENTATION:
@@ -69,6 +69,9 @@ func test_no_crystal_art_is_left_in_the_ui() -> void:
 			if not f.ends_with(".gd"):
 				continue
 			var src := FileAccess.get_file_as_string(dir + "/" + f)
+			if f == "codex_icon.gd":
+				# Only the pre-rendered Codex portraits may join the existing menu and card art.
+				src = src.replace("res://assets/ui/codex/", "")
 			if f not in ["main_menu.gd", "astral_card_art.gd"]:
 				assert_false(src.contains("assets/ui/"), "%s loads no UI art" % f)
 			for gone in ["CrystalCard", "BuildArt", "glass_panel", "GlassMarker"]:

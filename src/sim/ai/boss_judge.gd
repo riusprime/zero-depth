@@ -13,8 +13,8 @@ extends RefCounted
 ##   echo_gap_ticks (point k on active tick k × echo_gap_ticks), a disc radius_m wide. One echo at a time: it is an
 ##   attack, and the next is a cadence away.
 ## - The Verdict (move `verdict`): a square square_half_m each way follows the player's exact position until the lock,
-##   then holds; a pendulum strike drops on it the tick the windup ends. In every phase it follows the hero itself:
-##   the Verdict on the pale copy is the Bell's own (BossRewind).
+##   then holds until a pendulum strike drops at the end of the windup. This move is independent
+##   of the Bell's rotating attacks (BossRewind).
 ## - The Time Wave (move `time_wave`), its orbs, gears, fields and the Rewind: BossTime, BossGears, BossRewind.
 ## Pure: no stream is drawn here; everything follows from the clock and positions.
 

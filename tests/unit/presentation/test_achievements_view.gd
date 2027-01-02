@@ -194,3 +194,37 @@ func test_the_toast_fades_out_on_its_own() -> void:
 	toast._process(AchievementToast.SHOW_S)
 	assert_false(toast.showing(), "gone after its time")
 	assert_false(toast.visible)
+
+
+func test_engraved_runes_cover_both_shelves_without_repeating_a_mark() -> void:
+	var seen := []
+	for id in CodexStore.LORE_IDS + CodexStore.LEDGER:
+		assert_true(CodexIcon.RUNES.has(id), id)
+		var paths: Array = CodexIcon.RUNES[id]
+		assert_false(seen.has(paths), id)
+		seen.append(paths)
+		for path: String in paths:
+			assert_eq(path.length() % 2, 0)
+			assert_gte(path.length(), 4)
+			for i in range(2, path.length(), 2):
+				assert_ne(path.substr(i - 2, 2), path.substr(i, 2), id)
+
+
+func test_painted_awards_match_their_subject_and_hide_secrets_on_reuse() -> void:
+	var icon := AchievementIcon.new()
+	_screen().add_child(icon)
+	var book := _book()
+	for g in AchievementDefinition.GLYPHS:
+		assert_true(AstralCardArt.has_icon(AchievementGlyphs.MARKS[g]), g)
+	for entry in book.all():
+		icon.show_glyph(entry.glyph, true, false, entry)
+		assert_not_null(icon.portrait, entry.id)
+		assert_ne(icon.portrait, AstralCardArt.icon(AstralCardArt.UNKNOWN), entry.id)
+		if entry.entry_id != &"":
+			assert_eq(icon.portrait, CodexIcon.art({"page": entry.page, "id": entry.entry_id}))
+			icon.show_glyph(entry.glyph, false, false, entry)
+			assert_false(icon.portrait.resource_path.contains("/codex/"))
+		if String(entry.id).begins_with("master_summoner_"):
+			assert_eq(icon.portrait, AstralCardArt.icon(String(entry.id).trim_prefix("master_")))
+		icon.show_glyph(entry.glyph, false, true, entry)
+		assert_null(icon.portrait)
