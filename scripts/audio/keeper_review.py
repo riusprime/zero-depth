@@ -13,12 +13,18 @@ import wave
 
 import numpy as np
 
+import encounter_layers
+
 
 ROOT = Path(__file__).resolve().parents[2]
 BANK = ROOT / "assets/audio"
 RATE = 44100
+NEW = set("""
+elite_shoulder elite_brace elite_stamp elite_banner elite_sweep elite_draw elite_hook
+enemy_death_iron_duelist enemy_death_rampart enemy_death_standard_bearer enemy_death_harpooner
+""".split())
 # Contact and release families, including shared cues audited before separating
-# boss and altar playback. Exclude death sounds and the biome's ambience bed.
+# boss and altar playback. Exclude the biome's ambience bed.
 CUES = set("""
 armor_hit ice_hit rock_hit charge_windup spell_windup needle_windup hound_call
 stone_grind warp_windup insect_windup drone_lock growth_windup guard_windup
@@ -73,7 +79,50 @@ def mix(bank, sequence):
     return audio
 
 
+def check_sources():
+    # Attack and death on the same tick can expose a ring in either print.
+    ringing = set("""
+        stage_belfry stage_blade stage_chime stage_clock stage_cut stage_hook
+        stage_iron stage_latch stage_links stage_mechanism stage_plate stage_strike
+        stage_winch stage_wind_key metal-ringing metalLatch clothBelt
+    """.split())
+
+    def check(cue, layer):
+        for name in layer if isinstance(layer, tuple) else (layer,):
+            assert name.lstrip("~") not in ringing, (cue, name)
+
+    for name, (_, layers) in encounter_layers.ENEMIES.items():
+        if name != "mender_heal":
+            for layer in layers:
+                check(name, layer[0])
+    for name, recipe in encounter_layers.DEFEATS.items():
+        for layer in recipe[:3]:
+            check(name, layer)
+
+
+def check_enemy_takes(bank):
+    for name in encounter_layers.DEFEATS:
+        key = "enemy_death_" + name
+        takes = [load(bank, key + suffix) for suffix in ("", "_2", "_3")]
+        assert len({len(x) for x in takes}) == 1, name
+        assert len({x.tobytes() for x in takes}) == 3, name
+        for x in takes:
+            # The 40 ms overlap ceiling is measured before the cue's playback gain.
+            power = np.cumsum(np.r_[0., x * x])
+            width = round(.04 * RATE)
+            hot = 10 * np.log10((power[width:] - power[:-width]).max() / width)
+            assert hot <= -13.99, (name, hot)
+
+
 def compare(baseline, output):
+    # A compact 128-take reference from the first review remains usable.
+    # A checkout also covers every defeat and the elite windups and releases.
+    manifest = baseline / "manifest.json"
+    previous = None
+    if manifest.is_file():
+        previous = {row["id"] for row in json.loads(manifest.read_text(encoding="utf-8"))["sounds"]}
+    check_sources()
+    check_enemy_takes(BANK)
     output.mkdir(parents=True, exist_ok=True)
     sounds = json.loads((BANK / "manifest.json").read_text(encoding="utf-8"))["sounds"]
     with (output / "combat.csv").open("w", newline="", encoding="utf-8") as file:
@@ -82,11 +131,16 @@ def compare(baseline, output):
         for row in sounds:
             key = row["id"]
             cue = row.get("cue_id", key)
-            if cue not in CUES:
+            if cue not in CUES and (previous is None or not cue.startswith(("enemy_death_", "elite_"))):
                 continue
-            before, after = load(baseline, key), load(BANK, key)
-            assert len(before) == len(after), key
+            after = load(BANK, key)
             assert after[0] == after[-1] == 0 and 0 < np.max(abs(after)) < .945, key
+            if previous is not None and key not in previous:
+                assert cue in NEW, f"Unexpected missing baseline recording: {key}"
+                table.writerow([cue, key, 1, "", "", *bands(after)])
+                continue
+            before = load(baseline, key)
+            assert len(before) == len(after), key
             table.writerow([cue, key, int(not np.array_equal(before, after)), *bands(before), *bands(after)])
 
     # Fixed pitch changes exercise overlap without hiding transients under a limiter.
@@ -100,7 +154,13 @@ def compare(baseline, output):
         at = .8 * i
         void.extend([(at, "void_hum" + suffix, (1., .965, 1.035)[i % 3]),
                      (at + .28, "void_hit" + suffix, 1.), (at + .42, "void_hit", 1.03)])
-    for name, sequence in (("guard", guard), ("void", void)):
+    comparisons = [("guard", guard), ("void", void)]
+    if previous is not None:
+        comparison = ("warden", "shield_bearer_2", "breaker_3", "conduit", "bell_keeper_2",
+                      "echo_warden_3", "void_sentry", "void_bloom_2", "fault_regent_3")
+        comparisons.append(("defeats", [(.54 * i, "enemy_death_" + name, 1.)
+                                        for i, name in enumerate(comparison)]))
+    for name, sequence in comparisons:
         pair = [mix(bank, sequence) for bank in (baseline, BANK)]
         scale = .85 / np.max(np.abs(pair))
         with wave.open(str(output / (name + "-comparison.wav")), "wb") as target:

@@ -6,6 +6,12 @@ const DT := 1.0 / 60.0
 
 
 func test_new_elites_display_their_rig_warning_and_live_attack() -> void:
+	var warnings_by_kind := {
+		K.IRON_DUELIST: &"elite_brace",
+		K.RAMPART: &"elite_stamp",
+		K.STANDARD_BEARER: &"elite_banner",
+		K.HARPOONER: &"elite_draw"
+	}
 	var joints := {
 		K.IRON_DUELIST: "blade", K.RAMPART: "plate", K.STANDARD_BEARER: "staff", K.HARPOONER: "hook"
 	}
@@ -50,6 +56,13 @@ func test_new_elites_display_their_rig_warning_and_live_attack() -> void:
 				break
 		assert_eq(a.state[1], S.ACTIVE)
 		assert_true(cues.has(AudioEvents.elite_cue(kind, S.ACTIVE, true)))
+		var warning: StringName = warnings_by_kind[kind]
+		assert_eq(cues.count(warning), 1, String(warning))
+		assert_does_not_have(cues, &"elite_raise", "Only the Breaker raises its fists")
+		assert_does_not_have(cues, &"boss_twin_chain", "Only the twins burn the chain")
+		if kind == K.HARPOONER:
+			assert_eq(cues.count(&"elite_hook"), 1)
+			assert_lt(cues.find(warning), cues.find(&"elite_hook"))
 		if kind != K.STANDARD_BEARER:
 			assert_gt(warnings, 0)
 		if kind == K.HARPOONER:
@@ -170,6 +183,7 @@ func test_breaker_footfalls_and_shoulder_match_motion_and_damage() -> void:
 	audio.prime(r)
 	var gait := EliteAvatar.Motion.new()
 	var impacts := 0
+	var charges := 0
 	var steps := 0
 	for tick in 260:
 		w.step(InputFrame.new())
@@ -180,11 +194,17 @@ func test_breaker_footfalls_and_shoulder_match_motion_and_damage() -> void:
 		assert_eq(sounds.has(&"rock_land"), heel)
 		if heel:
 			steps += 1
+		if sounds.has(&"elite_shoulder"):
+			charges += 1
+			assert_true(r.breaker_charging(1))
+			assert_eq(a.state[1], S.WINDUP)
+		assert_false(sounds.has(&"elite_raise"), "No slam warning for a shoulder charge")
 		if sounds.has(&"enemy_crush"):
 			impacts += 1
 			assert_true(r.breaker_connected(1))
 			assert_lt(a.hp[0], a.max_hp[0])
 		assert_false(sounds.has(&"elite_slam"))
+	assert_eq(charges, 1)
 	assert_eq(impacts, 1)
 	assert_gt(steps, 3)
 

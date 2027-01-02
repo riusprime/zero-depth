@@ -14,9 +14,9 @@ FALL = ("field_fall1", "field_fall2", "field_fall3")
 CHIP = ("field_pebble1", "field_pebble2", "field_pebble3")
 PUNCH = ("punchheavy0", "punchmedium0", "punchheavy1")
 GEAR = ("stage_mechanism", "metalLatch", "stage_latch")
-SHARD = ("glasslight0", "stage_fragments", "glassheavy0")
 FABRIC = ("cloth-heavy", "dropLeather", "cloth1")
 EDGE = ("stage_cut", "swish_3", "stage_lash")
+RUSH = ("swish_2", "swish_3", "stage_lash")
 CANNON = ("field_blast1", "field_blast2", "field_blast3")
 CRACK = ("stage_splinters", "plankmedium1", "woodmedium1")
 
@@ -343,7 +343,7 @@ ENEMIES = {
     ]),
     "enemy_fire": (.171, [
         (("field_report1", "field_report2", "field_report3"), .78, 1.29, 0, 146, 4800),
-        ("stage_click", .31, 1.29), (EDGE, .47, 1.86), ("Bow", .3, 1.34, .009, 390, 4900),
+        ("stage_click", .31, 1.29), (RUSH, .47, 1.86), ("Bow", .3, 1.34, .009, 390, 4900),
     ]),
     "sniper_shot": (.571, [
         ("field_rifle", 1, .99), ("stage_lash", .48, 1.29),
@@ -366,7 +366,7 @@ ENEMIES = {
         ("stage_crunch", .53, .78, .015, 174, 3150), ("cloth-heavy", .56, .93, .052),
     ]),
     "arc_bolt": (.284, [
-        ("stage_arc", .72, 1.3, 0, 360, 6400), (EDGE, .67, 1.43),
+        ("stage_arc", .72, 1.3, 0, 360, 6400), (RUSH, .67, 1.43),
         ("stage_arc", .43, .87, .032, 130, 6300), ("magicMissiles", .51, 1.58, .009, 133, 5060, .059),
     ]),
     "stone_grind": (.368, [
@@ -399,7 +399,7 @@ ENEMIES = {
         ("stage_dry", .38, .67, .184),
     ]),
     "hound_call": (.355, [
-        ("stage_snarl", .84, .87), ("clothBelt", .46, 1.27, .036),
+        ("stage_snarl", .84, .87), ("dropLeather", .46, 1.27, .036),
         ("stage_hound", .54, .96, .112, 130, 2700),
     ]),
     "shell_rattle": (.38, [
@@ -416,37 +416,79 @@ ENEMIES = {
     ]),
     "ice_crush": (.486, [
         ("stage_ice", .76, 1.37, 0, 185, 7150, .739), ("stage_crunch", .74, .78),
-        ("field_crack", .66, .96, .012), ("stage_fragments", .38, 1.62, .067),
+        ("field_crack", .66, .96, .012), ("stage_dry", .38, 1.62, .067),
     ]),
     "mender_heal": (.508, [
         ("stage_chime", .49, .78), ("stage_chime", .4, 1.17, .124),
         ("spellMist", .56, 1.29, .014), ("stage_wind", .48, 1.69, .026),
     ]),
     "elite_arrive": (1.024, [
-        ("stage_iron", .71, .79), ("stage_drum", .61, .93),
-        ("stage_links", .44, .76, .091), ("stage_breath", .47, .72, .179),
+        ("stage_crack", .61, .8, 0, 72, 1310), ("stage_drum", .61, .93),
+        ("field_slide", .44, .76, .091), ("stage_breath", .47, .72, .179),
     ]),
     "elite_raise": (.886, [
-        ("stage_plate", .67, .68), ("stage_winch", .48, .64, .091, 82, 2890, .153, .335),
+        ("woodheavy0", .67, .68, 0, 60, 2110), ("field_slide", .48, .64, .091, 82, 2050, .153, .335),
         ("stage_growl", .64, .83, .102, 69, 878), ("stage_air", .72, 1.13, .062),
     ]),
+    # A planted foot and a breath drawn in while the shoulder lowers.
+    "elite_shoulder": (.899, [
+        ("field_thud2", .83, .67, 0, 66, 1870), ("woodheavy1", .69, .79, .017),
+        ("field_fall1", .37, .88, .041, 118, 2410), ("stage_breath", .53, .78, .074, 86, 2200),
+        ("~stage_growl", .57, .81, .131, 79, 1140, 0, .51),
+        ("~stage_cloth", .77, 1.12, .264, 87, 2340, .106, .53),
+    ]),
     "elite_slam": (.944, [
-        ("stage_strike", .92, .74), ("stage_plate", .79, .73),
+        ("punchheavy0", .99, .66, 0, 48, 2130), ("field_thud1", .79, .73),
         ("field_crack", .66, .78, .013), ("stage_crack", .54, 1.21, .033),
-        ("field_fall1", .6, .88, .052), ("stage_links", .32, .85, .158),
+        ("field_fall1", .6, .88, .052), ("gravel", .32, .85, .158),
     ]),
     "elite_rift": (.863, [
-        ("stage_fragments", .41, 1.15), ("stage_vortex", .74, 1.53, .021, 116, 2670, .035, .981),
-        ("~stage_cut", .69, 1.17, .378), ("stage_breath", .31, 1, .435),
+        ("~stage_wings", .5, 1.13), ("stage_vortex", .74, 1.53, .021, 116, 2670, .035, .981),
+        ("~swish_3", .73, 1.17, .378), ("stage_breath", .31, 1, .435),
     ]),
     "elite_slash": (.437, [
-        ("stage_cut", .88, .93), ("stage_lash", .65, .71, .012),
-        ("stage_blade", .47, .72, .072, 220, 5470), ("stage_cloth", .54, 1.26, .017, 87, 1980, .161),
+        ("dropLeather", .88, 1.23), ("stage_lash", .65, .71, .012),
+        ("swish_2", .56, .86, .072, 220, 3610), ("stage_cloth", .54, 1.26, .017, 87, 1980, .161),
     ]),
     "elite_charge": (1.309, [
-        ("stage_string", .48, .61), ("stage_wind_key", .37, 1.23, .153),
+        ("stage_string", .48, .61), ("~stage_air", .37, 1.23, .153),
         ("stage_vortex", .71, 1.14, .213, 78, 1910),
         ("~stage_arc", .52, .9, .327, 320, 4580), ("stage_click", .47, .73, .854),
+    ]),
+    # The Duelist steps at 15-tick intervals, then raises its shield.
+    "elite_brace": (1.195, [
+        ("field_thud1", .64, 1.12, .08, 60, 2210), ("dropLeather", .52, .94, .102),
+        ("field_thud2", .75, .96, .33, 60, 2210), ("cloth-heavy", .61, 1.12, .349),
+        ("~stage_cloth", .67, .86, .49, 80, 3100, .10, .45),
+        ("woodheavy1", .5, .76, .631, 70, 1760), ("stage_breath", .49, .85, .688),
+    ]),
+    # Short enough for both the first charge and the bank.
+    "elite_stamp": (.704, [
+        ("field_slide", .71, 1.37, 0, 118, 3150), ("stage_snarl", .54, .74, .033, 96, 1880),
+        ("field_thud2", .88, .81, .173, 66, 2330), ("gravel", .72, 1.15, .188, 143, 3260, .105),
+        ("stage_hound", .89, .78, .199, 98, 1670),
+    ]),
+    "elite_banner": (.844, [
+        ("dropLeather", .69, .93), ("~cloth-heavy", .61, .91, .073, 108, 2140, 0, .37),
+        ("woodmedium0", .51, .92, .158, 85, 2300), ("stage_cloth", .77, 1.44, .232, 98, 3150),
+        ("stage_flutter", .53, .82, .33, 186, 2580), ("cloth1", .69, .89, .396),
+    ]),
+    "elite_sweep": (.421, [
+        ("stage_cloth", .85, 1.71, 0, 100, 2930, .109),
+        ("stage_lash", .6, .84, .017, 125, 2320), ("dropLeather", .65, .97, .045),
+        ("swish_3", .44, 1.12, .056, 120, 3100),
+    ]),
+    "elite_draw": (.913, [
+        ("woodmedium1", .66, .88), ("~stage_dry", .55, 1.39, .048, 135, 2030, .007, .66),
+        ("~stage_lash", .68, .93, .171, 141, 2380, .014, .47),
+        ("dropLeather", .54, .74, .258), ("stage_click", .63, .85, .51),
+    ]),
+    "elite_hook": (.498, [
+        ("woodheavy0", .88, 1.08, 0, 82, 2280), ("Bow", .74, .79, .012, 137, 3440),
+        ("stage_lash", .83, 1.32, .025, 146, 3400), ("swish_2", .6, 1.56, .038),
+        ("stage_clicks", .44, .75, .072, 102, 2420), ("stage_flutter", .49, 1.87, .084),
+        ("stage_dry", .38, 1.62, .096, 170, 2610), ("stage_wings", .42, 1.26, .12, 170, 2050),
+        ("swish_3", .44, 1.48, .132, 145, 2580), ("dropLeather", .32, 1.64, .236, 130, 1860),
     ]),
     "elite_beam": (.718, [
         ("stage_arc", .64, .78, 0, 320, 5500), ("stage_lash", .77, .83),
@@ -454,70 +496,74 @@ ENEMIES = {
     ]),
 }
 
-# Separate the final breath or failed mechanism from the body's contact.
+# Separate the final breath or crumbling shell from the body's contact.
 # Four or more materials can fall on one beat, so these voices are dry,
 # shorter and lower in pitch than the associated warning. Every enemy gets
 # its own three takes, including variants that share an animation rig.
 # Body, last gesture, answering material, speed.
 DEFEATS = {
     "charger": (PUNCH, "stage_breath", "stage_snarl", .86),
-    "warden": (THUD, "stage_iron", "stage_drag", .82),
+    "warden": (THUD, "woodheavy0", "stage_drag", .82),
     "needle": (CRACK, "stage_clicks", "Bow", 1.24),
     "swarmer": (PUNCH, "bite-small", "stage_wings", 1.58),
     "hatchling": (PUNCH, "stage_insect", "stage_click", 1.41),
     "splitling": (PUNCH, "slime3", "stage_wings", 1.43),
     "splitter": (THUD, "slime2", "stage_splash", .91),
-    "shield_bearer": (GEAR, "stage_plate", "stage_breath", .83),
-    "mine_layer": (GEAR, "stage_clock", "stage_links", 1.18),
-    "mender": (SHARD, "stage_wind", "~stage_chime", .88),
-    "sniper": (CRACK, "stage_mechanism", "stage_breath", .97),
-    "bomb_drone": (GEAR, "stage_arc", "stage_plate", 1.18),
-    "lens_drone": (GEAR, "stage_arc", "stage_fragments", 1.25),
-    "arc_caster": (SHARD, "shade5", "stage_arc", .97),
+    "shield_bearer": (PUNCH, "bookClose", "stage_breath", .83),
+    "mine_layer": (CRACK, "woodlight1", "stage_dry", 1.18),
+    "mender": (FABRIC, "spellMist", "~stage_breath", .88),
+    "sniper": (CRACK, "cloth-heavy", "stage_breath", .97),
+    "bomb_drone": (PUNCH, "stage_wings", "stage_crunch", 1.18),
+    "lens_drone": (CHIP, "stage_pulse", "stage_wings", 1.25),
+    "arc_caster": (FABRIC, "shade5", "stage_vortex", .97),
     "rock_lurker": (THUD, "stage_growl", "field_fall3", .68),
     "stone_thrower": (CHIP, "field_thud2", "stage_drag", .76),
-    "wire_weaver": (GEAR, "stage_string", "stage_links", 1.34),
-    "wire_post": (GEAR, "stage_hook", "stage_dry", 1.41),
-    "scrap_hound": (GEAR, "stage_hound", "stage_links", 1.13),
-    "star_warper": (SHARD, "stage_wind", "~stage_lash", .73),
-    "gravity_node": (THUD, "~stage_strike", "stage_wind", .88),
+    "wire_weaver": (FABRIC, "Bow", "stage_wings", 1.34),
+    "wire_post": (CRACK, "plankmedium1", "stage_dry", 1.41),
+    "scrap_hound": (PUNCH, "stage_hound", "gravel", 1.13),
+    "star_warper": (FABRIC, "stage_vortex", "~stage_lash", .73),
+    "gravity_node": (THUD, "~stage_pressure", "spellMist", .88),
     "kiln_beetle": (CRACK, "stage_insect", "stage_steam", .96),
     "cinder_priest": (PUNCH, "stage_flame", "stage_breath", .79),
-    "frost_spitter": (SHARD, "stage_splash", "stage_ice", 1.24),
+    "frost_spitter": (CHIP, "stage_splash", "stage_ice", 1.24),
     "glacier_turtle": (THUD, "stage_ice", "giant3", .69),
     "dust_mite": (CRACK, "stage_dry", "stage_clicks", 1.77),
     "cave_bat": (FABRIC, "stage_flutter", "bite-small2", 1.71),
     "ember_flea": (FABRIC, "stage_dry", "stage_steam", 1.82),
-    "ice_crab": (SHARD, "stage_clicks", "stage_ice", 1.55),
-    "star_mote": (SHARD, "stage_chime", "spellMist", 1.68),
+    "ice_crab": (CRACK, "stage_clicks", "stage_ice", 1.55),
+    "star_mote": (FABRIC, "~stage_flutter", "spellMist", 1.68),
     "rubble_warden": (THUD, "stage_drag", "field_fall1", .79),
-    "breaker": (THUD, "stage_plate", "stage_growl", .67),
+    "breaker": (THUD, "stage_crack", "stage_growl", .67),
     "rift_hunter": (FABRIC, "stage_lash", "stage_wind", .86),
-    "conduit": (GEAR, "stage_arc", "metal-ringing", .78),
+    "conduit": (PUNCH, "stage_vortex", "~stage_wings", .78),
     "rootbinder": (CRACK, "leaves01", "stage_breath", .87),
     "thornback": (CRACK, "stage_splinters", "stage_clicks", 1.05),
     "briar_charger": (PUNCH, "stage_snarl", "stage_splinters", .81),
-    "acorn_beetle": (CRACK, "stage_clock", "stage_wings", 1.57),
-    "bell_keeper": (GEAR, "stage_belfry", "stage_breath", .82),
-    "chain_wraith": (FABRIC, "shade2", "stage_links", .88),
-    "echo_warden": (GEAR, "stage_clock", "stage_plate", .77),
-    "brass_tick": (GEAR, "stage_clicks", "stage_chime", 1.69),
+    "acorn_beetle": (CRACK, "woodlight0", "stage_wings", 1.57),
+    "bell_keeper": (THUD, "stage_drum", "stage_breath", .82),
+    "chain_wraith": (FABRIC, "shade2", "stage_cloth", .88),
+    "echo_warden": (PUNCH, "woodheavy1", "stage_pulse", .77),
+    "brass_tick": (CRACK, "stage_clicks", "dropLeather", 1.69),
     "carpet_rider": (FABRIC, "stage_cloth", "stage_breath", .97),
-    "glassblower": (SHARD, "stage_fragments", "stage_steam", 1.06),
+    "glassblower": (CHIP, "stage_crunch", "stage_ice", 1.06),
     "sling_needle": (FABRIC, "stage_string", "stage_click", 1.31),
     "clay_scarab": (CHIP, "stage_splinters", "stage_clicks", 1.66),
     "dim_needle": (CRACK, "stage_string", "stage_wind", 1.1),
     "ember_charger": (PUNCH, "stage_snarl", "stage_flame", .92),
-    "frost_charger": (THUD, "stage_hound", "stage_fragments", .89),
-    "split_sniper": (GEAR, "stage_mechanism", "stage_string", .92),
+    "frost_charger": (THUD, "stage_hound", "stage_ice", .89),
+    "split_sniper": (CRACK, "stage_click", "Bow", .92),
     "void_stalker": (CHIP, "stage_snarl", "~stage_wind", .94),
-    "void_sentry": (SHARD, "stage_fragments", "~stage_chime", 1.18),
-    "void_knight": (THUD, "stage_drag", "~stage_strike", .71),
-    "void_ray": (CHIP, "stage_flutter", "stage_blade", .88),
-    "void_bloom": (SHARD, "stage_chime", "~stage_fragments", 1.09),
-    "void_weaver": (CHIP, "stage_string", "stage_links", 1.31),
-    "void_mote": (SHARD, "~stage_chime", "stage_clicks", 1.76),
-    "fault_regent": (THUD, "stage_fragments", "~stage_chime", .62),
+    "void_sentry": (CHIP, "stage_lash", "~stage_vortex", 1.18),
+    "void_knight": (THUD, "stage_drag", "~stage_breath", .71),
+    "void_ray": (THUD, "stage_wings", "swish_3", .88),
+    "void_bloom": (PUNCH, "stage_wings", "~stage_hound", 1.09),
+    "void_weaver": (FABRIC, "stage_lash", "stage_insect", 1.31),
+    "void_mote": (FABRIC, "~stage_air", "stage_clicks", 1.76),
+    "fault_regent": (THUD, "field_rubble", "~stage_vortex", .62),
+    "iron_duelist": (PUNCH, "woodheavy0", "dropLeather", .76),
+    "rampart": (THUD, "stage_growl", "field_slide", .68),
+    "standard_bearer": (CRACK, "stage_cloth", "field_thud2", .84),
+    "harpooner": (FABRIC, "Bow", "woodmedium0", .86),
 }
 
 # Centre frequency moves up under a warning and down after release. These
@@ -530,6 +576,10 @@ MOTION = {
     "boss_laser": (.51, .01, .574, 3130, 166, .13),
     "prism_lance": (.36, .005, .291, 3720, 327, .14),
     "elite_charge": (.53, .028, 1.18, 123, 2410, .78),
+    "elite_shoulder": (.41, .011, .797, 147, 750, .73),
+    "elite_banner": (.32, .014, .716, 182, 1360, .65),
+    "elite_draw": (.41, .042, .819, 133, 1860, .79),
+    "elite_hook": (.54, .004, .429, 2060, 194, .28),
     "elite_beam": (.49, .006, .573, 2340, 191, .19),
     "elite_rift": (.39, .03, .57, 245, 1630, .77),
     "sniper_lock": (.4, .041, .56, 328, 2470, .76),
@@ -563,7 +613,7 @@ def defeat(mix, rng, body, gesture, answer, speed, take):
     m = mix(rng, seconds, take)
     speed *= (1., .91, 1.11)[take]
     m.play(body, .68, speed, 0, 103, 3980, length=.172)
-    # A quiet mechanism can be heard without its upper edge masking a tell.
+    # Keep the answer low enough to leave the next warning clear.
     m.play(gesture, (.87, .62, .74)[take], speed, (.003, .026, .012)[take], 131, 4380)
     offset = .72 if answer == "stage_ice" else .195 if answer == "stage_splash" else 0
     m.play(answer, (.48, .71, .58)[take], .91 * speed, (.048, .004, .029)[take], 159, 4910, offset)
@@ -605,7 +655,8 @@ def render(mix, cue, rng, take):
         wet = .044
     lifting = (
         cue.startswith("boss_telegraph") or cue.endswith("_windup")
-        or cue in {"elite_rift", "elite_raise", "elite_charge", "sniper_lock",
+        or cue in {"elite_brace", "elite_stamp", "elite_banner", "elite_draw", "elite_shoulder",
+                   "elite_rift", "elite_raise", "elite_charge", "sniper_lock",
                    "boss_shade_snuff", "drone_lock", "ice_charge", "bomb_lob"}
     )
     release(m.x, .29 if lifting else (.63 if duration > .62 else .5))

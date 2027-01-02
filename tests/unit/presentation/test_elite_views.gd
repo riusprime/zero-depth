@@ -293,6 +293,18 @@ func test_detached_elite_sigil_is_complete_before_the_first_arrival() -> void:
 	remove_child(ev)
 
 
+func test_elite_warnings_have_their_own_captions() -> void:
+	for name in ["brace", "stamp", "banner", "draw", "hook", "shoulder"]:
+		var path := "res://data/audio/cues/elite_%s.tres" % name
+		assert_true(ResourceLoader.exists(path), name)
+		if ResourceLoader.exists(path):
+			var cue := load(path) as AudioCueDefinition
+			assert_eq(cue.caption_key, StringName("CAPTION_ELITE_" + name.to_upper()))
+	assert_eq(AudioEvents.elite_cue(K.RAMPART, WorldReader.STATE_WINDUP, false), &"elite_stamp")
+	for kind in [K.IRON_DUELIST, K.STANDARD_BEARER]:
+		assert_eq(AudioEvents.elite_cue(kind, WorldReader.STATE_ACTIVE, false), &"elite_sweep")
+
+
 func test_the_elites_sounds() -> void:
 	assert_eq(AudioEvents.elite_cue(K.BREAKER, WorldReader.STATE_ACTIVE, true), &"elite_slam")
 	assert_eq(AudioEvents.elite_cue(K.RIFT_HUNTER, WorldReader.STATE_WINDUP, true), &"elite_rift")

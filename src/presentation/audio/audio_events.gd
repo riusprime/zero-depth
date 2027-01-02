@@ -499,8 +499,6 @@ func _events(reader: WorldReader, out: Array) -> void:
 				elif DEATHS.has(_kinds.get(e.target_id, -1)):
 					var dk: int = _kinds[e.target_id]
 					out.append([DEATHS[dk], e.pos, 1.0])
-				elif WorldReader.is_elite_kind(_kinds.get(e.target_id, -1)):
-					out.append([&"enemy_crush", e.pos, .76])
 			SimEvent.Kind.PICKUP:
 				_fusion.pickup(e, out)
 			SimEvent.Kind.COMBO_UNLOCKED, SimEvent.Kind.PAIR_ON:  # A pair shares the combo's chime
@@ -714,20 +712,24 @@ func _breaker(r: WorldReader, i: int, id: int, out: Array) -> void:
 		_shoulders.erase(id)
 
 
-## An elite's own sounds: each ability's tell and strike (the Breaker's raise is elite_raise, its slam
-## `elite_slam`; the Rift Hunter's mark `elite_rift`, its slash `elite_slash`; the Conduit's charge `elite_charge`, its
-## beam `elite_beam`), the punch (`shield_bash`) and the orb fan (`arc_bolt`).
-static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
+## Keep the captioned warning on its own windup. The Breaker's two heavy
+## attacks share an ability slot, but the shoulder and slam have different tells.
+static func elite_cue(kind: int, st: int, ability: bool, charging := false) -> StringName:
+	if kind == WorldReader.KIND_BREAKER and charging:
+		if st == WorldReader.STATE_WINDUP:
+			return &"elite_shoulder"
+		if st == WorldReader.STATE_ACTIVE:
+			return &"enemy_rush"
 	if st == WorldReader.STATE_WINDUP:
 		match kind:
 			WorldReader.KIND_IRON_DUELIST:
-				return &"armor_hit" if ability else &"enemy_rush"
+				return &"elite_brace" if ability else &"enemy_rush"
 			WorldReader.KIND_RAMPART:
-				return &"charge_windup"
+				return &"elite_stamp"
 			WorldReader.KIND_STANDARD_BEARER:
-				return &"elite_raise" if ability else &"enemy_rush"
+				return &"elite_banner" if ability else &"enemy_rush"
 			WorldReader.KIND_HARPOONER:
-				return &"sniper_lock"
+				return &"elite_draw"
 		if ability and kind == WorldReader.KIND_FAULT_REGENT:
 			return &"stone_grind"
 		if ability and kind == WorldReader.KIND_BREAKER:
@@ -741,13 +743,13 @@ static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
 		return &""
 	match kind:
 		WorldReader.KIND_IRON_DUELIST:
-			return &"silk_sweep"
+			return &"elite_sweep"
 		WorldReader.KIND_RAMPART:
 			return &"enemy_rush"
 		WorldReader.KIND_STANDARD_BEARER:
-			return &"shield_bash" if ability else &"blade_spin"
+			return &"shield_bash" if ability else &"elite_sweep"
 		WorldReader.KIND_HARPOONER:
-			return &"boss_twin_chain"
+			return &"elite_hook"
 	if not ability:
 		return &"arc_bolt" if kind == WorldReader.KIND_CONDUIT else &"shield_bash"
 	match kind:
@@ -762,13 +764,12 @@ static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
 ## the Arc Caster's bolt and rune.
 func _enemy_cue(reader: WorldReader, i: int, kind: int, st: int, at: Vector2, out: Array) -> void:
 	if WorldReader.is_elite_kind(kind):  # v0.9.0 EL
-		var cue := elite_cue(kind, st, reader.elite_attack(i) == WorldReader.ELITE_ABILITY)
-		if st == WorldReader.STATE_ACTIVE:
-			if kind == WorldReader.KIND_BREAKER and reader.breaker_charging(i):
-				cue = &"enemy_rush"
-			elif kind == WorldReader.KIND_IRON_DUELIST:
-				# Cloth snap and a separate, pitched-down field thud.
-				out.append([&"enemy_crush", at, .74, -3.0])
+		var ability := reader.elite_attack(i) == WorldReader.ELITE_ABILITY
+		var charging := kind == WorldReader.KIND_BREAKER and reader.breaker_charging(i)
+		var cue := elite_cue(kind, st, ability, charging)
+		if st == WorldReader.STATE_ACTIVE and kind == WorldReader.KIND_IRON_DUELIST:
+			# Cloth snap and a separate, pitched-down field thud.
+			out.append([&"enemy_crush", at, .74, -3.0])
 		if st == WorldReader.STATE_RECOVER and reader.elite_vulnerable(i):
 			match kind:
 				WorldReader.KIND_RAMPART:

@@ -1414,6 +1414,12 @@ CAPTION_ELITE_SLAM,[A heavy slam],[Un golpe pesado]
 CAPTION_ELITE_RIFT,[A rift tears open],[Se abre una grieta]
 CAPTION_ELITE_SLASH,[Blades slash],[Cuchillas cortan]
 CAPTION_ELITE_CHARGE,[A beam charges],[Un rayo se carga]
+CAPTION_ELITE_SHOULDER,[The Breaker lowers a shoulder],[El Quebrantador baja el hombro]
+CAPTION_ELITE_BRACE,[The Iron Duelist braces],[El Duelista de Hierro se prepara]
+CAPTION_ELITE_STAMP,[The Rampart paws the ground],[El Baluarte rasca el suelo]
+CAPTION_ELITE_BANNER,[The Standard Bearer raises the banner],[El Abanderado alza el estandarte]
+CAPTION_ELITE_DRAW,[The Harpooner takes aim],[El Arponero apunta]
+CAPTION_ELITE_HOOK,[The hook flies],[Sale disparado el arpón]
 CAPTION_ELITE_BEAM,[The beam fires],[El rayo dispara]
 WARDROBE_ROBE,Robe,Túnica
 WARDROBE_EQUIP,Equip,Equipar
