@@ -432,6 +432,10 @@ func _column_material(c_core: Color, c_edge: Color, climb: float) -> ShaderMater
 
 
 func _shaft(node_name: String, r0: float, r1: float, mat: Material) -> MeshInstance3D:
+	# The two parallax planes use alpha too. Orthographic centre sorting
+	# could paint them over the upper shaft at the arena's far corners.
+	# Draw this effect after those planes, keeping the opaque depth test.
+	mat.render_priority = 1
 	var cyl := CylinderMesh.new()
 	cyl.bottom_radius = r0
 	cyl.top_radius = r1

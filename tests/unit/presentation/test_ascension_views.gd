@@ -76,6 +76,17 @@ func test_the_portal_has_its_own_look_and_its_column_rises() -> void:
 	assert_true(p.column.visible)
 	p._process(AscensionPortal.RISE_SECONDS)
 	assert_eq(p.rise, 1.0, "to its full height")
+	for shaft: MeshInstance3D in [p.column, p.core, p.haze]:
+		if shaft == null:
+			continue
+		var m := shaft.material_override as ShaderMaterial
+		assert_gt(m.render_priority, 0, "draw the shaft after the alpha backdrop")
+		assert_false(m.shader.code.contains("depth_test_disabled"))
+		assert_almost_eq(
+			shaft.position.y - AscensionPortal.COLUMN_H * 0.5,
+			AscensionPortal.DAIS_CENTRE.y if p.model != null else 0.0,
+			0.001
+		)
 	assert_gt(p.light.light_energy, AscensionPortal.LIGHT_SEALED)
 	var calm := AscensionPortal.new()
 	calm.calm = true
