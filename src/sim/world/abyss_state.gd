@@ -26,6 +26,7 @@ const ATTACKS: Array[StringName] = [&"pulse", &"wells", &"ray", &"barrage", &"sp
 const LOOKS: Array[StringName] = [&"abyss_pulse", &"", &"", &"abyss_barrage", &"abyss_spiral"]
 const SKIP_AFTER := 15
 const WEAK_PM := 1500
+const DEFENSE_WEAK_PM := 1800
 const INT_FIELDS: Array[StringName] = [
 	&"table",
 	&"actor_id",
@@ -60,6 +61,12 @@ const INT_FIELDS: Array[StringName] = [
 ## Cycle zero belongs to saves from before the core defense. Avoid renumbering
 ## Mode (especially VICTORY) since older runs may be mid-cinematic.
 const NEW_FIELDS := [&"cycle", &"trial", &"shattered", &"cracked", &"invaders", &"fall_from"]
+# A missing clock keeps old saves on their original pattern / siege sequence.
+# New courts count from the end of rise through the traversal, independently of casts.
+var defense_ticks := -1
+var lane := 0
+# Bits 0–3 reserve hunter slots 4–7 for the current rift warning.
+var hunter_mask := 0
 var cycle := 0
 var trial := Trial.PATTERNS
 var shattered := 0
@@ -111,6 +118,7 @@ static func prepare(w: World, index: int, location: Vector2) -> void:
 	var z := AbyssState.new()
 	z.table = index
 	z.cycle = 1
+	z.defense_ticks = 0
 	z.center = location
 	z.arena_radius = z.rules(w).radius_m
 	w.boss_fight.abyss = z
@@ -151,6 +159,14 @@ func sealed() -> bool:
 	return state >= Mode.RISE and state < Mode.VICTORY
 
 
+func defending() -> bool:
+	return trial == Trial.DEFENSE and defense_ticks >= 0
+
+
+func traversing() -> bool:
+	return state == Mode.CONSUME and defense_ticks >= AbyssWaves.DURATION
+
+
 func display_state() -> StringName:
 	if trial == Trial.DEFENSE:
 		return &"defense"
@@ -170,6 +186,8 @@ func protected() -> bool:
 
 
 func shift(next: Mode, ticks: int) -> void:
+	if next >= Mode.CONSUME:
+		trial = Trial.PATTERNS
 	state = next
 	age = 0
 	length = ticks
@@ -233,6 +251,13 @@ func cue(w: World, key: StringName, p: Vector2, value := 0) -> void:
 
 func hash_into(h: StateHasher) -> void:
 	if cycle > 0:
+		if defense_ticks >= 0:
+			h.add_int(-91)
+			h.add_int(defense_ticks)
+			h.add_int(lane)
+			if hunter_mask != 0:
+				h.add_int(-92)
+				h.add_int(hunter_mask)
 		h.add_int(-63)
 		for value: int in [cycle, trial, shattered, cracked]:
 			h.add_int(value)

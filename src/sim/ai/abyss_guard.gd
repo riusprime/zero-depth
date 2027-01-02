@@ -11,7 +11,7 @@ static func blocked(w: World, target: int, at: Vector2) -> bool:
 	var z := w.boss_fight.abyss
 	if target == 0:
 		return (
-			z.state == S.CONSUME
+			(z.state == S.CONSUME and not z.traversing())
 			or z.state == S.VICTORY
 			or (z.cycle > 0 and z.state == S.RUPTURE)
 			or z.trial == AbyssState.Trial.COLLAPSE
@@ -33,7 +33,12 @@ static func scale(w: World, target: int, amount: int) -> int:
 	if z.protected():
 		return 0
 	if z.exposed > 0:
-		amount = (amount * AbyssState.WEAK_PM + 500) / 1000
+		# A floor-three Twin gun with one secondary can finish in three
+		# openings. Keep the original damage for earlier saves and lab casts.
+		var pm := AbyssState.WEAK_PM
+		if z.defense_ticks >= AbyssWaves.DURATION:
+			pm = AbyssState.DEFENSE_WEAK_PM
+		amount = (amount * pm + 500) / 1000
 	return mini(amount, maxi(0, w.actors.hp[target] - BossGates.floor_hp(w, target)))
 
 

@@ -83,6 +83,8 @@ static func candidates(f: FloorLayout) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var shop := Routes.shop_room_of(f)
 	for r in f.room_count():
+		if f.pillar_rooms.has(r):
+			continue
 		if r in [f.start_room, f.boss_room, f.boss_host_room, f.portal_room, f.overrun_room, shop]:
 			continue
 		out.append(r)

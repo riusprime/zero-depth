@@ -40,6 +40,8 @@ const OFFER := &"constellation_offer"
 ## The shards the portal left behind, written to the next floor's World.shards_left_behind
 ## (the arrival card says so).
 const LEFT := &"shards_left_behind"
+## Receipt only. Already included in the wallet before the carry share is applied.
+const GATHERED := &"portal_gathered"
 
 
 ## The carry out of a finished floor. only shard_carry_permille of the unspent

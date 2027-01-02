@@ -686,6 +686,8 @@ func _track_bait(w: World, k: int) -> void:
 	for i in Spells.enemies_within(w, at, r + 2.5):
 		if BossAi.is_boss_kind(w.actors.kinds[i]):
 			continue
+		if ElitePatterns.braced(w.actors, i):
+			continue
 		var p := w.actors.pos(i)
 		var pull := 0.5 if EliteAi.is_elite_kind(w.actors.kinds[i]) else 0.86
 		w.actors.set_pos(i, p + (at - p) * (pull / float(1 + left)))
@@ -793,6 +795,8 @@ func _pool(w: World, k: int, t: SpellTable) -> void:
 		for i in Spells.enemies_within(w, at, r + 1.5):
 			var kind := w.actors.kinds[i]
 			if BossAi.is_boss_kind(kind):
+				continue
+			if ElitePatterns.braced(w.actors, i):
 				continue
 			last_trigger[&"corrosive_pull"] = w.tick
 			var d := at - w.actors.pos(i)

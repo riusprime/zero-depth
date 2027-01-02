@@ -161,6 +161,12 @@ static func compile_rules(def: EventRulesDefinition) -> EventRules:
 
 
 ## Sets up a built floor's event rooms from the repository (Main, the shot scripts and the tests).
-static func setup(w: World, repo: ContentRepository) -> void:
+static func setup(w: World, repo: ContentRepository, run: RunState = null) -> void:
 	var rules := compile_rules(repo.get_def(&"event_rules", &"floor"))
+	if run != null and run.run_floor() >= run.exploration_from:
+		# Every event in the dedicated curse pool shares one Pact budget.
+		var chance := 1000 if FloorCadence.pact_due(run) else 0
+		rules.scheduled_pacts = true
+		rules.curse_room_floor_chance_permille = chance
+		rules.curse_room_deep_chance_permille = chance
 	Events.setup(w, compile_events(repo), compile_curses(repo), rules)

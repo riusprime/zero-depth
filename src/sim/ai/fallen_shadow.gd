@@ -1,8 +1,9 @@
 class_name FallenShadow
 extends RefCounted
-## The Fallen reads the path already recorded for its echo. Its two own casts alternate.
+## The Fallen reads the path already recorded for its echo. Its own casts rotate.
 ## No extra draws from the AI stream, and no new cast on top of a memory or mimic window.
 
+const ORDER := [&"fallen_severance", &"fallen_return", &"fallen_recall"]
 const M := BossAttackTable.Move
 const OPEN_TICKS := 3 * SimTick.TICKS_PER_SECOND
 const REACTION_TICKS := 24
@@ -10,7 +11,7 @@ const TRAIL_TICKS := 18
 
 
 static func is_cast(move: int) -> bool:
-	return move == M.SHADOW_CROSS or move == M.SHADOW_RETURN
+	return move in [M.SHADOW_CROSS, M.SHADOW_RETURN, M.CROWN_RECALL]
 
 
 static func due(w: World, table: BossTable) -> int:
@@ -23,13 +24,18 @@ static func due(w: World, table: BossTable) -> int:
 		return -1
 	if BossRemembered.holds_window(w) or FinalPace.window(w) != FinalPace.Mimic.OFF:
 		return -1
-	var id := &"fallen_return" if f.shadow_casts % 2 else &"fallen_severance"
+	var id: StringName = ORDER[f.shadow_casts % ORDER.size()]
 	var k := table.attack_index(id)
 	if (
 		k < 0
 		or FinalPace.window_at(w, w.tick + table.attacks[k].windup_ticks) != FinalPace.Mimic.OFF
 	):
 		return -1
+	if id == &"fallen_recall":
+		var atk := table.attacks[k]
+		var need := atk.windup_ticks + atk.active_ticks + atk.recover_ticks
+		if FinalPace.window_clock(w)[0] <= need or w.projectiles.owner.has(f.body_id):
+			return -1
 	return k
 
 
@@ -54,6 +60,11 @@ static func begin(w: World, i: int, b: int, atk: BossAttackTable) -> void:
 		var recharge := maxi(w.player.dash_cooldown_ticks, ItemProcs.dash_cooldown_ticks(w))
 		w.final_fight.shadow_next = w.tick + atk.windup_ticks + recharge + REACTION_TICKS
 		w.final_fight.shadow_casts += 1
+	if atk.move == M.CROWN_RECALL:
+		if w.final_fight != null:
+			w.final_fight.shadow_next += atk.active_ticks
+		CrownRecall.lock(w, i, b, atk)
+		return
 	track(w, i, b, atk)
 
 

@@ -9,6 +9,10 @@ const KINDS := {
 	&"breaker": ActorStore.Kind.BREAKER,
 	&"rift_hunter": ActorStore.Kind.RIFT_HUNTER,
 	&"conduit": ActorStore.Kind.CONDUIT,
+	&"iron_duelist": ActorStore.Kind.IRON_DUELIST,
+	&"rampart": ActorStore.Kind.RAMPART,
+	&"standard_bearer": ActorStore.Kind.STANDARD_BEARER,
+	&"harpooner": ActorStore.Kind.HARPOONER,
 	&"fault_regent": ActorStore.Kind.FAULT_REGENT,
 }
 

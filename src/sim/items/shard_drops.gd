@@ -5,8 +5,7 @@ extends RefCounted
 ## - Drop: a normal enemy's kill (not a boss, not a shards_by_floor kind) lays its shards at the body as one drop
 ##   (Rewards.on_kill, tick phase 9), the amount fixed then: the shrine, the shard-gain stat, the curse and the rune
 ##   affinity all apply at the kill, and Scavenger's crit bonus joins the same drop (RuleCards.on_kill). A drop
-##   within MERGE_M of another adds to the nearest one instead (it keeps its spot). At most MAX_ON_FLOOR lie on a
-##   floor. At capacity, incoming value joins the nearest visible stack.
+##   within MERGE_M adds to the nearest stack with space. Distant drops stay at the kill site.
 ## - Pick-up: at tick phase 9 (after the item pickups) every drop within REACH_M × the pickup-range stat (Stats.reach)
 ##   of the live hero is taken: World.shards += its amount, with a SHARDS event at the drop (effect EFFECT). Hoarder
 ##   and the shop read World.shards, so they count only the shards taken.
@@ -15,25 +14,33 @@ extends RefCounted
 ##   shards at the kill.
 ## Drops never expire on their own. Integer amounts; no RNG.
 
+## Snapshots use signed 32-bit entries. The wallet and total are 64-bit.
+const STACK_MAX := 0x7fff_ffff
 const MERGE_M := 0.5
-const MAX_ON_FLOOR := 24
 const REACH_M := 1.2
 const EFFECT := &"shard_pickup"
 
 
-## Lays `amount` shards at `at` (merging into a drop within MERGE_M, then holding the cap).
+## Lays `amount` shards at `at` or merges into a nearby stack.
 static func drop(w: World, at: Vector2, amount: int) -> void:
 	if amount <= 0:
 		return
 	var s := w.shard_drops
+	while amount > STACK_MAX:
+		s.add(at, STACK_MAX)
+		amount -= STACK_MAX
+	# Empty local square is the usual case. Reject it in native code before the exact test.
+	if s.size() >= 4 and w.queries != null:
+		if not w.queries.pickup_possible(s.pos_x, s.pos_y, at, MERGE_M):
+			s.add(at, amount)
+			return
 	var near := _nearest(s, at)
-	if (
-		near >= 0
-		and (s.size() >= MAX_ON_FLOOR or (s.pos(near) - at).length_squared() <= MERGE_M * MERGE_M)
-	):
-		s.amounts[near] += amount
-		return
-	s.add(at, amount)
+	if near >= 0:
+		var merged := mini(amount, STACK_MAX - s.amounts[near])
+		s.amounts[near] += merged
+		amount -= merged
+	if amount > 0:
+		s.add(at, amount)
 
 
 ## Tick phase 9 (after the item pickups): the live hero takes every drop in reach.
@@ -63,20 +70,26 @@ static func advance(w: World) -> void:
 
 
 ## The portal (RunState.finish_floor): every drop left on the floor is credited, without events.
-static func collect_all(w: World) -> void:
+static func collect_all(w: World) -> int:
 	var s := w.shard_drops
-	w.shards += s.total()
-	while s.size() > 0:
-		s.remove_at(0)
+	var amount := s.total()
+	w.shards += amount
+	s.seqs.clear()
+	s.amounts.clear()
+	s.pos_x.clear()
+	s.pos_y.clear()
+	return amount
 
 
-## The drop nearest `at`, skipping index `skip` (-1 when none lies on the floor).
+## Nearest stack within the merge radius. Keep the oldest on a tie.
 static func _nearest(s: ShardDropStore, at: Vector2) -> int:
 	var best := -1
-	var best_d := INF
+	var best_d := MERGE_M * MERGE_M
 	for k in s.size():
+		if s.amounts[k] == STACK_MAX:
+			continue
 		var d := (s.pos(k) - at).length_squared()
-		if d < best_d:
+		if d < best_d or (best < 0 and d == best_d):
 			best = k
 			best_d = d
 	return best

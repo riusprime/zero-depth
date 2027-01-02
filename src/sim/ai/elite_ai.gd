@@ -1,6 +1,6 @@
 class_name EliteAi
 extends RefCounted
-## The three elite archetypes'
+## The elite archetypes'
 ## behaviour. Each is one state machine in ActorStore, as EnemyAi's (state, state_t, pick, cd, fire_cd, windup, lock_*),
 ## run from EnemyAi's hooks (think in phase 3, EnemyAi.move in phase 5: the walk follows EnemyAi.plan, resolve in
 ## phase 6). Every elite has ONE special ability (pick ABILITY: telegraph, strike, recovery: the punish window) and at
@@ -46,6 +46,30 @@ const STAFF_M := 0.2
 ## The Conduit's beam shows this long after it fired (ticks; the hit itself is one tick).
 const BEAM_SHOW_TICKS := 12
 const CAUSE_KEYS := {
+	ActorStore.Kind.IRON_DUELIST:
+	[
+		&"CAUSE_ELITE_IRON_DUELIST_LUNGE",
+		&"CAUSE_ELITE_IRON_DUELIST_SWEEP",
+		&"CAUSE_ELITE_IRON_DUELIST_LUNGE",
+	],
+	ActorStore.Kind.RAMPART:
+	[
+		&"CAUSE_ELITE_RAMPART_CHARGE",
+		&"CAUSE_ELITE_RAMPART_BANK",
+		&"CAUSE_ELITE_RAMPART_CHARGE",
+	],
+	ActorStore.Kind.STANDARD_BEARER:
+	[
+		&"CAUSE_ELITE_STANDARD_BEARER_SWEEP",
+		&"CAUSE_ELITE_STANDARD_BEARER_SWEEP",
+		&"CAUSE_ELITE_STANDARD_BEARER_SWEEP",
+	],
+	ActorStore.Kind.HARPOONER:
+	[
+		&"CAUSE_ELITE_HARPOONER_HOOK",
+		&"CAUSE_ELITE_HARPOONER_HOOK",
+		&"CAUSE_ELITE_HARPOONER_HOOK",
+	],
 	ActorStore.Kind.BREAKER:
 	[
 		&"CAUSE_ELITE_BREAKER_CONTACT",
@@ -75,6 +99,7 @@ static func is_elite_kind(kind: int) -> bool:
 	return (
 		(kind >= ActorStore.Kind.BREAKER and kind <= ActorStore.Kind.CONDUIT)
 		or kind == ActorStore.Kind.FAULT_REGENT
+		or ElitePatterns.owns(kind)
 	)
 
 
@@ -107,9 +132,14 @@ static func think(w: World, i: int) -> void:
 		EnemyAi.State.WINDUP:
 			_wind(w, i, e)
 			if a.state_t[i] >= a.windup[i]:
+				if ElitePatterns.owns(a.kinds[i]):
+					ElitePatterns.start(w, i)
 				_strike(w, i, e)
 				EnemyAi.enter_state(a, i, EnemyAi.State.ACTIVE)
 		EnemyAi.State.ACTIVE:
+			if ElitePatterns.owns(a.kinds[i]):
+				ElitePatterns.active(w, i, e)
+				return
 			if Breaker.charging(a, i) and Breaker.travelling(a, i):
 				return
 			var pat := e.basic_pattern if a.pick[i] == Attack.BASIC else null
@@ -117,6 +147,8 @@ static func think(w: World, i: int) -> void:
 				EnemyAi.enter_state(a, i, EnemyAi.State.RECOVER)
 		EnemyAi.State.RECOVER:
 			var rec := e.recover_ticks if a.pick[i] == Attack.ABILITY else e.basic_recover_ticks
+			if ElitePatterns.owns(a.kinds[i]):
+				rec = e.recover_ticks if vulnerable(w, i) else e.basic_recover_ticks
 			if a.state_t[i] >= rec:
 				EnemyAi.enter_state(a, i, EnemyAi.State.MOVE)
 
@@ -131,6 +163,9 @@ static func _choose(w: World, i: int, e: EliteTable) -> void:
 	var dist := Kin.length(to)
 	a.facing[i] = Kin.angle_of(to)
 	if not EnemyAi.sees_player(w, a.pos(i)):
+		return
+	if ElitePatterns.owns(a.kinds[i]):
+		ElitePatterns.choose(w, i, e, dist)
 		return
 	if a.cd[i] == 0 and _ability_in_reach(w, i, e, dist):
 		var rush := (
@@ -183,6 +218,9 @@ static func _begin(w: World, i: int, which: int, windup: int) -> void:
 static func _wind(w: World, i: int, e: EliteTable) -> void:
 	var a := w.actors
 	var st := a.state_t[i]
+	if ElitePatterns.owns(a.kinds[i]):
+		ElitePatterns.wind(w, i, e)
+		return
 	var alive := not w.player_dead()
 	if a.pick[i] == Attack.BASIC:
 		if alive and st < a.windup[i] - COMMIT_TICKS:
@@ -218,6 +256,9 @@ static func resolve(w: World, i: int) -> void:
 	var a := w.actors
 	var e := table_of(w, i)
 	if e == null or w.player_dead() or Engines.frozen(w, i):
+		return
+	if ElitePatterns.owns(a.kinds[i]):
+		ElitePatterns.resolve(w, i, e)
 		return
 	_contact(w, i, e)
 	if a.kinds[i] == ActorStore.Kind.BREAKER and a.pick[i] == Attack.ABILITY:
@@ -359,7 +400,11 @@ static func vanished(w: World, i: int) -> bool:
 ## In its punish window: recovering from its ability, taking vulnerable_permille of every hit (Damage.target_mult).
 static func vulnerable(w: World, i: int) -> bool:
 	var a := w.actors
-	if a.state[i] != EnemyAi.State.RECOVER or a.pick[i] != Attack.ABILITY:
+	if a.state[i] != EnemyAi.State.RECOVER:
+		return false
+	if ElitePatterns.owns(a.kinds[i]):
+		return ElitePatterns.vulnerable(a, i, table_of(w, i))
+	if a.pick[i] != Attack.ABILITY:
 		return false
 	if a.kinds[i] == ActorStore.Kind.BREAKER and a.lock_len[i] < 0.0:
 		return false  # A shoulder charge only staggers the Breaker when it misses.
@@ -383,6 +428,8 @@ static func telegraph(w: World, i: int) -> Dictionary:
 	var st := a.state_t[i]
 	var progress := clampi(st * 1000 / maxi(1, a.windup[i]), 0, 1000)
 	var base := {"elite": a.kinds[i], "attack": a.pick[i], "progress": progress}
+	if ElitePatterns.owns(a.kinds[i]):
+		return ElitePatterns.warning(a, i, e, base)
 	if a.pick[i] == Attack.BASIC:
 		if e.basic_pattern != null:
 			base.merge({"shape": &"cast", "ground": false, "look": e.basic_pattern.look})

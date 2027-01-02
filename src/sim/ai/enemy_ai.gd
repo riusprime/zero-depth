@@ -20,6 +20,7 @@ const KEEP_AWAY: Array[int] = [
 	ActorStore.Kind.MINE_LAYER,
 	ActorStore.Kind.SNIPER,
 	ActorStore.Kind.RIFT_HUNTER,  # Circling 4-6 m away between Rift Steps
+	ActorStore.Kind.HARPOONER,
 	ActorStore.Kind.CONDUIT,  # drifting 7-10 m away
 	ActorStore.Kind.WIRE_WEAVER,  # The Weaver and the Thrower keep their band (RuinsRocks)
 	ActorStore.Kind.STONE_THROWER,
@@ -396,6 +397,9 @@ static func move(w: World, i: int) -> void:
 		return
 	var a := w.actors
 	var kind := a.kinds[i]  # Read once: an actor's kind never changes
+	if ElitePatterns.owns(kind) and a.state[i] != State.MOVE:
+		ElitePatterns.move(w, i)
+		return
 	if kind == ActorStore.Kind.BREAKER and a.state[i] == State.ACTIVE:
 		if Breaker.charging(a, i):
 			Breaker.advance_charge(w, i)

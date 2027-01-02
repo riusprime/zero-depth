@@ -25,6 +25,8 @@ static func target_mult(w: World, target: int, from: Vector2) -> Array[int]:
 		if bt.rear_half_arc > 0 and off >= 2048 - bt.rear_half_arc:
 			return [bt.rear_mult_permille, SimEvent.TAG_WEAK_SPOT]
 	elif EliteAi.is_elite_kind(a.kinds[target]):
+		if ElitePatterns.owns(a.kinds[target]):
+			return ElitePatterns.armour(w, target, from)
 		# ELITES.md E1, E3: the Breaker stuck and the Conduit overloaded take +50 % (the punish window).
 		if EliteAi.vulnerable(w, target):
 			return [EliteAi.vulnerable_permille(w, target), SimEvent.TAG_WEAK_SPOT]
@@ -51,6 +53,34 @@ static func target_mult(w: World, target: int, from: Vector2) -> Array[int]:
 	):
 		return [w.loop_shield_permille, SimEvent.TAG_ARMOURED]  # SHIELDED's guarded front
 	return [1000, 0]
+
+
+## One simultaneous blast, including one Void aura pulse, meets the same guard
+## even when its first target shatters the standard. Snapshot only on a break.
+## Other effects, centers and later pulses do not inherit that protection.
+static func _remember_guard(w: World, h: SimEvent, from: Vector2) -> void:
+	var impacts: Dictionary = w.step_cache.get(&"shattered_guard", {})
+	if impacts.get(&"tick", -1) != w.tick:
+		impacts = {&"tick": w.tick}
+		w.step_cache[&"shattered_guard"] = impacts
+	var key := [h.root_id, h.source_id, h.effect_id, from]
+	if impacts.has(key):
+		return
+	var covered := PackedInt32Array()
+	for i in range(1, w.actors.size()):
+		if ElitePatterns.guarded(w, i):
+			covered.append(w.actors.ids[i])
+	impacts[key] = covered
+
+
+static func _same_impact(w: World, h: SimEvent, from: Vector2) -> bool:
+	if not h.tags & SimEvent.TAG_AREA or not w.step_cache.has(&"shattered_guard"):
+		return false
+	var impacts: Dictionary = w.step_cache[&"shattered_guard"]
+	if impacts[&"tick"] != w.tick:
+		return false
+	var key := [h.root_id, h.source_id, h.effect_id, from]
+	return impacts.has(key) and impacts[key].has(h.target_id)
 
 
 ## Applies one hit to the actor at index `target`. `from` is where the attack came from (the attacker, or the
@@ -214,6 +244,15 @@ static func hit(
 		scaled = Matchups.scale(scaled, mu[0])
 	if outgoing and (boss or EliteAi.is_elite_kind(a.kinds[target])):
 		scaled = Constellations.scale(scaled, Constellations.hunt_permille(w, target))
+	if target != 0 and scaled > 0 and w.elites != null:
+		if ElitePatterns.planted(a, target):
+			if h.tags & SimEvent.TAG_AREA and scaled >= a.lock_len[target]:
+				_remember_guard(w, h, from)
+			scaled -= ElitePatterns.absorb(a, target, scaled)
+			h.tags |= SimEvent.TAG_GUARDED
+		elif ElitePatterns.guarded(w, target) or _same_impact(w, h, from):
+			scaled = maxi(1, scaled * 600 / 1000)
+			h.tags |= SimEvent.TAG_GUARDED
 	if target == 0 and scaled > 0:
 		# Armour; times the held weapon's damage taken (the Blade's -25 %), one rounding.
 		var taken := Stats.armour_permille(w) * PlayerBuild.taken_permille(w) / 1000

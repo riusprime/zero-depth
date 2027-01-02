@@ -4,6 +4,7 @@ extends RefCounted
 ## The read-only face of World for presentation (EI-07). Presentation may name WorldReader, never World.
 ## It is a wide facade on purpose: one read method per thing a view needs.
 
+const PILLAR_RADIUS := VoidPillars.RADIUS
 const KIND_PLAYER := ActorStore.Kind.PLAYER
 ## The objective markers' reasons (objectives(); ObjectiveMarkers), for the view's lines.
 const OBJECTIVE_GATEKEEPER_PILLAR := ObjectiveMarkers.GATEKEEPER_PILLAR
@@ -72,9 +73,15 @@ const KIND_TIDECALLER := ActorStore.Kind.TIDECALLER
 const KIND_BREAKER := ActorStore.Kind.BREAKER
 const KIND_RIFT_HUNTER := ActorStore.Kind.RIFT_HUNTER
 const KIND_CONDUIT := ActorStore.Kind.CONDUIT
+const KIND_IRON_DUELIST := ActorStore.Kind.IRON_DUELIST
+const KIND_RAMPART := ActorStore.Kind.RAMPART
+const KIND_STANDARD_BEARER := ActorStore.Kind.STANDARD_BEARER
+const KIND_HARPOONER := ActorStore.Kind.HARPOONER
 const KIND_FAULT_REGENT := ActorStore.Kind.FAULT_REGENT
 const ELITE_BASIC := EliteAi.Attack.BASIC
 const ELITE_ABILITY := EliteAi.Attack.ABILITY
+const DUEL_SWEEP_TURN := ElitePatterns.SWEEP_TURN
+const DUEL_SWEEP_HALF := ElitePatterns.SWEEP_HALF
 ## Floor 4's Twin Wardens, the amber body (the boss) and the violet one (its twin).
 const KIND_TWIN_WARDEN := ActorStore.Kind.TWIN_WARDEN
 const KIND_TWIN_WARDEN_VIOLET := ActorStore.Kind.TWIN_WARDEN_VIOLET
@@ -96,6 +103,7 @@ const KIND_VOID_RAY := ActorStore.Kind.VOID_RAY
 const KIND_VOID_BLOOM := ActorStore.Kind.VOID_BLOOM
 const KIND_VOID_WEAVER := ActorStore.Kind.VOID_WEAVER
 const KIND_HEART_OF_THE_ABYSS := ActorStore.Kind.HEART_OF_THE_ABYSS
+const ABYSS_DEFENSE_TICKS := AbyssWaves.DURATION
 ## The biome variants (each drawn as its base's body in its biome's accent: body_kind, VariantLooks).
 const KIND_RUBBLE_WARDEN := ActorStore.Kind.RUBBLE_WARDEN
 const KIND_DIM_NEEDLE := ActorStore.Kind.DIM_NEEDLE
@@ -248,6 +256,7 @@ const MOVE_MIMIC_COMBO := BossAttackTable.Move.MIMIC_COMBO  # v0.8.0 FB3 (the Ne
 const MOVE_MIMIC_SHOTS := BossAttackTable.Move.MIMIC_SHOTS
 const MOVE_SHADOW_CROSS := BossAttackTable.Move.SHADOW_CROSS
 const MOVE_SHADOW_RETURN := BossAttackTable.Move.SHADOW_RETURN
+const MOVE_CROWN_RECALL := BossAttackTable.Move.CROWN_RECALL
 const MOVE_CARD_CAST := BossAttackTable.Move.CARD_CAST
 const MOVE_TIDE := BossAttackTable.Move.TIDE  # v0.9.0 NB1 (the Tidecaller's Pull)
 const MOVE_WAVE := BossAttackTable.Move.WAVE  # The Tidecaller's crossing wave
@@ -1999,6 +2008,22 @@ func has_boss_room() -> bool:
 	return _w.floor_layout != null and _w.floor_layout.boss_room >= 0 and _w.boss_flow != null
 
 
+func pillar_rooms() -> PackedInt32Array:
+	return _w.floor_layout.pillar_rooms if has_boss_room() else PackedInt32Array()
+
+
+func pillar_charge(i: int) -> float:
+	return float(_w.boss_flow.pillar_ticks[i]) / VoidPillars.CHARGE_TICKS
+
+
+func pillars_lit() -> int:
+	return _w.boss_flow.pillar_ticks.count(VoidPillars.CHARGE_TICKS) if has_boss_room() else 0
+
+
+func pillar_pan() -> bool:
+	return has_boss_room() and _w.boss_flow.pillar_pan
+
+
 func boss_room() -> int:
 	return _w.floor_layout.boss_room if _w.floor_layout != null else -1
 
@@ -2046,7 +2071,7 @@ func awaiting_boss_entry() -> bool:
 
 ## How long the boss door takes to open, in ticks (the impact cue leads the touchdown).
 func boss_door_open_ticks() -> int:
-	return BossFlow.DOOR_OPEN_TICKS
+	return VoidPillars.door_ticks(_w.boss_flow) if has_boss_room() else BossFlow.DOOR_OPEN_TICKS
 
 
 ## The interact press would open the boss door now (the prompt).
@@ -4506,6 +4531,19 @@ func event_done_tick() -> int:
 	return _w.ev.done_tick
 
 
+## The charge that just completed. Its roll is the final grant, never a new draw.
+func beacon_received(index: int = -1) -> int:
+	var k := _w.ev.done_pedestal
+	if k < 0 or (index >= 0 and index != k) or event_choice_reward(k, 0) != EVENT_REWARD_POWER:
+		return -1
+	var code := event_choice_card(k, 0)
+	# Three of a Kind can defer the grant until the player accepts a swap.
+	if code >= 0 and Offers.type_of(code) == Offers.POWER:
+		if RunPowers.copies(_w, Offers.power_of(code)) == 0:
+			return -1
+	return code
+
+
 ## The pedestal being defended (-1 none), the share held (0..1) and the ring's radius.
 func event_defend() -> int:
 	return _w.ev.defend
@@ -5364,6 +5402,48 @@ func elite_vulnerable(i: int) -> bool:
 	return EliteAi.vulnerable(_w, i)
 
 
+## Remaining banner integrity or tension of a hooked line, normalised.
+func elite_special(i: int) -> float:
+	var a := _w.actors
+	if ElitePatterns.planted(a, i):
+		return a.lock_len[i] / ElitePatterns.banner_hp(a, i)
+	if a.kinds[i] == KIND_HARPOONER and a.state[i] == STATE_ACTIVE and a.lock_len[i] > 0:
+		return clampf(float(a.state_t[i] + 1) / ElitePatterns.SLACK, 0, 1)
+	return 0.0
+
+
+func harpoon_tip(i: int, reel_to := Vector2.INF) -> Vector2:
+	var a := _w.actors
+	if a.state[i] == STATE_ACTIVE and a.lock_len[i] > 0:
+		return player_pos()
+	if a.lock_len[i] < 0 and a.state[i] == STATE_ACTIVE:
+		return ElitePatterns.origin(a, i)  # Reeling starts on recovery, not at the slack age.
+	if a.lock_len[i] < 0 and a.state[i] == STATE_RECOVER:
+		var ratio := float(a.state_t[i]) / EliteAi.table_of(_w, i).recover_ticks
+		return ElitePatterns.origin(a, i).lerp(
+			a.pos(i) if reel_to == Vector2.INF else reel_to, ratio
+		)
+	return Vector2.INF
+
+
+## A wide cut only hits on entry. Its original warning gives the contact
+## shape even on Continue and if a renderer skipped that single active tick.
+func elite_sweep(i: int) -> Dictionary:
+	var a := _w.actors
+	if a.kinds[i] != KIND_IRON_DUELIST and a.kinds[i] != KIND_STANDARD_BEARER:
+		return {}
+	if a.pick[i] != ELITE_BASIC:
+		return {}
+	var recovering := a.state[i] == STATE_RECOVER and a.state_t[i] < 3
+	if a.state[i] != STATE_ACTIVE and not recovering:
+		return {}
+	return ElitePatterns.warning(a, i, EliteAi.table_of(_w, i), {})
+
+
+func guard_radius(i: int) -> float:
+	return EliteAi.table_of(_w, i).range_m
+
+
 ## The Conduit i's beam while it fires (and a moment after), else null.
 func elite_beam(i: int) -> Obb:
 	return EliteAi.beam_now(_w, i)
@@ -5371,6 +5451,10 @@ func elite_beam(i: int) -> Obb:
 
 func breaker_charging(i: int) -> bool:
 	return Breaker.charging(_w.actors, i)
+
+
+func breaker_connected(i: int) -> bool:
+	return breaker_charging(i) and _w.actors.lock_len[i] < 0
 
 
 func breaker_waves(i: int) -> Dictionary:

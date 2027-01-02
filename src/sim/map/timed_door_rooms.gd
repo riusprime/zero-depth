@@ -102,6 +102,8 @@ static func candidates(f: FloorLayout, taken: PackedInt32Array) -> PackedInt32Ar
 		var host := f.door_rooms[door].x if f.door_rooms[door].y == room else f.door_rooms[door].y
 		if host in [f.start_room, f.boss_room, f.overrun_room, f.shop_room, f.curse_room]:
 			continue
+		if f.pillar_rooms.has(host):
+			continue
 		if f.arena_rooms.has(host) or f.lockdown_rooms.has(host) or host >= f.spawn_points.size():
 			continue
 		out.append(room)
@@ -260,6 +262,7 @@ static func _sealed(f: FloorLayout, room: int) -> bool:
 		or room == f.curse_room
 		or f.arena_rooms.has(room)
 		or f.lockdown_rooms.has(room)
+		or f.pillar_rooms.has(room)
 	)
 
 

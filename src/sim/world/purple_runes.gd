@@ -61,7 +61,7 @@ static func avoid_spots(w: World) -> PackedVector2Array:
 ## The first dais per loop follows SecretsDefinition.purple_floor_permille.
 ## The Void itself must always lead back to the ordinary route.
 static func chance(run: RunState, per_floor: PackedInt32Array) -> int:
-	if not Routes.offers_choice(run) or run.is_void():
+	if not Routes.offers_choice(run) or run.floor_index > 3 or run.is_void():
 		return 0
 	for f in run.purple_floors:
 		if f > run.loop_floors:

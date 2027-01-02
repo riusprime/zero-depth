@@ -403,7 +403,7 @@ static func _lock(w: World, i: int, b: int, atk: BossAttackTable) -> void:
 			BossPrism.lock(w, i, b)
 		M.SPIKE_CHASE, M.SPIKE_BURST:  # No chase line has stopped yet
 			BossColossus.spikes_lock(w, b)
-		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST, M.SHADOW_CROSS, M.SHADOW_RETURN:  # At the player; a card's blast on them
+		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST, M.SHADOW_CROSS, M.SHADOW_RETURN, M.CROWN_RECALL:
 			BossNemesis.lock(w, i, b, atk)
 
 
@@ -676,7 +676,7 @@ static func resolve(w: World, i: int) -> void:
 			BossColossus.combo_resolve(w, i, b, atk, st)
 		M.SPIKE_CHASE, M.SPIKE_BURST:  # The spikes due erupt
 			BossColossus.spikes_resolve(w, i, b, atk, st)
-		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST, M.SHADOW_CROSS, M.SHADOW_RETURN:  # Its swings, volleys and cards
+		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST, M.SHADOW_CROSS, M.SHADOW_RETURN, M.CROWN_RECALL:
 			BossNemesis.resolve(w, i, b, atk, st)
 
 

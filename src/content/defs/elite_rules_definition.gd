@@ -7,7 +7,7 @@ extends ContentDef
 ##   repeats; 0 = none). The elite arrives the first time the hero walks in (while fewer than max_alive are alive).
 ## - min_gap_rooms: at least this many rooms between two elite rooms (an Elite Lockdown counts as one).
 ## - core_drop_permille: a killed elite drops the card its core holds with this chance.
-## - kind_weights: Breaker, Rift Hunter, Conduit (EliteDefinition.ARCHETYPES order), for each elite drawn.
+## - kind_weights: Shared elite weights (EliteDefinition.ARCHETYPES order), for each elite drawn.
 ## - lockdown_escort: the normal enemies standing with an Elite Lockdown's elite (owner Q21: "an elite plus a small
 ##   escort").
 ## - elite_weight: how many enemies an elite counts as in a closed fight's at-once cap (ClosedFights).
@@ -16,7 +16,7 @@ extends ContentDef
 @export var min_gap_rooms := 2
 @export var max_alive := 1
 @export var core_drop_permille := 300
-@export var kind_weights := PackedInt32Array([1, 1, 1])
+@export var kind_weights := PackedInt32Array([1, 1, 1, 1, 1, 1, 1])
 @export var lockdown_escort := 3
 @export var elite_weight := 3
 

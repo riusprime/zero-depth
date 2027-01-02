@@ -19,7 +19,15 @@ extends ContentDef
 ##   contact_cooldown_seconds (never in its windup, strike or punish window).
 ## - Walking: toward the player (keep_min_m 0) or keeping keep_min_m..keep_max_m away, circling.
 
-const ARCHETYPES: Array[StringName] = [&"breaker", &"rift_hunter", &"conduit"]
+const ARCHETYPES: Array[StringName] = [
+	&"breaker",
+	&"rift_hunter",
+	&"conduit",
+	&"iron_duelist",
+	&"rampart",
+	&"standard_bearer",
+	&"harpooner",
+]
 ## Regional elites replace an existing draw. The shared weights retain their original order.
 const REGIONAL: Array[StringName] = [&"fault_regent"]
 const MIN_ABILITY_TELEGRAPH_SECONDS := 0.8
@@ -102,10 +110,10 @@ func validate() -> Array[ValidationIssue]:
 			check_positive(issues, "ability_radius_m", ability_radius_m)
 			if basic_damage > 0:
 				check_positive(issues, "basic_range_m", basic_range_m)
-		&"rift_hunter":
+		&"rift_hunter", &"standard_bearer":
 			check_positive(issues, "ability_radius_m", ability_radius_m)
 			check_positive(issues, "ability_range_m", ability_range_m)
-		&"fault_regent":
+		&"fault_regent", &"iron_duelist", &"rampart", &"harpooner":
 			check_positive(issues, "ability_radius_m", ability_radius_m)
 			check_positive(issues, "ability_half_width_m", ability_half_width_m)
 			check_positive(issues, "ability_range_m", ability_range_m)

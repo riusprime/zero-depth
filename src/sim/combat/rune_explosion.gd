@@ -168,7 +168,8 @@ static func _advance_push(w: World) -> void:
 	for j in range(s.rune_push_id.size() - 1, -1, -1):
 		var i := w.actors.index_of(s.rune_push_id[j])
 		if i > 0 and w.actors.dead[i] == 0:
-			w.actors.set_pos(i, w.actors.pos(i) + s.rune_push_dir[j] * step)
+			if not ElitePatterns.braced(w.actors, i):
+				w.actors.set_pos(i, w.actors.pos(i) + s.rune_push_dir[j] * step)
 			s.rune_push_left[j] -= 1
 		else:
 			s.rune_push_left[j] = 0

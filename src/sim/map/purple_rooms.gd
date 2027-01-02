@@ -1,7 +1,6 @@
 class_name PurpleRooms
 extends RefCounted
-## v0.9.0 DP (owner Q26b: "one of the event rooms, in a big room, has activation purple runes"; "never in floor 1, 50%
-## of appearing in floor 2 if does not appear, then warrantee on the next floor"): the floor's purple-rune room, chosen
+## The purple-rune room is chosen
 ## after every other room kind and secret is set (PurpleRunes.setup), from the rooms already generated, so the floor's
 ## walls and draws stay as they were:
 ## - on chance_permille of the floors (PurpleRunes.chance: the data's per-floor chance while the loop has had none;

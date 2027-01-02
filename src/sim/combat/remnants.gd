@@ -604,7 +604,7 @@ static func _pull(w: World, n: int, r: RemnantRule) -> void:
 	var at := w.mx.rem_a[n]
 	var a := w.actors
 	for i in w.enemies_near(at, r.pull_radius_m):
-		if a.invuln[i] > 0 or BossAi.is_boss_kind(a.kinds[i]):
+		if a.invuln[i] > 0 or BossAi.is_boss_kind(a.kinds[i]) or ElitePatterns.braced(a, i):
 			continue
 		var to := at - a.pos(i)
 		var dist := Kin.length(to)

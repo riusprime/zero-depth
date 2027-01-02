@@ -12,3 +12,27 @@ static func on(floor_index: int, first: int, every: int) -> bool:
 	if every <= 0 or floor_index < first:
 		return false
 	return (floor_index - first) % every == 0
+
+
+## One appointment per loop, occasionally two separated by three floors.
+## Rebuild from a private loop stream. A room that did not fit can retry
+## later, but a declined offer counts and even a loop boundary keeps a gap.
+static func pact_due(run: RunState) -> bool:
+	if run.final_fight or run.table.floors < 1:
+		return false
+	var count := 0
+	var last := -10
+	for floor_no in run.pact_floors:
+		if floor_no < run.run_floor():
+			last = maxi(last, floor_no)
+			count += int(floor_no > run.loop_floors)
+	if count >= 2 or run.run_floor() - last < (3 if count > 0 else 2):
+		return false
+	var rng := RngStream.derive(run.run_seed, "map:pacts:%d" % run.loop)
+	var pair := run.table.floors >= 5 and rng.chance_permille(200)
+	var first := 2 if run.pact_floors.has(run.loop_floors) else 1
+	var end := run.table.floors - (3 if pair else 0)
+	if first > end:
+		return false
+	var target := rng.range_int(first, end)
+	return (count == 0 or pair) and run.floor_index >= target + count * 3

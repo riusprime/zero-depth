@@ -31,10 +31,20 @@ static func think(w: World, i: int) -> void:
 
 
 static func _advance(w: World, z: AbyssState) -> void:
-	if z.trial == AbyssState.Trial.DEFENSE:
-		AbyssSiege.advance(w, z)
+	if AbyssWaves.broken_shell(z):
+		# Keep the vulnerable pose and live hit effects. Only damage ends the fight.
+		z.age = mini(z.age, z.length)
+		z.exposed = z.length
 		return
+	if z.trial == AbyssState.Trial.DEFENSE:
+		if not z.defending():
+			AbyssSiege.advance(w, z)
+			return
+		z.defense_ticks += 1
 	if z.state == S.CONSUME:
+		if z.traversing():
+			z.defense_ticks += 1
+			AbyssWaves.dash_cast(w, z)
 		return
 	if z.attack == M.RAY and z.state in [S.CHARGE, S.TARGET]:
 		var aim := Kin.angle_of(w.player_pos() - z.center)
@@ -43,9 +53,12 @@ static func _advance(w: World, z: AbyssState) -> void:
 		return
 	match z.state:
 		S.RISE:
-			z.shift(S.IDLE, 24)
+			if z.cycle > 0 and z.defense_ticks >= 0:
+				AbyssWaves.begin(w, z)
+			else:
+				z.shift(S.IDLE, 24)
 		S.IDLE, S.RUPTURE:
-			if z.cycle == 0:
+			if z.cycle == 0 or z.defending():
 				_schedule(w, z)
 			elif z.state == S.RUPTURE:
 				AbyssSiege.reset(w, z)
@@ -80,7 +93,12 @@ static func _rest(z: AbyssState) -> void:
 
 
 static func _schedule(w: World, z: AbyssState) -> void:
-	if AbyssAttacks.hostiles(w, z):
+	# Hunters' independent shots must not starve the Heart's turn.
+	if z.defending():
+		if w.projectiles.owner.has(z.actor_id) or w.pending_projectiles_of(z.actor_id) > 0:
+			_rest(z)
+			return
+	elif AbyssAttacks.hostiles(w, z):
 		_rest(z)
 		return
 	var order := z.data(w).phase_attacks[z.phase]
@@ -137,7 +155,7 @@ static func _sequence(w: World, z: AbyssState) -> void:
 
 
 static func _release(w: World, z: AbyssState) -> void:
-	if z.cycle > 0:
+	if z.cycle > 0 and not z.defending():
 		z.cursor += 1
 		z.series += 1
 	var ticks := 1

@@ -1,9 +1,9 @@
 class_name FusionShrine
 extends RefCounted
-## One free, atomic merge in the quiet arrival hall each loop. Browsing and preview are local
+## A single free merge on a seeded floor, room and safe spot. Browsing and preview are local
 ## UI state. Only a final answer reaches the simulation, and is verified against the live wand.
 
-const FLOOR := 3
+const LEGACY_FLOOR := 3
 const REACH := 1.9
 const OFFSET := 1.9
 const CORNERS := [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
@@ -18,9 +18,103 @@ static func _supports_weapon(w: World, gun: bool) -> bool:
 	return not w.get("hero_id") and (AttackSlots.gun(w) if gun else PlayerBuild.has_blade(w))
 
 
-static func setup(w: World, clearance := 0.6) -> void:
+static func roll(seed_value: int, floors: int, first := 1) -> int:
+	if first > floors:
+		return 0
+	var rng := RngStream.derive(seed_value, "run:fusion")
+	return rng.range_int(first, floors) if rng.chance_permille(500) else 0
+
+
+## Place after secrets so a closed door, a switch or another interaction
+## cannot claim the same spot. Retain the checked coordinates for Continue.
+static func setup(w: World, run: RunState, clearance: float) -> void:
 	var f := w.floor_layout
-	if w.floor_index != FLOOR or f == null or w.forge.entry >= 0 or not supports(w):
+	if f == null or w.forge.entry >= 0:
+		return
+	if run.fusion_floor < 0:
+		run.fusion_floor = (
+			roll(run.run_seed, run.table.floors, maxi(1, run.exploration_from))
+			if supports(w)
+			else 0
+		)
+	if run.loop != 1 or run.run_floor() != run.fusion_floor or not supports(w):
+		return
+	if run.fusion_room >= 0:
+		_install(w, run.fusion_room, run.fusion_site)
+		return
+	var rng := RngStream.derive(f.seed_value, "map:fusion")
+	var rooms := Gamble.rooms(f)
+	var taken := Shrines.site_rooms(w)
+	taken.append_array(w.ev.room)
+	taken.append_array(f.timed_switch_rooms)
+	taken.append_array(f.purpose_rooms())
+	taken.append_array(
+		PackedInt32Array(
+			[
+				f.shop_room,
+				f.timed_room,
+				f.timed_host,
+				f.rune_room,
+				f.rune_host,
+				f.crack_room,
+				f.crack_host,
+				f.purple_room
+			]
+		)
+	)
+	var avoid := PurpleRunes.avoid_spots(w)
+	avoid.append_array(w.interactables.pos)
+	avoid.append_array(w.solids.center)
+	var order := Events._shuffled(rng, rooms)
+	order.append(f.start_room)  # Guaranteed landing-pad fallback on crowded floors.
+	for room in order:
+		if taken.has(room) and room != f.start_room:
+			continue
+		var hall := room == f.start_room
+		var visits := f.door_approaches(room)
+		var points := PackedVector2Array()
+		if hall:
+			visits.append(f.start_pos)
+			for corner: Vector2 in CORNERS:
+				points.append(f.start_pos + corner * OFFSET)
+		else:
+			points.append(f.rooms[room].get_center())
+			points.append_array(f.spawn_points[room])
+		var walls := f.room_walls(room)
+		for i in w.solids.size():
+			if f.rooms[room].has_point(w.solids.center[i]):
+				walls.append(w.solids.obb(i))
+		var first := rng.range_int(0, points.size() - 1)
+		for i in points.size():
+			var q := points[(i + first) % points.size()]
+			if not _apart(q, avoid) or not _safe(f, q, walls, visits, clearance):
+				continue
+			run.fusion_room = room
+			run.fusion_site = q
+			_install(w, room, q)
+			return
+
+
+static func _apart(q: Vector2, avoid: PackedVector2Array) -> bool:
+	for p in avoid:
+		if Kin.length(q - p) < Gamble.ITEM_GAP_M:
+			return false
+	return true
+
+
+static func _install(w: World, room: int, q: Vector2) -> void:
+	w.forge.entry = w.interactables.add(Interactables.Kind.FUSION, q, REACH, room)
+	var live: Array[Obb] = w.walls.duplicate()
+	live.append(Gamble.collider(q))
+	w.set_walls(live)
+	w.prepare_wall(w.floor_layout.boss_door_wall)
+	if w.gamble_table != null:
+		w.spawn_points = Gamble.free_spawns(w.spawn_points, q, w.gamble_table)
+
+
+static func legacy(w: World, clearance: float) -> void:
+	var f := w.floor_layout
+	if w.floor_index != LEGACY_FLOOR or f == null or w.forge.entry >= 0 or not supports(w):
 		return
 	# Rotate round the landing pad without drawing from the floor's random streams.
 	# Check the actual footprint and all exits before installing a static plinth.
@@ -42,7 +136,10 @@ static func setup(w: World, clearance := 0.6) -> void:
 static func _safe(
 	f: FloorLayout, q: Vector2, walls: Array[Obb], visits: PackedVector2Array, clearance: float
 ) -> bool:
-	var hall := f.rooms[f.start_room]
+	var room := f.room_of(q)
+	if room < 0:
+		return false
+	var hall := f.rooms[room]
 	if not hall.grow(-1.0).has_point(q):
 		return false
 	for p in visits:
@@ -57,7 +154,11 @@ static func _safe(
 	var with: Array[Obb] = walls.duplicate()
 	with.append(Gamble.collider(q))
 	var must := visits.duplicate()
-	must.append(Gamble.front(q, f.start_pos))
+	must.append(Gamble.front(q, f.start_pos if room == f.start_room else visits[0]))
+	if room != f.start_room:
+		for i in f.item_rooms.size():
+			if f.item_rooms[i] == room:
+				must.append(Gamble.front(f.item_spots[i], q))
 	return FloorReach.whole(hall, with, clearance, must)
 
 

@@ -897,6 +897,7 @@ func step(frame: InputFrame) -> void:
 func _step(frame: InputFrame) -> void:
 	if _nav_deferred:  # A floor whose build left its flow fields (FloorPlan builds them first)
 		build_nav()
+	var panning := boss_flow != null and boss_flow.pillar_pan
 	# Story beats and the fusion book take exclusive input. A wand drag
 	# cannot move either ingredient or dismiss a reveal by accident.
 	var revealing := boss_flow != null and boss_flow.reveal_tick >= 0
@@ -904,8 +905,13 @@ func _step(frame: InputFrame) -> void:
 		boss_fight.abyss != null and boss_fight.abyss.trial == AbyssState.Trial.COLLAPSE
 	)
 	var victory := boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY
-	if victory or collapsing or revealing or forge.open:
-		if collapsing:
+	if victory or collapsing or revealing or forge.open or panning:
+		if panning:
+			tick_seq0 = _event_seq
+			if tick - boss_flow.door_press_tick >= VoidPillars.PAN_TICKS:
+				boss_flow.pillar_pan = false
+				boss_flow._advance_door(self, floor_layout)
+		elif collapsing:
 			tick_seq0 = _event_seq
 			AbyssSiege.collapse(self, boss_fight.abyss)
 		elif victory:
@@ -1076,10 +1082,13 @@ func _step(frame: InputFrame) -> void:
 	if final_fight != null:
 		FinalBoss.advance(self)  # The shatter, the next body, the win (before the dead leave)
 	var abyss := boss_fight.abyss
-	if abyss != null and abyss.trial == AbyssState.Trial.DEFENSE:
+	if abyss != null and (abyss.trial == AbyssState.Trial.DEFENSE or abyss.traversing()):
 		AbyssSiege.resolve(self, abyss)
 	if abyss != null and abyss.checkpoint_tick == tick:
-		if abyss.state == AbyssState.Mode.CONSUME or abyss.state == AbyssState.Mode.VICTORY:
+		if (
+			abyss.state == AbyssState.Mode.VICTORY
+			or (abyss.state == AbyssState.Mode.CONSUME and not abyss.traversing())
+		):
 			AbyssGuard.clear_danger(self)
 	_remove_dead()
 	if pp != null:
@@ -1251,6 +1260,8 @@ func blink_may_land(from: Vector2, at: Vector2) -> bool:
 		and abyss.sealed()
 		and Kin.length(abyss.center - at) + player.radius_m > abyss.arena_radius
 	):
+		return false
+	if approach != null and approach.crosses_rim(self, from, at):
 		return false
 	if not Arenas.blink_may_land(self, at):  # Never out of a sealed arena
 		return false
@@ -2110,6 +2121,8 @@ func _move_and_collide() -> void:
 		for i in actors.size():
 			through.append(1 if BossAi.passes_through(self, i) or RuinsRocks.hidden(self, i) else 0)
 			heavy.append(1 if BossAi.is_boss_kind(actors.kinds[i]) else 0)
+	if elites != null and not elites.ids.is_empty():
+		ElitePatterns.brace_pairs(self, through, heavy)
 	NativeMove.resolve(self, through, heavy)
 	if boss_fight.abyss != null:
 		AbyssBattle.after_move(self, hero_from)
@@ -2192,6 +2205,17 @@ func _remove_dead() -> void:
 
 
 func _apply_spawns() -> void:
+	var heart := boss_fight.abyss
+	if (
+		heart != null
+		and heart.state == AbyssState.Mode.RUPTURE
+		and heart.defense_ticks >= 0
+		and heart.cycle > 0
+	):
+		# Late effects can enqueue attacks after the last crystal hits. Player shots still land.
+		_pending_enemies.clear()
+		if not _pending_projectiles.is_empty():
+			drop_pending_hostile()
 	for s in _pending_projectiles:
 		var id := take_id()
 		projectiles.add(id, s[0], s[1], s[2], s[3], s[5], s[6], s[4], s[7], s[8])

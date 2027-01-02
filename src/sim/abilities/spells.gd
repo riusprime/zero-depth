@@ -547,7 +547,8 @@ static func _advance_pushes(w: World) -> void:
 	for j in range(w.spell_push_id.size() - 1, -1, -1):
 		var i := w.actors.index_of(w.spell_push_id[j])
 		if i > 0 and w.actors.dead[i] == 0:
-			w.actors.set_pos(i, w.actors.pos(i) + w.spell_push_dir[j] * w.spell_push_step[j])
+			if not ElitePatterns.braced(w.actors, i):
+				w.actors.set_pos(i, w.actors.pos(i) + w.spell_push_dir[j] * w.spell_push_step[j])
 			w.spell_push_left[j] -= 1
 		else:
 			w.spell_push_left[j] = 0

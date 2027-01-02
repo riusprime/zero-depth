@@ -575,6 +575,8 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		return true
 	if obj is BossFlow:
 		match f:
+			&"pillar_ticks", &"pillar_lit_tick", &"pillar_pan":
+				return obj.pillar_ticks.is_empty()
 			&"gate_underfoot", &"reveal_tick":
 				obj.set(f, -1)
 			&"loop_unlocked":
@@ -596,6 +598,11 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		if not due is PackedInt32Array:
 			return false
 		obj.lz_echo_lane.resize(due.size())
+	elif obj is AbyssState and f == &"hunter_mask":
+		obj.hunter_mask = 0  # Old waves wait until the next complete warning.
+	elif obj is AbyssState and f in [&"defense_ticks", &"lane"] and not data.has(&"defense_ticks"):
+		obj.defense_ticks = -1
+		obj.lane = 0
 	elif obj is AbyssState and not data.has(&"cycle") and f in AbyssState.NEW_FIELDS:
 		# Newly constructed court, older Continue. Preserve its threshold encounter.
 		if f == &"cycle":
