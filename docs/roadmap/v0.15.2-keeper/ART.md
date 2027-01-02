@@ -1,53 +1,32 @@
 # Keeper art handoff
 
-The playtest includes a new Mender model and portrait, four articulated elite prototypes and two modular Void devices. Seven original PNG references accompany the local playtest. The owner will choose any final Tripo meshes after reviewing the designs. None of the live assets require Tripo to run.
+The five supplied characters are in Preview 6. The assembled Void pillar and gate remain in place. The owner will supply a final gate mesh later. Seven concept images, the close-up cloth study and the combat film are in the private guide.
 
-Work in metres. Use Y up, ground at Y = 0 and +X forward. Keep an unscaled copy of the active rig for comparison. Check the first and last frame of each tell, the point of contact and a moving silhouette before replacing an asset. Replacing a model should leave the simulation, hit volumes and timing intact.
+## Character animation
 
-## Mender
+Each mesh has its own Skeleton3D with named, parent-local transforms and up to four weights per vertex. The original topology and embedded image bytes remain intact. The five characters have 154 bones and 27 clips containing 2,470 sampled poses at 60 Hz, including endpoints. Character motion is tied to combat ticks and distance traveled. The game freezes a strike during hit stop.
 
-**Healing caster · 1.45 m**
-Reference file `Mender.png`. Replacement model and portrait in game.
+| Actor | Rig | Timing and landmarks |
+| --- | --- | --- |
+| Iron Duelist | 23 bones · 2.45 m | Two measured steps precede a charged overhead chop or a rising slash. Both connect at pose 84. The forehand or reverse cut connects at pose 48. Their warnings alternate flanks, including after Continue. The blade tip passes through the center of the marked sector. |
+| Rampart | 16 bones · 1.65 m | Four weighted limbs carry the heavy shell. The forepaws rake before frame 63. The banked charge releases at 48. A wall hit throws the plate back and leaves a 96-tick recovery. |
+| Standard Bearer | 57 bones · 3.15 m | The pole plants at frame 60. The hold lasts up to 216 ticks. The pole base stays in its target while the banner, cape and aiming surface move. A broken guard opens an 84-tick stagger. |
+| Harpooner | 29 bones · 2.15 m | Six tail joints unwind to release the hook at 60. The rope follows HookTip through the 42-tick slack window and 14-tick pull. Missing produces its own recoil. |
+| Mender | 29 bones · 1.45 m | Both palms support the crystal. The moving and stationary healing clips share a 30-tick pulse. HealTip supplies the beam origin. The portrait uses the same model. |
 
-The mint crystal lifts in both hands as the healing beam begins. Keep the four-point flower readable above the hood in the top-down view.
+### Cloth
 
-Split the model into body, crystal and cross. The crystal pivot is (0.395, 0.761, 0). The flower turns about (0.111, 1.313, 0). Keep the same pivots at rest. The game adds the hover.
+The [cloth authoring code](../../../scripts/assets/keeper/fabric.py) applies gravity, acceleration and damping across neighboring strips. The Mender has five robe strips and a three-joint hood. The Bearer has five cape strips and three separate strips for the standard. [Runtime posing](../../../src/presentation/world_view/keeper_rig.gd) follows a live change in direction and carries the cloth across clip boundaries. The pole stops immediately. The cloth settles over 11 frames.
 
-## Iron Duelist
+In the 60 Hz close-up, the center of the flag hem moved 3.25 cm across the plant and hold boundary, down from 37.98 cm before the handoff correction. The pole base stayed within 0.06 mm of its marker. Reusing an actor clears the previous turn. Reduced motion removes the additional turn response.
 
-**Warrior · 2.45 m**
-Reference file `Iron-Duelist.png`. Prototype · row 1.
+The cloth is baked with live turn response. It has no collision solve against itself or nearby actors. The source meshes join some hands, armor and fabric. Local stretching is possible, especially at the Bearer's elbow during a fast sweep.
 
-Two short steps lead to a straight lunge. The shoulder and shield then turn into a sweep. Preserve the opening behind the sword arm.
+### Rebuilding
 
-The shield goes on −Z. Its two panels open independently. Keep the sword on +Z, hinged at the hand. Match chest, feet, shield, both halves and blade to the existing joint names.
+The [model manifest](../../../assets/models/keeper/manifest.json) identifies the five GLBs, extracted textures and portrait. [The offline baker](../../../scripts/assets/keeper/bake.py) takes the folder of original GLBs as its positional argument and an optional `--dest` directory. It uses Python and NumPy. Keep the 60 Hz import settings and the per-track optimizer override. The GLBs face +Z and have a unit rest height. The runtime rotates them to +X and applies the actor height.
 
-## Rampart
-
-**Heavy charger · 1.65 m**
-Reference file `Rampart.png`. Prototype · row 2.
-
-The forehead plate should lead the silhouette. Make space between it and the front paws. The animal scrapes the floor before it banks once and exposes its flank on a collision.
-
-Separate the plate, chest and four paws. Keep the horns above the warning stripe in the game camera. The front of the plate should follow the existing windup, turn and wall recoil.
-
-## Standard Bearer
-
-**Support · 3.15 m**
-Reference file `Standard-Bearer.png`. Prototype · row 3.
-
-The raised banner is the landmark. Keep the face visible from above as the staff plants. Its two cloth panels shorten when guard is depleted.
-
-Separate both cloth panels, staff, chest and feet. Match the staff pivot at (0.42, 1.21, 0.53). Hits on the bearer deplete its planted guard and carry excess damage into its health.
-
-## Harpooner
-
-**Ranged hunter · 2.15 m**
-Reference file `Harpooner.png`. Prototype · row 4.
-
-Leave air around the hook so it reads in silhouette. The loose line straightens for 0.7 seconds before the drag. The weapon arm recoils on a miss.
-
-Keep the barb detachable. Align the launch flash and line to the same local point (0.94, 1.23, 0.54). The game draws the tether and end hook in flight.
+A second bake reproduced all five files byte for byte. Imported poses matched 13,584,355 independently evaluated vertex positions within 0.00000084 normalized units. A planted Duelist ankle moved under 1 mm during each measured step at the nominal travel speed. The game handles the actual lunge and charge distances.
 
 ## Void pillar
 
@@ -77,7 +56,6 @@ I also checked 64 unzoomed 1,280 × 720 images in the running scene at a camera 
 
 ## Integration
 
-- [Mender generator](../../../scripts/assets/mender_prep.py) defines the body, crystal and cross. The current model uses 1,304 triangles. Recheck the Codex portrait, the healing beam, shadows, animated crowd poses and low detail.
-- [Elite rig](../../../src/presentation/world_view/elite_prototypes.gd) owns the reference pivots. [Avatar](../../../src/presentation/world_view/elite_avatar.gd) and [links](../../../src/presentation/world_view/elite_links.gd) own poses and endpoints. The four names and kits remain provisional.
+- [Elite motion](../../../src/presentation/world_view/elite_motion.gd) controls timing, attack orientation and cloth targeting. The [avatar](../../../src/presentation/world_view/elite_avatar.gd) and [links](../../../src/presentation/world_view/elite_links.gd) use the posed skeleton. The [Mender](../../../src/presentation/world_view/mender_pose.gd) stays in the weighted renderer, including on Low.
 - [Pillar and gate](../../../src/presentation/world_view/void_barrier.gd) keep the energy and interaction independent of the sculpt. Check the suspended crystal when idle, charging, fully lit and restored on Continue.
 - Refresh the model manifest, licence counts, pose tables and changed shader groups when replacing a mesh. Check its first appearance and a second load in Windows Boost.

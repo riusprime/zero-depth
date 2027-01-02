@@ -2,7 +2,26 @@
 
 [Player guide and decisions](README.md) · [Approved work](PLAN.md) · [Performance](PERFORMANCE.md) · [Save accounting](SHARDS.md)
 
-## Build identity
+## Preview 6 · Windows export
+
+Play `0.15.2-keeper-abyss-6` from the local Playtests folder. Game code is at `e61e0d3d7` on `feature/keeper-abyss`. This is a private Windows x86-64 build from Godot 4.8 stable 6b1d9928d. The [art handoff](ART.md) covers the five supplied rigs and the [modifier guide](MODIFIERS.md) covers the five selected cards.
+
+| File | SHA-256 |
+| --- | --- |
+| ZeroDepth.exe | `2C461CEFCA467E8604CA371D9D064A0FE28FF167BB4B3AAC987ACC3109CCF257` |
+| ZeroDepth.pck | `C3C1DAC20ABA4B9D983435712C7C68914BA9A87735F790582A5C9A30CA8686FF` |
+| zd_native.windows.template_release.x86_64.dll | `4AE468E595D14B4C95EA6DBE4781D65F01428AC6976D5415BD8A4E390E4B58E1` |
+
+- Both import passes and the Boost export finished without script errors or warnings. The packer validated 10,950 entries. The export reused 963 recorded Vulkan groups and baked 60 pose tables. The Mender now keeps its weighted skeleton. A first-use shader compilation is possible for the new effects.
+- Compared with Preview 5, 10,790 entries matched byte for byte, 89 changed, 71 were added and four were removed. The removed entries were the old Mender crowd table, two compiled prototype records and an earlier local timing report. The executable and native library match Preview 5.
+- Both main launch modes and all 29 practice commands passed the installed verification switch. Each practice command produced two independently verified sessions in an isolated folder. No personal campaign data was used for QA.
+- The release player ran with a temporary check script in a separate directory. The executable, pack and extension in each check matched the hashes above. Continue opened Accelerator, Iron Duelist and Heart of the Abyss on the normal renderer. Startup loaded all 29 practice saves, all five rank III cards, five icons, 154 bones and 27 clips. The normal renderer emitted Godot’s experimental separate-thread warning. Safe rendering opened the Scrap Hounds and Mender scene without warnings. All four checks exited normally with no script or engine errors.
+- Prior focused checks covered 164 tests and 18,604 passing assertions. The 1,280 × 720, 110% English and Spanish card checks passed all 240 layout and highlight checks. A percent sign that could wrap alone now stays with its number.
+- The final export pass was limited to startup, content, menus and save loading. The owner will judge actual fight difficulty. The older gameplay and performance measurements below apply to the versions they name. There was no new playthrough or victory simulation in this pass.
+
+**Rollback.** Keep unfinished runs in this preview. In an earlier synthetic rollback test stable refused three of seven saves created in a preview. The shared launcher checks a backup before the first interactive launch. Numbered commands use isolated sessions.
+
+## Preview 5 · Earlier build identity
 
 Private local preview `0.15.2-keeper-abyss-5`, Windows x86-64, Godot 4.8 stable 6b1d9928d. The last game-code commit in this build is `8e51b4bda`. Game source is in the separate `ZeroDepth-Keeper` worktree. No change to native source, the engine patches, the Boost version pairs, any older playtest or the personal profile. No public release or push.
 

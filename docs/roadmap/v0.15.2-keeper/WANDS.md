@@ -1,6 +1,6 @@
 # Fifteen choices for the Keeper
 
-**Research only.** No new modifier, replacement, spell, change to socket limits or draw-weight adjustment from this list went into the game. Your choices are the next design input.
+**Original research list.** This records the options before selection. The later design adds [five approved modifiers](MODIFIERS.md) in Preview 6. Other proposals remain research.
 
 **I would start with Parallax, Tether and Inlay.** Parallax makes movement matter on a boss, Tether lets a player set up a chase, and Inlay gives wand order a visible purpose. For the specific five-of-eight experience, I would test Parallax and Tether together first.
 

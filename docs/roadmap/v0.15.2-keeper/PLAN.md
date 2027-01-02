@@ -2,7 +2,13 @@
 
 **Approved Keeper playtest work.** This plan combines both playtests and the follow-up decisions. Original item numbers stay in place for review. New items 35 and 36 cover the hall portal and elite roster.
 
-**Phase 1** covers gameplay, visuals, sound, encounters and the recap. Leave the Void shop as it is. Implement the Fusion Altar independently. **Phase 2** covers the Hollow Crown finale and 15 wand proposals. Wand changes await the owner’s picks and are outside this playtest.
+**Phase 1** covers gameplay, visuals, sound, encounters and the recap. Leave the Void shop as it is. Implement the Fusion Altar independently. **Phase 2** covers the Hollow Crown finale and 15 wand proposals. The owner subsequently selected [Accelerator, Expansion, Shotgun, Burst and Rewind](MODIFIERS.md). Preview 6 includes only those five additions. The final gate mesh is deferred.
+
+### Follow-up decisions for Preview 6
+
+**Models.** The supplied Mender, Iron Duelist, Standard Bearer, Rampart and Harpooner replace their first designs. Use named Skeleton3D hierarchies with weighted meshes and animation baked at 60 Hz. The Duelist alternates a charged chop and forehand with a rising strike and reverse. Add inertia to the Mender’s robe and hood and to the Bearer’s cape and standard. The [art handoff](ART.md) records the live poses.
+
+**Delivery.** Build a private Windows preview. Verify startup, loading and the supplied assets without further playthrough simulations. The owner will judge encounter balance. Keep the existing energy barrier and leave the shop unchanged.
 
 ### 01   Keep shard stacks local and reconcile the wallet
 
@@ -273,7 +279,7 @@ Retain the existing shop. Revisit the replacement event with the owner later.
 
 ## Phase 2 — Design review and wand integration
 
-Implement the Hollow Crown finale and research 15 wand candidates. Leave all new wand cards out of the game pending individual selection.
+Implement the Hollow Crown finale and research 15 wand candidates. The follow-up selection approved the five named cards only.
 
 ### 34   Design and implement one signature move for the finale
 
@@ -289,7 +295,7 @@ Implement the Hollow Crown finale and research 15 wand candidates. Leave all new
 
 **Deliver exactly 15 candidates.** For each, include a name, player-facing card text, a concrete combat example, upgrade behavior, one useful synergy, one abuse case, performance risk and whether it adds a card or replaces an existing one. Highlight combinations that support different builds.
 
-### Future integration criteria after selection
+### Integration criteria for the selected five
 
 **Map every interaction.** For each selected candidate, document behavior for every available attack form and existing modifier. Include the basic shot, Void, beams, returning shots, area effects, persistent forms and relevant fusions. Specify deliberate exclusions and prevent incompatible offers.
 

@@ -1,13 +1,13 @@
 # Keeper playtest · 0.15.2
 
-The [numbered plan](PLAN.md) tracks two play sessions and the owner's corrections. This is a private Windows Boost preview from `feature/keeper-abyss`, based on `44a990d883204524c000ddb0deeeda4894d1946d`. The shipped version stays at 0.15.2. The two exclusions are the Void shop replacement and implementation of any new wand cards.
+The [numbered plan](PLAN.md) tracks two play sessions and the owner's corrections. This is a private Windows Boost preview from `feature/keeper-abyss`, based on `44a990d883204524c000ddb0deeeda4894d1946d`. The shipped version stays at 0.15.2. Preview 6 adds the five chosen [wand modifiers](MODIFIERS.md) and five [fully rigged models](ART.md). The Void shop is unchanged. The owner is keeping the current Void gate until a later art pass. All other card ideas remain proposals.
 
 ## Where to start
 
-Open the offline guide at `Keeper-Abyss-Review/index.html` in the local workspace. It includes the new double arrival, the complete earlier Heart fight with sound and eight chapters, six short videos with 32 marked frames and single-frame controls, sound samples, comparisons, practice shortcuts, art handoffs and a [research shortlist](WANDS.md). Select a labeled frame to pause at a specific hit, then use the arrow keys on the video to step through it. Choose **Note this frame** on the main page to keep time-stamped comments together. Copy or download your notes in the review section. The [six walks](SHARDS.md) in `Paths.html` let you scrub the Keeper’s position, charges and shard count for every pillar order on checkpoint 01. Open a Windows frame below the map to compare the HUD with the pickups left in the rooms. The Practice page has four more recordings with sound and shortcuts to the gate, Beacon payout, Fire Void burst and second Heart pick. The guide, synthetic saves, original PNG concepts and recorded footage stay outside the shipping pack.
+Open the offline guide at `Keeper-Abyss-Review/index.html` in the local workspace. It includes the new double arrival, the complete earlier Heart fight with sound and eight chapters, eight short videos with 46 marked frames and single-frame controls, sound samples, comparisons, practice shortcuts, art handoffs and a [research shortlist](WANDS.md). Select a labeled frame to pause at a specific hit, then use the arrow keys on the video to step through it. Choose **Note this frame** on the main page to keep time-stamped comments together. Copy or download your notes in the review section. The [six walks](SHARDS.md) in `Paths.html` let you scrub the Keeper’s position, charges and shard count for every pillar order on checkpoint 01. Open a Windows frame below the map to compare the HUD with the pickups left in the rooms. The Practice page has four more recordings with sound and shortcuts to the gate, Beacon payout, Fire Void burst and second Heart pick. The guide, synthetic saves, original PNG concepts and recorded footage stay outside the shipping pack.
 
-- **For quick tests**, use a numbered command under `Playtests/0.15.2-keeper-abyss-5/Encounters`, then choose **Continue**. Each launch creates a disposable session. It cannot change your regular run. You can also use `--safe` on a numbered command.
-- **For personal progression**, use `Play Zero Depth 0.15.2-keeper-abyss-5.cmd` or the preview's `Play Safe.cmd`. Both use the shared profile. The launcher checks a one-time backup under `PlayerData/ZeroDepth/Backups` before the first interactive launch of this pack.
+- **For quick tests**, use a numbered command under `Playtests/0.15.2-keeper-abyss-6/Encounters`, then choose **Continue**. Each launch creates a disposable session. It cannot change your regular run. You can also use `--safe` on a numbered command.
+- **For personal progression**, use `Play Zero Depth 0.15.2-keeper-abyss-6.cmd` or the preview's `Play Safe.cmd`. Both use the shared profile. The launcher checks a one-time backup under `PlayerData/ZeroDepth/Backups` before the first interactive launch of this pack.
 - **Finish your preview run before returning to stable.** The preview restored six original saves with matching world hashes. Stable rejected three of seven synthetic saves written here because the generated floor changed. If you need to roll back an unfinished run, close both games, preserve your current files and restore the matching pre-preview profile and save together.
 
 | Checkpoint | Focus |
@@ -17,9 +17,10 @@ Open the offline guide at `Keeper-Abyss-Review/index.html` in the local workspac
 | 06–08 | Play a full Heart defense or enter the last seconds before the first or third crossing. |
 | 09–11 | Trigger the Gatekeeper punch and Hive Lens spiral. Try pinning Graftheart with escorts moving. |
 | 12–13 | Walk the stairs at the Crown, then evade the outward and returning teeth. |
-| 14–19 | Face the Breaker, four prototype elites and a pack of Scrap Hounds with a Mender. |
+| 14–19 | Face the Breaker, the four new elites and a pack of Scrap Hounds with a Mender. |
 | 20–22 | Bait the Crown into a pillar. Inspect the new Unstable Core and read Overkill with Blood Price. |
 | 23–24 | Use W + A to enter the blue portal with 30 piles left on the floor. Try the second Heart reward at the altar. |
+| 25–29 | Try Accelerator with Void, Expansion with Wave, Shotgun with Orbs, Burst with Seekers and Rewind with Ring. Each modifier starts at rank III. |
 
 ## Decisions to review after a run
 
@@ -27,8 +28,8 @@ Open the offline guide at `Keeper-Abyss-Review/index.html` in the local workspac
 2. **Void progression.** Is loop two, floor four the right point to offer the last multiplier? A player who already has both level III cards can still switch into Void.
 3. **Heart.** Can you read both flanks and the gold rift when two squads arrive? Is there a lull if you clear the first Knight quickly? Is the extra altar pick on repeat clears worth the detour? Does the permanent opening after the third successful defense feel earned?
 4. **Crown.** Is the missing quarter readable on the first pass, and can you tell the same gap is safe on the return?
-5. **Art.** Which prototype names and silhouettes should go forward for Tripo? Can you target the Standard Bearer's pole under pressure? Does the crystal glow stay subtle?
-6. **Wand.** Select any of the 15 ideas in `Wands.html`, add notes and export the picks. I would test Parallax and Tether together first. The [compatibility survey](CATALOG.md) found that starting with Void left only six compatible slots filled by fresh cards in the tested setup.
+5. **Art.** Can you read both Duelist combos and the weight of the moving fabric? Can you target the Standard Bearer's pole under pressure? Does the crystal glow stay subtle?
+6. **Wand.** Are the new damage and range trade-offs legible? Check the first and last size of Expansion and the return path after you move. The [survey](CATALOG.md) records the slot shortage before the new cards.
 
 ## What changed
 
@@ -51,9 +52,9 @@ Open the offline guide at `Keeper-Abyss-Review/index.html` in the local workspac
 | --- | --- |
 | 08 | Scrap Hounds circle, feint, mark a clear lane and leap. A stationary player facing them can no longer prevent every pounce. |
 | 09 | The Breaker has 1,500 base HP, distance-driven steps and new strike, charge and slam poses. The lower of two increases gave more reading time. The 126 controlled fights did not show a higher special completion rate at 1,750. |
-| 12–13 | Match class cloth highlights, folds and finish to Divine Hollow Crown while preserving class colors. A new 1,304-triangle Mender, Codex portrait and beam alignment are in game. |
+| 12–13 | Match class cloth highlights, folds and finish to Divine Hollow Crown while preserving class colors. The Mender uses the supplied mesh, a 29-bone rig, a new Codex portrait and a beam attached to its moving crystal. |
 | 14–16, 35 | Add faint light to decorative crystals. Keep walls opaque and fade large freestanding obstructions only when they hide the hero. Carry the Crown beam above the wall silhouette. Remove the flat violet orbit from the hall portal. |
-| 36 | Eight elite types. Sidestep the Iron Duelist's lunge and second sweep, bait the Rampart into a wall, break the Standard Bearer's guard, or evade the Harpooner's tether. [Seven art references, the robe comparison and rig requirements](ART.md) cover the Mender, four provisional elites, pillar and gate post. The live meshes are local implementations. Final Tripo conversions remain with the owner. |
+| 36 | Eight elite types. Sidestep the Iron Duelist's alternating two-hit combos, bait Rampart into a wall, break the Standard Bearer's guard or evade the Harpooner's tether. [Motion and artwork](ART.md) covers the four new elites, Mender and the two Void devices. |
 
 ### Void and run events
 
@@ -73,6 +74,6 @@ Open the offline guide at `Keeper-Abyss-Review/index.html` in the local workspac
 | 29 | Gatekeeper's first phase-two warning takes 144 ticks instead of 420 after the transition. Aim locks for the final 33. Flight still takes longer with distance. |
 | 30 | Graftheart leans into attacks. Thornback, Rootbinder and Briar Charger pressure different lanes while the boss can still be pinned. In paired scripted trials, long quiet intervals fell from 68 to 36 and all 12 pin attempts still worked. |
 | 31–34 | A solid Crown altar has working stairs. New dark eruption teeth retain their original timing. Bait a dash through a pillar for a visible stagger. The dark safety circle keeps its timing. The last phase adds [Broken Crown](CROWN.md), which sends a ring of teeth outward and recalls it through the same lanes. |
-| 24 | [15 original proposals and references](WANDS.md), with an offline picker for the owner. No candidate was added to the game. |
+| 24 | [15 original proposals and references](WANDS.md), with an offline picker for the owner. The later selection approved five [Keeper cards](MODIFIERS.md). Other proposals are outside this build. |
 
 See [verification notes](VERIFICATION.md) for the Windows build identity, test scope, save checks and remaining risks.
