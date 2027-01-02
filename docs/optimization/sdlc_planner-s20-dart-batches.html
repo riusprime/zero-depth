@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce steering work for untouched darts alongside piercing darts while keeping exact scalar results.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "S20 · Keep unaffected darts in batch steering",
+  "objective": "Test whether batching untouched darts reduces CPU cost in late Seekers fights.",
+  "current": "One recorded Pierce hit disables the native turn batch for every projectile.",
+  "evidence": "A surviving Pierce dart remembers actor IDs. Adjacent untouched darts still ask for ordinary hero ranks. Existing comparisons cannot show how many actually batch.",
+  "expected": "One successful native turn per eligible dart with a target. Preserve all personal choices and movement.",
+  "cause": "The bridge checks whether any history exists before looking up its owner.",
+  "path": "Twin Pierce launches six darts. ProjectileContacts.apply records the first hit. Next sweep, the struck dart uses personal selection while an untouched sibling asks for its volley rank. Both currently steer individually. Contacts can remove either dart before the next tick.",
+  "strategy": "Keep the native kernel intact. Admit a narrow mixed case only after measuring the remaining opportunity.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md. Run bash scripts/native/ensure.sh all with editors closed and ZD_NATIVE_PREBUILT unset. Check import and module paths. Use Git Bash on Windows.",
+  "exclusions": "No kernel, ledger, snapshot, caps, tick rate or rendering changes. No new campaign.",
+  "dependencies": "Use S00 comparisons. Refresh costs after S19. Separate S21 beam trials.",
+  "risks": "Confusing projectile IDs with row IDs or seeding ranks out of order can silently change hits.",
+  "recovery": "Restore the global veto, repeat the first divergent tick and recheck the same build.",
+  "notes": "The recorded Windows stress figures motivate a probe. They cannot attribute time to this branch. Earlier estimate · P3 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Select safe rows during mixed Pierce volleys",
+      "objective": "Batch only confirmed ordinary targets in original projectile order.",
+      "current": "NativeShots.sweep clears and enables seek_memo. _turn_direct rejects the entire pass on any sk_hit_row entry.",
+      "expected": "Use the existing target array as the success mask. Turn each targeted dart once. Personal and unhandled rows keep scalar behavior.",
+      "evidence": "The Pierce test fires three darts below n ≥ 4. The restored mixed fixture checks hashes without proving dispatch.",
+      "cause": "The veto avoids personal targeting errors. Simply deleting it would let hero ranks override hit exclusions.",
+      "ownership": "ProjectileContacts.apply → SeekerMods.on_hit appends sk_id and actor ID. Next tick resolve k = row_of(mx, p.ids[i]) via sk_pid. Removal compacts both stores independently. Never retain indices.",
+      "patterns": "Reuse PackedInt32Array.find, existing volley counts, Seekers._ranked and atomic ZdWorld.turn_darts.",
+      "approach": "Review #20 of 34 · Combat CPU. Measure mixed volleys again after simpler dart work. Batching may change the order of targets and hits. Only proceed for a distinct remaining cost. Read logs first. In a separate diagnostic pass count would-be eligible targets, personal calls by rank, refusals and mixed ticks in Roost and an authorized late Pierce room. Stop unchanged without repeated eligible work and measurable proj.steer cost.",
+      "changes": "In native_shots.gd replace only the history veto. On mixed passes, check every player homing shot and live Seeker row before writing any ranks. Require one nonempty key resolved by Modifiers.book(w).find(key) to direct Seekers with a positive count. Decline ambiguous keys, special movement or phases. Retain all other guards and the history-free path. In projectile store order keep a mapped dart scalar if F_CHILD is set or sk_hit_row.find(sk_id[k]) ≥ 0. Only ordinary rows use projectile ID modulo count. On each missing rank fill through count−1 as today.",
+      "constraints": "For mixed batches verify indexed column lengths, paired hit arrays, unique positive row IDs and unique live projectile bindings. Test (sk_kind[k] & KIND_MASK) == K_BALL because K_BALL is zero and flags can coexist. Queued and ring rows use PID zero. Decline malformed, missing or stale ownership without modifying state. Recheck after cull and restore.",
+      "edges": "Empty and unknown nonempty keys both fall back to the current bolt in Attacks.projectile_spec. A launching Mine can fill ranks before homing. Never preempt either. Leave target slots −1 unless a valid actor row exists. STRAIGHT (−2) skips homing, ordinary −1 permits nearest. Native seek_dart −1 invokes pick_reference.",
+      "fallback": "On mixed turn_darts false, discard the mask and speculative memo before scalar steering. Success skips scalar only for committed slots. Apply gravity once after steering unless held. Clear and disable memo before sweep. Restore the veto on any mismatch or negligible net gain.",
+      "shared": "Required input from S00. Use S00 matched windows. S19 is optional. Remeasure after it lands, fixing its revision across comparisons. If personal rank counts change, repair S20 eligibility and rerun S19 ties and allocation comparisons. Keep S21 Laser and LiveRail fixed. Split pooled Rail and Roost samples and refresh both controls. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S20, record scalar, seek95 and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Compare the combined build with its immediate predecessor and original control.",
+      "regression": "Extend test_seeker_mods.gd with Twin Pierce and off-axis targets. Seed one hit via on_hit on an isolated volley, with unequal row and projectile IDs. Also exercise real contacts and Split through removal and snapshot resume.",
+      "observations": "Compare original native scalar dispatch on mixed ticks and a separate native_dart_search=false reference. Reassert the switch after restore. Never time the disabled switch as baseline.",
+      "prohibited": "No new persistent lookup, tolerance, reordered contacts or save repair.",
+      "sources": [
+        {
+          "file": "src/sim/world/world.gd",
+          "line": 2123,
+          "anchor": "NativeShots.sweep(self)",
+          "why": "After interceptions, run phase six."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 37,
+          "anchor": "pp.begin(&\"proj.steer\")",
+          "why": "Measure the full steering phase."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 42,
+          "anchor": "var turned := _turn_direct(w)",
+          "why": "The memo starts empty and enabled."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 44,
+          "anchor": "var held := (turned.is_empty() or turned[i] \u003c 0) and ProjectileMoves.steer(w, i)  # Orbit first, homing, the way back",
+          "why": "Only unturned rows enter scalar steering."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 46,
+          "anchor": "StarfallKinds.bend_projectile(w, i, pull)",
+          "why": "Bend unheld shots after steering."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 48,
+          "anchor": "w.seek_memo.clear()",
+          "why": "Discard ranks before the sweep."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 96,
+          "anchor": "if ProjectileContacts.apply(w, i, at, Vector2(p.vel_x[i], p.vel_y[i]), t, actor, wall):",
+          "why": "Process contacts in order."
+        },
+        {
+          "file": "src/sim/combat/projectile_contacts.gd",
+          "line": 73,
+          "anchor": "SeekerMods.on_hit(w, i, best_actor)  # Pierce notes it, Ring, Split",
+          "why": "A hit can change future targeting."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 485,
+          "anchor": "s.sk_hit_row.append(s.sk_id[k])",
+          "why": "Append the stable row ID and actor ID."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 260,
+          "anchor": "return s.sk_pid.find(pid) if pid > 0 else -1",
+          "why": "Resolve the current projectile ID via sk_pid."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 305,
+          "anchor": "s.sk_hit_row.remove_at(q)",
+          "why": "Remove paired history by stable ID."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 555,
+          "anchor": "_remove(s, k)  # its dart is gone",
+          "why": "Purge dead projectiles during advance."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 616,
+          "anchor": "w, K_BALL | F_NOFOLLOW | (F_CHILD if child else 0), id, Vector2.ZERO, w.tick, 0, ang, root",
+          "why": "Children receive new live rows."
+        },
+        {
+          "file": "src/sim/combat/modifier_state.gd",
+          "line": 711,
+          "anchor": "sk_hit_row,",
+          "why": "History is hashed."
+        },
+        {
+          "file": "src/sim/core/world_snapshot.gd",
+          "line": 71,
+          "anchor": "&\"seek_memo\":",
+          "why": "Memo is transient."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 124,
+          "anchor": "or not w.mx.sk_hit_row.is_empty()",
+          "why": "Global history veto."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 151,
+          "anchor": "and not (m & (SeekerMods.MINE | SeekerMods.ORBIT | SeekerMods.HALO))",
+          "why": "Exclude phased specs."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 159,
+          "anchor": "if row >= 0 and w.mx.sk_kind[row] & SeekerMods.F_CHILD:",
+          "why": "Existing child gate."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 163,
+          "anchor": "Seekers._ranked(w, count - 1, true)",
+          "why": "Fill shared ranks only on demand."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 170,
+          "anchor": "if not targets.is_empty() and not w.native.turn_darts(p, w.actors, targets):",
+          "why": "Discard targets on refusal."
+        },
+        {
+          "file": "src/sim/combat/attacks.gd",
+          "line": 1079,
+          "anchor": "return Modifiers.bolt(w)",
+          "why": "A missing key can still yield Seekers."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 372,
+          "anchor": "var want := Seekers.target(w, pi)",
+          "why": "Mine release can request a rank before homing."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 396,
+          "anchor": "var q := s.sk_hit_row.find(rid)",
+          "why": "History membership controls personal targeting."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 414,
+          "anchor": "return pick_reference(w.actors, nearby, at, skip, hit, rank)",
+          "why": "S19 refusal calls the script oracle."
+        },
+        {
+          "file": "src/sim/combat/seekers.gd",
+          "line": 53,
+          "anchor": "if picked != SeekerMods.NO_PICK:",
+          "why": "Only NO_PICK permits shared targeting."
+        },
+        {
+          "file": "src/sim/combat/seekers.gd",
+          "line": 88,
+          "anchor": "w.seek_memo[r] = -1 if ids.is_empty() else ids[r % ids.size()]",
+          "why": "One fill can replace lower ranks."
+        },
+        {
+          "file": "src/sim/combat/projectile_moves.gd",
+          "line": 114,
+          "anchor": "if best == Seekers.STRAIGHT:  # No enemy left for it to seek",
+          "why": "STRAIGHT suppresses generic homing."
+        },
+        {
+          "file": "src/sim/combat/projectile_moves.gd",
+          "line": 117,
+          "anchor": "best = _nearest(w, at, HOME_M)",
+          "why": "Unresolved ordinary targets can seek locally."
+        },
+        {
+          "file": "src/sim/ai/starfall_kinds.gd",
+          "line": 154,
+          "anchor": "var b := bend(ns, Vector2(p.pos_x[pi], p.pos_y[pi]), v)",
+          "why": "Gravity reads current velocity."
+        },
+        {
+          "file": "native/src/zd_shots.cpp",
+          "line": 263,
+          "anchor": "if (k >= ax.size() || step[i] \u003c= 0) {",
+          "why": "A bad late target can refuse the whole batch."
+        },
+        {
+          "file": "native/src/zd_shots.cpp",
+          "line": 270,
+          "anchor": "p->set(names_.vel_x, vx);",
+          "why": "Commit copied velocities only on success."
+        },
+        {
+          "file": "native/src/zd_shots.cpp",
+          "line": 287,
+          "anchor": "int ZdWorld::seek_dart(Object *actors, const PackedInt32Array &nearby, Vector2 at,",
+          "why": "S19 personal selector."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 236,
+          "anchor": "LiveRail.cast(w, spec, beams, full)",
+          "why": "S21 alternate Rail workload."
+        },
+        {
+          "file": "tests/unit/sim/test_seeker_mods.gd",
+          "line": 235,
+          "anchor": "[3, 3, 3, 0],",
+          "why": "Three darts miss the four-projectile threshold."
+        },
+        {
+          "file": "tests/unit/sim/test_seeker_mods.gd",
+          "line": 412,
+          "anchor": "var cards := [&\"gun_twin\", &\"gun_echo\", &\"gun_ring\", &\"split_shot\", &\"gun_pierce\"]",
+          "why": "Reuse Twin, Echo, Pierce and Split with restore."
+        },
+        {
+          "file": "tests/unit/sim/test_seekers.gd",
+          "line": 271,
+          "anchor": "var a := _world([&\"gun_twin\", &\"gun_rapid_fire\"], SPREAD)",
+          "why": "Repeat volley comparison lacks Pierce."
+        },
+        {
+          "file": "tests/unit/native/test_native_shots.gd",
+          "line": 240,
+          "anchor": "var got: int = w.native.seek_dart(a, nearby, at, Seekers.SEEK_M, skip, hit, rank)",
+          "why": "Scalar native reference check."
+        },
+        {
+          "file": "tests/unit/sim/test_starfall_kinds.gd",
+          "line": 184,
+          "anchor": "_enemy(w, KIND.GRAVITY_NODE, Vector2(6, -3))",
+          "why": "Real Gravity Node fixture."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "GUT file selection."
+        },
+        {
+          "file": "scripts/checks/late_build_battle.gd",
+          "line": 74,
+          "anchor": "if not _grant(&\"gun_homing\" if recipe == RAIL else &\"gun_pierce\", 1):",
+          "why": "Roost grants Pierce."
+        },
+        {
+          "file": "scripts/checks/late_build_meter.gd",
+          "line": 107,
+          "anchor": "# These Seekers have no echo, trigger, split or repeat. ShotCap spends",
+          "why": "Roost omits Split."
+        },
+        {
+          "file": "scripts/checks/late_build_meter.gd",
+          "line": 177,
+          "anchor": "for ev in w.events_since(_event_cursor):",
+          "why": "Ordered events before aggregation."
+        },
+        {
+          "file": "scripts/checks/late_build_replay.gd",
+          "line": 168,
+          "anchor": "var checkpoint := detailed and _fight.clock % 60 == 0",
+          "why": "Hash every 60 ticks in verify mode."
+        },
+        {
+          "file": "scripts/checks/shot_phases.gd",
+          "line": 92,
+          "anchor": "w.phase_probe = timer",
+          "why": "Attach the existing phase timer."
+        },
+        {
+          "file": "src/app/perf_breakdown.gd",
+          "line": 19,
+          "anchor": "us[k] = int(us.get(k, 0)) + Time.get_ticks_usec() - int(_open[k])",
+          "why": "Accumulate steering microseconds outside the simulation."
+        },
+        {
+          "file": "src/sim/combat/seeker_mods.gd",
+          "line": 54,
+          "anchor": "const K_BALL := 0",
+          "why": "Classify flagged live rows by masked kind."
+        },
+        {
+          "file": "src/sim/combat/attacks.gd",
+          "line": 1076,
+          "anchor": "var s := Modifiers.book(w).find(key)",
+          "why": "A direct book lookup distinguishes known keys before fallback."
+        }
+      ],
+      "watch": [
+        "src/sim/world/world.gd",
+        "src/sim/world/native_shots.gd",
+        "src/sim/combat/projectile_contacts.gd",
+        "src/sim/combat/seeker_mods.gd",
+        "src/sim/combat/modifier_state.gd",
+        "src/sim/core/world_snapshot.gd",
+        "src/sim/combat/attacks.gd",
+        "src/sim/combat/seekers.gd",
+        "src/sim/combat/projectile_moves.gd",
+        "src/sim/ai/starfall_kinds.gd",
+        "native/src/zd_shots.cpp",
+        "src/sim/combat/laser.gd",
+        "tests/unit/sim/test_seeker_mods.gd",
+        "tests/unit/sim/test_seekers.gd",
+        "tests/unit/native/test_native_shots.gd",
+        "tests/unit/sim/test_starfall_kinds.gd",
+        "scripts/ci/gut_shard.sh",
+        "scripts/checks/late_build_battle.gd",
+        "scripts/checks/late_build_meter.gd",
+        "scripts/checks/late_build_replay.gd",
+        "scripts/checks/shot_phases.gd",
+        "src/sim/world/projectile_store.gd",
+        "tests/support/mx4_world.gd",
+        "src/sim/combat/live_rail.gd",
+        "project.godot",
+        "src/app/perf_breakdown.gd",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Mixed eligibility is positive and selective. Fallback, gravity and resumed play match scalar exactly.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "S19 personal targeting survives and S21 timings remain separate.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_seekers.gd,res://tests/unit/sim/test_seeker_mods.gd,res://tests/unit/native/test_native_shots.gd -gexit",
+          "expect": "Exit zero, three headers, 48 current tests plus additions, no skips or errors. Compare per-tick velocity bytes, positions, life, ledgers, events, RNG and hashes through resume. Memo empty and off between ticks.",
+          "false_pass": "All rows remain scalar.",
+          "control": "On a separate world call _turn_direct once with memo enabled. Baseline returns empty. Candidate selects an untouched sibling and excludes hit rows and children. Trace turns by ID with real gravity and a held Mine control.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Isolate three versus four projectiles, absent targets, empty, unknown or differing keys, orphan history, malformed lengths and duplicate IDs. Give native turn_darts a full mask with valid first and invalid last targets. Force false at _turn_direct with a scoped double.",
+          "expect": "Unsafe mixed inputs return empty before memo writes. No shared target still allows generic nearest. Refusal commits nothing and clears provisional ranks. Fallback matches one scalar pass.",
+          "false_pass": "An invalid first slot misses partial writes.",
+          "control": "Prove slot one would turn. Include a dart near an enemy beyond hero reach. Place an unknown key after a valid candidate with Seekers active to catch premature rank writes. Exercise malformed data at the helper boundary only.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Trace S19 hits and Split children at ranks zero and one, including an exhausted target set. Force seek_dart −1 with a scoped double. Check S21 replay form tags.",
+          "expect": "Original personal calls, victim IDs and straight outcomes match pick_reference. Rail excluded.",
+          "false_pass": "Roost omits Split.",
+          "control": "Use the Split fixture and check actual child flags and skip IDs.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S20 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S20 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for scalar, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Mixed steering saves CPU without shifting stalls, or the measured stop leaves dispatch unchanged.",
+      "refs": [
+        "R1",
+        "C1",
+        "C2",
+        "C4"
+      ]
+    },
+    {
+      "text": "Target order and player experience survive on each build.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On both development hosts use the replay below with mode=timing. For this diagnostic only, attach PerfBreakdown.PhaseTimer to _fight.w.phase_probe after step 60. Compare cumulative proj.steer µs through 480, including eligibility. Alternate ≥3 matched S00 pairs. Separately replay quiet, dense and next portal windows with audio on Metal, fresh Boost export per docs/boost/README.md and Safe.",
+      "expect": "Clean REPLAY, 420 measured ticks. Median saving exceeds max(timer resolution, three-control range) with gains in both orders. Reject repeatable losses beyond noise in simulation, memory, presented p95/p99, worst, misses or first response.",
+      "false_pass": "Fewer projectiles reduce CPU.",
+      "control": "Match tick populations, settings, cap, cache and inputs. Remove probe edits. Verify actual presentation independently.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On both editors run \"$GODOT\" --path . --windowed --resolution 1600x900 --fixed-fps 60 -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=roost ticks=480 mode=verify shots=112,318 with fresh absolute OUT. Stop after five minutes. Watch and listen through Pierce, Split and Continue on each live target.",
+      "expect": "Exit zero, clean REPLAY, nine matching hashes, same trajectories, impacts, warnings, cues and controls.",
+      "false_pass": "Totals hide switched victims.",
+      "control": "Compare ordered damage events at meter.tick, visible hit frames and first restored input on identical builds except dispatch.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S20 trial use python3 docs/optimization/measure.py template S20 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:29:42.005165+00:00",
+      "reason": "Disambiguate refusal, absent targets and real phase timer setup while retaining both scalar and live controls.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mixed steering saves CPU without shifting stalls, or the measured stop leaves dispatch unchanged.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Target order and player experience survive on each build.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On both development hosts use PerfBreakdown.PhaseTimer as in shot_phases.gd around late_build_battle.gd steps 61–480 with Roost. Compare total proj.steer µs including eligibility. Alternate ≥3 matched S00 pairs. Separately replay quiet, dense and next portal windows with audio on Metal, fresh Boost export per docs/boost/README.md and Safe.",
+              "expect": "Median saving exceeds max(timer resolution, three-control range) with gains in both orders. Reject repeatable losses beyond noise in simulation, memory, presented p95/p99, worst, misses or first response.",
+              "false_pass": "Fewer projectiles reduce CPU.",
+              "control": "Match identical tick populations, settings, cap, cache and inputs. Verify real presentation without probes.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On both editors run \"$GODOT\" --path . --windowed --resolution 1600x900 --fixed-fps 60 -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=roost ticks=480 mode=verify shots=112,318 with fresh absolute OUT. Stop after five minutes. Watch and listen through Pierce, Split and Continue on each live target.",
+              "expect": "Exit zero, clean REPLAY, nine matching hashes, same trajectories, impacts, warnings, cues and controls.",
+              "false_pass": "Totals hide switched victims.",
+              "control": "Compare ordered damage events at meter.tick, visible hit frames and first restored input on identical builds except dispatch.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Mixed eligibility is positive and selective. Fallback, gravity and resumed play match scalar exactly.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 personal targeting survives and S21 timings remain separate.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_seekers.gd,res://tests/unit/sim/test_seeker_mods.gd,res://tests/unit/native/test_native_shots.gd -gexit",
+              "expect": "Exit zero, three headers, 48 current tests plus additions, no skips or errors. Compare per-tick velocity bytes, positions, life, ledgers, events, RNG and hashes through resume. Memo empty and off between ticks.",
+              "false_pass": "All rows remain scalar.",
+              "control": "Call _turn_direct only on a separate twin with memo enabled. Baseline returns empty. Candidate selects an untouched sibling and excludes hit rows and children. Trace turns by ID with real gravity and a held Mine control.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In isolated tests exercise three versus four projectiles, absent targets, empty or differing keys, orphan history, malformed column lengths and duplicated IDs. Pass a valid then out-of-range target to native turn_darts. Force false at the bridge with a test double.",
+              "expect": "Unsafe mixed calls return empty with untouched velocities and memo. Native refusal commits nothing. Valid fallback matches one scalar pass.",
+              "false_pass": "An invalid first slot misses partial writes.",
+              "control": "Make the first turn visibly change velocity in the valid pair. Test malformed data at the helper boundary only.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S19 hits and Split children at ranks zero and one, including an exhausted target set. Force seek_dart −1 with a scoped double. Check S21 replay form tags.",
+              "expect": "Original personal calls, victim IDs and straight outcomes match pick_reference. Rail excluded.",
+              "false_pass": "Roost omits Split.",
+              "control": "Use the Split fixture and check actual child flags and skip IDs.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:25.515091+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce steering work for untouched darts alongside piercing darts while keeping exact scalar results.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mixed steering saves CPU without shifting stalls, or the measured stop leaves dispatch unchanged.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Target order and player experience survive on each build.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On both development hosts use the replay below with mode=timing. For this diagnostic only, attach PerfBreakdown.PhaseTimer to _fight.w.phase_probe after step 60. Compare cumulative proj.steer µs through 480, including eligibility. Alternate ≥3 matched S00 pairs. Separately replay quiet, dense and next portal windows with audio on Metal, fresh Boost export per docs/boost/README.md and Safe.",
+              "expect": "Clean REPLAY, 420 measured ticks. Median saving exceeds max(timer resolution, three-control range) with gains in both orders. Reject repeatable losses beyond noise in simulation, memory, presented p95/p99, worst, misses or first response.",
+              "false_pass": "Fewer projectiles reduce CPU.",
+              "control": "Match tick populations, settings, cap, cache and inputs. Remove probe edits. Verify actual presentation independently.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On both editors run \"$GODOT\" --path . --windowed --resolution 1600x900 --fixed-fps 60 -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=roost ticks=480 mode=verify shots=112,318 with fresh absolute OUT. Stop after five minutes. Watch and listen through Pierce, Split and Continue on each live target.",
+              "expect": "Exit zero, clean REPLAY, nine matching hashes, same trajectories, impacts, warnings, cues and controls.",
+              "false_pass": "Totals hide switched victims.",
+              "control": "Compare ordered damage events at meter.tick, visible hit frames and first restored input on identical builds except dispatch.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Mixed eligibility is positive and selective. Fallback, gravity and resumed play match scalar exactly.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 personal targeting survives and S21 timings remain separate.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_seekers.gd,res://tests/unit/sim/test_seeker_mods.gd,res://tests/unit/native/test_native_shots.gd -gexit",
+              "expect": "Exit zero, three headers, 48 current tests plus additions, no skips or errors. Compare per-tick velocity bytes, positions, life, ledgers, events, RNG and hashes through resume. Memo empty and off between ticks.",
+              "false_pass": "All rows remain scalar.",
+              "control": "On a separate world call _turn_direct once with memo enabled. Baseline returns empty. Candidate selects an untouched sibling and excludes hit rows and children. Trace turns by ID with real gravity and a held Mine control.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Isolate three versus four projectiles, absent targets, empty or differing keys, orphan history, malformed lengths and duplicate IDs. Give native turn_darts a full mask with valid first and invalid last targets. Force false at _turn_direct with a scoped double.",
+              "expect": "Unsafe mixed inputs return empty before memo writes. No shared target still allows generic nearest. Refusal commits nothing and clears provisional ranks. Fallback matches one scalar pass.",
+              "false_pass": "An invalid first slot misses partial writes.",
+              "control": "Prove slot one would turn. Include a dart near an enemy beyond hero reach. Exercise malformed data at the helper boundary only.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S19 hits and Split children at ranks zero and one, including an exhausted target set. Force seek_dart −1 with a scoped double. Check S21 replay form tags.",
+              "expect": "Original personal calls, victim IDs and straight outcomes match pick_reference. Rail excluded.",
+              "false_pass": "Roost omits Split.",
+              "control": "Use the Split fixture and check actual child flags and skip IDs.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:52.661234+00:00",
+      "reason": "At 4ab06365b, S20 retains performance, quality and baseline checks. Check mixed readers before the first rank write and exercise a late unknown key on the fallback path.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Mixed eligibility is positive and selective. Fallback, gravity and resumed play match scalar exactly.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 personal targeting survives and S21 timings remain separate.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_seekers.gd,res://tests/unit/sim/test_seeker_mods.gd,res://tests/unit/native/test_native_shots.gd -gexit",
+              "expect": "Exit zero, three headers, 48 current tests plus additions, no skips or errors. Compare per-tick velocity bytes, positions, life, ledgers, events, RNG and hashes through resume. Memo empty and off between ticks.",
+              "false_pass": "All rows remain scalar.",
+              "control": "On a separate world call _turn_direct once with memo enabled. Baseline returns empty. Candidate selects an untouched sibling and excludes hit rows and children. Trace turns by ID with real gravity and a held Mine control.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Isolate three versus four projectiles, absent targets, empty or differing keys, orphan history, malformed lengths and duplicate IDs. Give native turn_darts a full mask with valid first and invalid last targets. Force false at _turn_direct with a scoped double.",
+              "expect": "Unsafe mixed inputs return empty before memo writes. No shared target still allows generic nearest. Refusal commits nothing and clears provisional ranks. Fallback matches one scalar pass.",
+              "false_pass": "An invalid first slot misses partial writes.",
+              "control": "Prove slot one would turn. Include a dart near an enemy beyond hero reach. Exercise malformed data at the helper boundary only.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S19 hits and Split children at ranks zero and one, including an exhausted target set. Force seek_dart −1 with a scoped double. Check S21 replay form tags.",
+              "expect": "Original personal calls, victim IDs and straight outcomes match pick_reference. Rail excluded.",
+              "false_pass": "Roost omits Split.",
+              "control": "Use the Split fixture and check actual child flags and skip IDs.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S20 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S20 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for scalar, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.237879+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce steering work for untouched darts alongside piercing darts while keeping exact scalar results.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mixed steering saves CPU without shifting stalls, or the measured stop leaves dispatch unchanged.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Target order and player experience survive on each build.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On both development hosts use the replay below with mode=timing. For this diagnostic only, attach PerfBreakdown.PhaseTimer to _fight.w.phase_probe after step 60. Compare cumulative proj.steer µs through 480, including eligibility. Alternate ≥3 matched S00 pairs. Separately replay quiet, dense and next portal windows with audio on Metal, fresh Boost export per docs/boost/README.md and Safe.",
+              "expect": "Clean REPLAY, 420 measured ticks. Median saving exceeds max(timer resolution, three-control range) with gains in both orders. Reject repeatable losses beyond noise in simulation, memory, presented p95/p99, worst, misses or first response.",
+              "false_pass": "Fewer projectiles reduce CPU.",
+              "control": "Match tick populations, settings, cap, cache and inputs. Remove probe edits. Verify actual presentation independently.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On both editors run \"$GODOT\" --path . --windowed --resolution 1600x900 --fixed-fps 60 -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=roost ticks=480 mode=verify shots=112,318 with fresh absolute OUT. Stop after five minutes. Watch and listen through Pierce, Split and Continue on each live target.",
+              "expect": "Exit zero, clean REPLAY, nine matching hashes, same trajectories, impacts, warnings, cues and controls.",
+              "false_pass": "Totals hide switched victims.",
+              "control": "Compare ordered damage events at meter.tick, visible hit frames and first restored input on identical builds except dispatch.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S20 trial use python3 docs/optimization/measure.py template S20 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Mixed eligibility is positive and selective. Fallback, gravity and resumed play match scalar exactly.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 personal targeting survives and S21 timings remain separate.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_seekers.gd,res://tests/unit/sim/test_seeker_mods.gd,res://tests/unit/native/test_native_shots.gd -gexit",
+              "expect": "Exit zero, three headers, 48 current tests plus additions, no skips or errors. Compare per-tick velocity bytes, positions, life, ledgers, events, RNG and hashes through resume. Memo empty and off between ticks.",
+              "false_pass": "All rows remain scalar.",
+              "control": "On a separate world call _turn_direct once with memo enabled. Baseline returns empty. Candidate selects an untouched sibling and excludes hit rows and children. Trace turns by ID with real gravity and a held Mine control.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Isolate three versus four projectiles, absent targets, empty, unknown or differing keys, orphan history, malformed lengths and duplicate IDs. Give native turn_darts a full mask with valid first and invalid last targets. Force false at _turn_direct with a scoped double.",
+              "expect": "Unsafe mixed inputs return empty before memo writes. No shared target still allows generic nearest. Refusal commits nothing and clears provisional ranks. Fallback matches one scalar pass.",
+              "false_pass": "An invalid first slot misses partial writes.",
+              "control": "Prove slot one would turn. Include a dart near an enemy beyond hero reach. Place an unknown key after a valid candidate with Seekers active to catch premature rank writes. Exercise malformed data at the helper boundary only.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S19 hits and Split children at ranks zero and one, including an exhausted target set. Force seek_dart −1 with a scoped double. Check S21 replay form tags.",
+              "expect": "Original personal calls, victim IDs and straight outcomes match pick_reference. Rail excluded.",
+              "false_pass": "Roost omits Split.",
+              "control": "Use the Split fixture and check actual child flags and skip IDs.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S20 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S20 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for scalar, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

@@ -18,6 +18,7 @@ const AssetJob := preload("../asset_job.gd")
 
 static var _kept: Array = []
 static var _common_task := AssetJob.new()
+static var _after_models := Callable()
 static var _kit_pending := false
 static var _stop_models := Semaphore.new()
 
@@ -87,6 +88,7 @@ static func warm_devices(ids: Array[StringName]) -> void:
 ## it runs, so whatever reads these caches first (the hub, a floor's load, the Playground) waits for common_done().
 static func warm_common() -> void:
 	_warm_shared(true, false, true)
+	_after_models = Callable()
 
 
 ## Background file reads can outlive the title. A surface compilation
@@ -103,13 +105,14 @@ static func stop_boot() -> void:
 
 
 ## Starts warm_common() on a dedicated loader (main thread only; once).
-static func start_common(prefetch := Callable()) -> void:
+static func start_common(prefetch := Callable(), after_models := Callable()) -> void:
 	if not _common_task.active():
 		# GradientTexture2D enqueues a main-thread update at creation. Allocate
 		# its RID here before a hall worker asks for the first material. The
 		# deferred upload can then replace that RID's contents safely.
 		FxTextures.soft_dot().get_rid()
 		_stop_models = Semaphore.new()
+		_after_models = after_models
 		_kit_pending = true
 		_common_task.start(_warm_hall.bind(prefetch), "boot_kit")
 
@@ -152,9 +155,19 @@ static func _warm_shared(kit: bool, shop: bool, boot := false) -> void:
 		if boot and _stop_models.try_wait():
 			return
 		EnemyModels.get_model(id)
+	# A Mac launch can prepare the now immutable enemies alongside the
+	# independent kit. Join before common_done publishes either cache.
+	var extra: AssetJob
+	if boot and _after_models.is_valid():
+		if _stop_models.try_wait():
+			return
+		extra = AssetJob.new()
+		extra.start(_after_models, "first_floor_assets")
 	LoopDevice.warm_model()
 	AscensionPortal.warm_model()
 	_warm_kit(kit, shop, boot)
+	if extra != null:
+		extra.finish()
 
 
 static func _warm_hall(prefetch: Callable) -> void:

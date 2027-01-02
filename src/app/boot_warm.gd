@@ -9,6 +9,9 @@ extends Node
 ## the read is done. On later launches the hall can open after the first group. Floor builds wait
 ## for ViewWarmup.common_done(). A staged hall does not take input or step.
 
+const MacFloorWarm := preload("mac_floor_warm.gd")
+
+var _mac: MacFloorWarm
 var _prefetch: Callable
 var _preparing := false
 
@@ -19,13 +22,18 @@ static func start(main: Main, cold: bool) -> void:
 	var job := BootWarm.new()
 	if cold and DisplayServer.get_name() != "headless":
 		job._prefetch = main.loads.prefetch_content
+	if BootSplash.MacMetal.enabled():
+		job._mac = MacFloorWarm.new()
+		main.tree_exiting.connect(WorldViewRoot.drop_prebuilt)
+		AstralCardArt.warm_icons()
+		main.tree_exiting.connect(AstralCardArt.finish_icons)
 	main.add_child(job)
 
 
 func _ready() -> void:
 	name = "BootWarm"
 	add_to_group(BootSplash.WARM_GROUP)
-	ViewWarmup.start_common(_prefetch)
+	ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())
 
 
 ## A cold menu also waits for the real hall's first render.
@@ -45,6 +53,8 @@ func boot_warm_finish() -> bool:
 
 
 func _process(_delta: float) -> void:
+	if _mac != null and _mac.step(get_parent() as Main):
+		_mac = null
 	if _preparing or not ViewWarmup.hall_ready():
 		return
 	if _prefetch.is_valid():
@@ -54,7 +64,7 @@ func _process(_delta: float) -> void:
 			_preparing = true
 			await HubFlow.prepare(main)
 			_preparing = false
-	if ViewWarmup.common_done():
+	if _mac == null and ViewWarmup.common_done():
 		queue_free()
 
 

@@ -315,18 +315,36 @@ func _view(biome: BiomeDefinition) -> WorldViewRoot:
 	return v
 
 
+func _assert_dressing(stage: StageView, requested: bool) -> void:
+	assert_eq(stage._placements.is_empty(), not requested, "placements are opt-in per stage")
+	assert_null(stage._dress_plan)
+	assert_true(stage._shard_input.is_empty())
+	assert_true(stage._shard_placed.is_empty())
+	assert_true(stage._shard_surfaces.is_empty())
+	assert_gt(stage.shards.clusters.size(), 0)
+	assert_gt(stage.shards.room_meshes.size(), 0)
+	assert_eq(stage.shards.room_meshes.keys(), stage.shards._by_room.keys())
+
+
 func test_a_view_built_in_slices_is_the_view_built_in_one_call() -> void:
 	var warm := PackFx.warm_mode  # (VX-W: the session warms an id once; both builds must warm the same ids)
 	PackFx.warm_mode = &"load"
 	var repo := ContentRepository.load_all()
-	for c: Array in [[&"ruins", 7, 1], [&"night_rocks", 11, 2]]:
+	# The Market also places crystals, after its district has queued the stalls.
+	var cases := [[&"ruins", 7, 1], [&"night_rocks", 11, 2], [&"hanging_market", 7, 1]]
+	for c: Array in cases:
 		var biome: BiomeDefinition = repo.get_def(&"biomes", c[0])
 		var w := SaveLab.floor_world(c[1], c[2])
 		var reader := WorldReader.new(w)
 		var before := reader.state_hash()
 		var one := _view(biome)
+		var request_one := biome.id == &"ruins"
+		if request_one:
+			one.stage.retain_placements = true
 		one.setup(reader, biome.palette, 60.0)
 		var sliced := _view(biome)
+		if not request_one:
+			sliced.stage.retain_placements = true
 		var q := ViewBuildQueue.new()
 		sliced.queue_setup(q, reader, biome.palette, 60.0)
 		var frames := 0
@@ -334,6 +352,19 @@ func test_a_view_built_in_slices_is_the_view_built_in_one_call() -> void:
 			frames += 1
 			await get_tree().process_frame
 		assert_gt(frames, 3, "%s: the build took several frames" % c[0])
+		_assert_dressing(one.stage, request_one)
+		_assert_dressing(sliced.stage, not request_one)
+		var direct := one.stage.shards
+		var staged := sliced.stage.shards
+		assert_eq(
+			staged.clusters.size(), direct.clusters.size(), "%s: same crystal clusters" % c[0]
+		)
+		assert_eq(staged.room_meshes.keys(), direct.room_meshes.keys())
+		assert_eq(staged.room_fragments.keys(), direct.room_fragments.keys())
+		for room: int in direct.room_meshes:
+			var source: Mesh = direct.room_meshes[room].mesh
+			var copy: Mesh = staged.room_meshes[room].mesh
+			assert_eq(copy.surface_get_arrays(0), source.surface_get_arrays(0))
 		var a := PackedStringArray()
 		var b := PackedStringArray()
 		_paths(one, one, a)

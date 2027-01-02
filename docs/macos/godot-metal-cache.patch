@@ -1,0 +1,264 @@
+diff --git a/drivers/metal/metal_objects_shared.cpp b/drivers/metal/metal_objects_shared.cpp
+index c2572ad..603b704 100644
+--- a/drivers/metal/metal_objects_shared.cpp
++++ b/drivers/metal/metal_objects_shared.cpp
+@@ -802,7 +802,12 @@ void MDLazyLibrary::_load() {
+ 			"shader_name=%{public}s stage=%{public}s hash=%X",
+ 			_entry->name.get_data(), SHADER_STAGE_NAMES[_entry->stage], _entry->key.short_sha());
+ 	NS::Error *error = nullptr;
+-	_library = NS::TransferPtr(_device->newLibrary(_source.get(), _options.get(), &error));
++#ifdef MACOS_ENABLED
++	_library = NS::TransferPtr(_entry->owner._load_cached_library(_entry->key, _source.get(), _options.get()));
++#endif
++	if (!_library) {
++		_library = NS::TransferPtr(_device->newLibrary(_source.get(), _options.get(), &error));
++	}
+ 	os_signpost_interval_end(LOG_INTERVALS, compile_id, "shader_compile");
+ 	_error = error;
+ 	_device = nullptr;
+diff --git a/drivers/metal/rendering_device_driver_metal.cpp b/drivers/metal/rendering_device_driver_metal.cpp
+index f5db66e..ef9563d 100644
+--- a/drivers/metal/rendering_device_driver_metal.cpp
++++ b/drivers/metal/rendering_device_driver_metal.cpp
+@@ -52,6 +52,7 @@
+ 
+ #include "core/config/engine.h"
+ #include "core/config/project_settings.h"
++#include "core/io/file_access.h"
+ #include "core/io/marshalls.h"
+ #include "core/os/os.h"
+ #include "core/string/ustring.h"
+@@ -1243,6 +1244,11 @@ RDD::ShaderID RenderingDeviceDriverMetal::shader_create_from_container(const Ref
+ #endif
+ 					binary);
+ 		} else {
++			// MDLazyLibrary retains the options. Do not let a later stage
++			// change the vertex position invariance before compilation.
++			if (cache_lazy_libraries) {
++				options = NS::TransferPtr(options->copy());
++			}
+ 			options->setPreserveInvariance(shader_data.is_position_invariant);
+ #if __MAC_OS_X_VERSION_MIN_REQUIRED >= 150000 || __IPHONE_OS_VERSION_MIN_REQUIRED >= 180000 || __TV_OS_VERSION_MIN_REQUIRED >= 180000 || defined(VISIONOS_ENABLED)
+ 			options->setMathMode(MTL::MathModeFast);
+@@ -1637,14 +1643,99 @@ String RenderingDeviceDriverMetal::_pipeline_get_cache_path() const {
+ 	return path;
+ }
+ 
++#if defined(MACOS_ENABLED)
++static NS::URL *metal_archive_url(const String &p_path) {
++	return NS::URL::fileURLWithPath(NS::String::string(p_path.utf8().get_data(), NS::UTF8StringEncoding));
++}
++
++// Called under MDLazyLibrary's per-library lock. Capture only stages that
++// reach a pipeline, using the same options when looking up their binaries.
++MTL::Library *RenderingDeviceDriverMetal::_load_cached_library(const SHA256Digest &p_key, NS::String *p_source, MTL::CompileOptions *p_options) {
++	if (metal_library_dir.is_empty()) {
++		return nullptr;
++	}
++	uint32_t version = p_options->languageVersion();
++	bool logging = false;
++	if (__builtin_available(macOS 15.0, *)) {
++		logging = p_options->enableLogging();
++	}
++	String name = String::hex_encode_buffer(p_key.data, SHA256Digest::serialized_size()) +
++			"." + itos(version >> 16) + "." + itos(version & 0xffff) +
++			(p_options->preserveInvariance() ? ".i" : ".n") + (logging ? ".log" : ".std");
++	String path = metal_library_dir.path_join(name);
++	if (!capture_msl && FileAccess::exists(path + ".metallib")) {
++		NS::Error *error = nullptr;
++		MTL::Library *library = device->newLibrary(metal_archive_url(path + ".metallib"), &error);
++		if (library) {
++			binary_loads.increment();
++			return library;
++		}
++		WARN_PRINT("Metal library rejected, compiling from source: " + path);
++	}
++	// A later pass may reach additional variants. Keep those sources for
++	// the next compiler pass, but never write files during ordinary play.
++	if (capture_msl || !archive_output.is_empty()) {
++		MutexLock lock(archive_mutex);
++		path += ".metal";
++		if (!FileAccess::exists(path)) {
++			Ref<FileAccess> file = FileAccess::open(path, FileAccess::WRITE);
++			ERR_FAIL_COND_V_MSG(file.is_null(), nullptr, "Cannot write Metal source: " + path);
++			const char *source = p_source->utf8String();
++			ERR_FAIL_COND_V_MSG(!file->store_buffer((const uint8_t *)source, strlen(source)), nullptr, "Incomplete Metal source: " + path);
++		}
++	}
++	source_loads.increment();
++	return nullptr;
++}
++#endif
++
+ bool RenderingDeviceDriverMetal::pipeline_cache_create(const Vector<uint8_t> &p_data) {
++#if defined(MACOS_ENABLED)
++	// Only the main rendering device gets this callback. Metal owns the file
++	// format and uses URLs, so leave Godot's periodic Vulkan blob writer off.
++	if (Engine::get_singleton()->is_editor_hint() || Engine::get_singleton()->is_project_manager_hint() ||
++			!GLOBAL_DEF("rendering/rendering_device/pipeline_cache/metal_archive", false).booleanize() ||
++			OS::get_singleton()->get_environment("ZD_METAL_CACHE") == "0") {
++		return false;
++	}
++	// A pipeline archive does not prevent eager compilation of every MSL
++	// library. Resolve only the libraries requested by this game launch.
++	if (OS::get_singleton()->get_environment("GODOT_MTL_SHADER_LOAD_STRATEGY").is_empty()) {
++		_shader_load_strategy = ShaderLoadStrategy::LAZY;
++	}
++	cache_lazy_libraries = _shader_load_strategy == ShaderLoadStrategy::LAZY;
++	print_line(cache_lazy_libraries ? "Metal shader libraries: lazy" : "Metal shader libraries: immediate");
++	if (cache_lazy_libraries) {
++		metal_library_dir = OS::get_singleton()->get_user_data_dir().path_join("metal/libraries-v1");
++		capture_msl = OS::get_singleton()->get_environment("ZD_METAL_CAPTURE") == "1";
++		if (capture_msl) {
++			return false;
++		}
++	}
++	String input = OS::get_singleton()->get_user_data_dir().path_join("metal/biomes.metallib");
++	archive_output = OS::get_singleton()->get_environment("ZD_METAL_RECORD");
++	// Never extend a loaded archive. Metal can crash when serializing it.
++	if (!archive_output.is_empty() || !FileAccess::exists(input)) {
++		if (archive_output.is_empty()) {
++			print_verbose("Metal archive not prepared. Compiling normally.");
++			return false;
++		}
++		input = String();
++	}
++	archive_probe = OS::get_singleton()->get_environment("ZD_METAL_PROBE") == "1";
++	NS::SharedPtr<MTL::BinaryArchiveDescriptor> desc = NS::TransferPtr(MTL::BinaryArchiveDescriptor::alloc()->init());
++	if (!input.is_empty()) {
++		desc->setUrl(metal_archive_url(input));
++	}
++	NS::Error *error = nullptr;
++	archive = NS::TransferPtr(device->newBinaryArchive(desc.get(), &error));
++	if (!archive) {
++		WARN_PRINT("Metal archive unavailable, compiling normally: " + (error ? String::utf8(error->localizedDescription()->utf8String()) : input));
++	} else if (!input.is_empty()) {
++		print_line("Metal archive loaded: " + input);
++	}
++#endif
+ 	return false;
+-	// TODO: Convert to metal-cpp when pipeline caching is re-enabled
+-	// CharString path = _pipeline_get_cache_path().utf8();
+-	// NS::SharedPtr<MTL::BinaryArchiveDescriptor> desc = NS::TransferPtr(MTL::BinaryArchiveDescriptor::alloc()->init());
+-	// NS::Error *error = nullptr;
+-	// archive = NS::TransferPtr(device->newBinaryArchive(desc.get(), &error));
+-	// return true;
+ }
+ 
+ void RenderingDeviceDriverMetal::pipeline_cache_free() {
+@@ -2256,19 +2347,29 @@ RDD::PipelineID RenderingDeviceDriverMetal::render_pipeline_create(
+ 	if (arc) {
+ 		NS::SharedPtr<NS::Array> archives = NS::TransferPtr(NS::Array::array(reinterpret_cast<NS::Object *const *>(&arc), 1)->retain());
+ 		desc->setBinaryArchives(archives.get());
+-		if (archive_fail_on_miss) {
++		if (archive_fail_on_miss || archive_probe) {
+ 			options |= MTL::PipelineOptionFailOnBinaryArchiveMiss;
+ 		}
+ 	}
+ 
+ 	NS::Error *error = nullptr;
+ 	pipeline->state = NS::TransferPtr(device->newRenderPipelineState(desc.get(), options, nullptr, &error));
++	if (arc && archive_probe) {
++		if (pipeline->state) {
++			archive_hits.increment();
++		} else {
++			archive_misses.increment();
++			error = nullptr;
++			pipeline->state = NS::TransferPtr(device->newRenderPipelineState(desc.get(), MTL::PipelineOptionNone, nullptr, &error));
++		}
++	}
+ 	pipeline->shader = shader;
+ 
+ 	ERR_FAIL_COND_V_MSG(error != nullptr, PipelineID(), String("error creating pipeline: ") + error->localizedDescription()->utf8String());
+ 	ERR_FAIL_COND_V_MSG(!pipeline->state, PipelineID(), "Failed to create render pipeline state");
+ 
+-	if (arc) {
++	if (arc && !archive_output.is_empty()) {
++		MutexLock lock(archive_mutex);
+ 		if (arc->addRenderPipelineFunctions(desc.get(), &error)) {
+ 			archive_count += 1;
+ 		} else {
+@@ -2348,13 +2449,22 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
+ 	if (arc) {
+ 		NS::SharedPtr<NS::Array> archives = NS::TransferPtr(NS::Array::array(reinterpret_cast<NS::Object *const *>(&arc), 1)->retain());
+ 		desc->setBinaryArchives(archives.get());
+-		if (archive_fail_on_miss) {
++		if (archive_fail_on_miss || archive_probe) {
+ 			options |= MTL::PipelineOptionFailOnBinaryArchiveMiss;
+ 		}
+ 	}
+ 
+ 	NS::Error *error = nullptr;
+ 	NS::SharedPtr<MTL::ComputePipelineState> state = NS::TransferPtr(device->newComputePipelineState(desc.get(), options, nullptr, &error));
++	if (arc && archive_probe) {
++		if (state) {
++			archive_hits.increment();
++		} else {
++			archive_misses.increment();
++			error = nullptr;
++			state = NS::TransferPtr(device->newComputePipelineState(desc.get(), MTL::PipelineOptionNone, nullptr, &error));
++		}
++	}
+ 	ERR_FAIL_COND_V_MSG(error != nullptr, PipelineID(), String("error creating pipeline: ") + error->localizedDescription()->utf8String());
+ 	ERR_FAIL_COND_V_MSG(!state, PipelineID(), "Failed to create compute pipeline state");
+ 
+@@ -2362,7 +2472,8 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
+ 	pipeline->compute_state.local = shader->local;
+ 	pipeline->shader = shader;
+ 
+-	if (arc) {
++	if (arc && !archive_output.is_empty()) {
++		MutexLock lock(archive_mutex);
+ 		if (arc->addComputePipelineFunctions(desc.get(), &error)) {
+ 			archive_count += 1;
+ 		} else {
+@@ -2888,6 +2999,23 @@ RenderingDeviceDriverMetal::RenderingDeviceDriverMetal(RenderingContextDriverMet
+ }
+ 
+ RenderingDeviceDriverMetal::~RenderingDeviceDriverMetal() {
++#if defined(MACOS_ENABLED)
++	if (!metal_library_dir.is_empty()) {
++		print_line("Metal libraries binary=" + itos(binary_loads.get()) + " source=" + itos(source_loads.get()));
++	}
++	// Shutdown joins the render workers before destroying the driver.
++	if (archive && !archive_output.is_empty() && archive_count > 0) {
++		NS::Error *error = nullptr;
++		if (archive->serializeToURL(metal_archive_url(archive_output), &error)) {
++			print_line("Metal archive recorded: " + itos(archive_count));
++		} else {
++			ERR_PRINT("Metal archive write failed: " + (error ? String::utf8(error->localizedDescription()->utf8String()) : archive_output));
++		}
++	}
++	if (archive && archive_probe) {
++		print_line("Metal archive hits=" + itos(archive_hits.get()) + " misses=" + itos(archive_misses.get()));
++	}
++#endif
+ 	for (KeyValue<SHA256Digest, ShaderCacheEntry *> &kv : _shader_cache) {
+ 		memdelete(kv.value);
+ 	}
+diff --git a/drivers/metal/rendering_device_driver_metal.h b/drivers/metal/rendering_device_driver_metal.h
+index 8e66000..3592f9a 100644
+--- a/drivers/metal/rendering_device_driver_metal.h
++++ b/drivers/metal/rendering_device_driver_metal.h
+@@ -99,7 +99,21 @@ protected:
+ 	RDD::FragmentDensityMapCapabilities fdm_capabilities;
+ 
+ 	NS::SharedPtr<MTL::BinaryArchive> archive;
++	String archive_output;
++	Mutex archive_mutex;
+ 	uint32_t archive_count = 0;
++	bool archive_probe = false;
++#ifdef MACOS_ENABLED
++	friend class MDLazyLibrary;
++	String metal_library_dir;
++	bool capture_msl = false;
++	SafeNumeric<uint32_t> binary_loads;
++	SafeNumeric<uint32_t> source_loads;
++	MTL::Library *_load_cached_library(const SHA256Digest &p_key, NS::String *p_source, MTL::CompileOptions *p_options);
++#endif
++	bool cache_lazy_libraries = false;
++	SafeNumeric<uint32_t> archive_hits;
++	SafeNumeric<uint32_t> archive_misses;
+ 	// DEV: When true, attempting to create a pipeline will fail if it cannot use the archive.
+ 	bool archive_fail_on_miss = false;
+ 

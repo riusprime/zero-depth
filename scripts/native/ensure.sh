@@ -9,6 +9,7 @@ mkdir -p build
 
 case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*) LIB="native/bin/zd_native.windows.template_debug.x86_64.dll" ;;
+Darwin) LIB="native/bin/zd_native.macos.template_debug.$(uname -m).dylib" ;;
 *) LIB="native/bin/zd_native.linux.template_debug.x86_64.so" ;;
 esac
 

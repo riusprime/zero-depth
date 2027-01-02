@@ -36,6 +36,7 @@ native/bin/
 native/godot-cpp/
 native/src/*.obj
 native/src/*.o
+native/src/*.os
 .sconsign*.dblite
 native/zd_native.gdextension
 native/zd_native.gdextension.uid

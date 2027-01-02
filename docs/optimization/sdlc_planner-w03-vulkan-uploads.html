@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to improve resource use and loading for this opportunity. Bound concurrent Vulkan upload pressure.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "W03 · Bound concurrent Vulkan upload pressure",
+  "objective": "Reduce proven simultaneous upload pressure without delaying control or disturbing the loading cover.",
+  "current": "Boost already paces selected Vulkan uploads.",
+  "evidence": "One final 4096² RGBA8 chain would be 85.33 MiB. Confirm format and overlap.",
+  "expected": "Verified caller pacing or a measured reason to keep present scheduling.",
+  "cause": "Staging remains private per worker.",
+  "path": "Final gate → boss_plan → cold GLB → texture initialization → hidden draw → actor pool.",
+  "strategy": "Measure actual overlap before changing producers.",
+  "constraints": "Windows · Vulkan Boost and Play Safe · P3 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Preserve personal profiles and previous exports.",
+  "exclusions": "No texture degradation, early GPU lookahead, larger worker pool, broad engine rewrite or Mac scheduling change.",
+  "dependencies": "W01 timings and variation. Reconcile delivered S01, S06, W04 and S23 changes.",
+  "risks": "Virtual queues can share hardware. Blocking can freeze shutdown.",
+  "recovery": "Restore the matching player set and retest shutdown.",
+  "notes": "Qualification awaits Windows hardware. Earlier estimate · P2 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Windows · Vulkan Boost and Play Safe",
+    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Trace, then pace only competing large reads",
+      "objective": "Prove which callers overlap and remove only costly concurrency on Windows Vulkan.",
+      "expected": "Report simultaneous bytes and waits by mode and device, plus a verified caller limit only if beneficial.",
+      "current": "At gate_6, queue_stage feeds floor_boss_kinds into queue_bosses. A Colossus cache miss loads its GLB on an AssetJob. The queue joins before body setup, first sync and hidden draw handoff. In the staged floor path, queue_pools reaches PackPrefill.wait_for_reads before _mount adds queue_stage and boss_plan. Those PackFx reads already drain ahead of that boss work.",
+      "evidence": "That queue already serializes bosses. PackFx.pump_requests caps submissions at two. A first-use miss in _scene can start another threaded read outside that cap and immediately wait. Neither model counts nor outstanding reads prove concurrent Vulkan uploads.",
+      "cause": "Each qualifying call requests 8 MiB beyond the decoded source and allocated destination. Busy fallback into ordinary staging could increase memory.",
+      "ownership": "Keep the complete patch predicate. Initial required_size including mips must exceed 32 MiB off main and render threads. Require immutable single-layer 2D RGBA8 UNORM or SRGB, no immediate flush and all existing sample, size, layout, driver and granularity guards. One private graphics-family virtual queue and buffer serve each worker. Fence every whole-width aligned strip before reuse. Publish the sampling barrier only after all mip bytes retire.",
+      "patterns": "Use W01 spans and Vulkan capture. If needed, add temporary patch-six guard, allocation, submit, wait and cleanup markers. Join request, path, thread, texture, mip, bytes, family and hardware queue index on one clock. PackFx is already at the 1,000-line gdlintrc limit. Keep a single owner call there. Isolate any shared allowance in the existing loading layer, with no change to unrelated effects. Distinguish the session pump from the explicit demand pump at PackPrefill. Pass the admission mode from the owner, with no presentation import of Main. Reconcile the fixed PackFx.background_workers hint with the actual possible worker occupancy including prior admissions and bypasses before PipelinePace computes its width. Avoid adding logic to the nearly full Main script.",
+      "approach": "Review #21 of 34 · Upload spikes. Require repeated Windows traces linking overlapping graphics uploads to memory pressure or missed frames. Limiting uploads can increase visible waits. Separate live scratch overlap from submitted strips. Align queue delay and fence spans with memory, faults and exposed waits. Change only for repeatable pressure or missed frames tied to overlapping qualifying workers. Missing attribution leaves qualification open.",
+      "changes": "Try admitting one proven large request at a time before decode. For competing PackFx reads, limit Windows zd_parallel Vulkan admissions in pump_requests after collections, before erasing queued paths. Only if a different overlapping producer is proven, test one shared owner-side allowance across pump_requests and ViewBuildQueue._step before _task.start. Carry the model path from queue_bosses, since the boss_models label alone cannot classify size. Reserve for identified large paths until start failure, terminal collection or join, including cancellation. Defer only independent background work, retry next frame and let mandatory demand proceed even if it breaks the trial limit. Count direct _scene starts as demand bypasses. Attribute a join of an existing request to its original start and release it once. Reject unsafe classification or delays at first use.",
+      "constraints": "Preserve graphics-family ownership, driver submit synchronization and queue allocation lock scope. Keep render access, shader priority, synchronous tools, queued image snapshots and Safe command draining. No admission lock across loading, submission or fence waits.",
+      "edges": "At window close signal the admission owner before awaiting loads.stop. Stop independent background starts only. Keep polling submitted reads. The PackPrefill wait and all work required by the active cover must bypass deferral and drain even during close. Never freeze a nonempty _queued or suspend ViewBuildQueue. After the cover drains, finish_reads clears unstarted paths and collects remaining submissions. Make direct tree exit and repeated cleanup idempotent. Setup failure can restart stock initialization only after prior strips retire. Submit rejection returns FAILED after cleanup. Unconfirmed retirement returns FAILED before freeing scratch. Pinned rendering_device.cpp lines 1823–1831 ignore the initializer result and return the RID. Never signal contention via FAILED or retry an unhealthy device. Keep deferred work in _queued. A rejected request must release its reservation, retain the previous failure path and never leave a phantom in-flight job.",
+      "fallback": "Discard unsafe or neutral trials. Restore prior PCK, player, DLL, archives and Safe launcher. Remove probes before final comparisons.",
+      "shared": "Required input from W01. Use W01 per-mode clocks and spread. If a probe counts worker fence time as player wait, correct W01 and rejoin against displayed control. If S01 shares final maps, reidentify actual backing images and retire redundant reservations. Exclude S06 RGBAF poses. Send revised compulsory peaks to W04 and rerun S23 admission with outstanding charges counted once. Reconcile S14 retirement with PackFx reads. Invalidate admission records only at actual collection and repeat the close-during-read case. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For W03, record stageMiB, fence and applicable common guardrails in the tracker. Use boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Revise scope and watched paths with the coordinator for any newly identified producer.",
+      "regression": "A deferred effect may force _scene to wait. Play Safe can require owner-side command processing during joins.",
+      "observations": "Compare lower-VRAM and reference devices. Include first Stone Sentinel restart, cold final trio and warm reuse.",
+      "prohibited": "No blocking token inside the driver, cross-family transfers, new upload threads, dropped mips or speculative uploads.",
+      "sources": [
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 2400,
+          "anchor": "tables.append_array(_w.final_fight.tables)",
+          "why": "Final encounter tables"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 441,
+          "anchor": "q.add(\"boss_plan\", ShaderWarmup.queue_bosses.bind(q, kinds, bosses))",
+          "why": "Covered boss plan"
+        },
+        {
+          "file": "src/presentation/world_view/colossus_avatar.gd",
+          "line": 129,
+          "anchor": "return &\"final_boss_colossus\"",
+          "why": "Concrete model key"
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 521,
+          "anchor": "q.add_next_render(\"boss_models\", BossModels.get_model.bind(body.model_id()))",
+          "why": "Read before owner setup"
+        },
+        {
+          "file": "src/presentation/world_view/boss_models.gd",
+          "line": 79,
+          "anchor": "var scene := load(path) as PackedScene",
+          "why": "Cold scene load"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 221,
+          "anchor": "_task.finish()",
+          "why": "Join before advancing"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 248,
+          "anchor": "_task.start(j[\"job\"], _task_name, j[\"work\"] == Work.THREAD)",
+          "why": "One active job per queue"
+        },
+        {
+          "file": "src/presentation/asset_job.gd",
+          "line": 41,
+          "anchor": "if _thread.is_alive() and RenderingServer.is_on_render_thread():",
+          "why": "Safe shutdown servicing"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 466,
+          "anchor": "warm.finished.connect(_keep_champions.bind(bosses.duplicate(), kinds), CONNECT_ONE_SHOT)",
+          "why": "Hidden draw handoff"
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_fx.gd",
+          "line": 923,
+          "anchor": "if busy >= IN_FLIGHT:",
+          "why": "Independent request limit"
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_fx.gd",
+          "line": 998,
+          "anchor": "_scenes[scene_path] = ResourceLoader.load_threaded_get(scene_path) as PackedScene",
+          "why": "Demand can wait"
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 388,
+          "anchor": "width, height, false, Image.FORMAT_RGBAF, data.to_byte_array()",
+          "why": "Float pose exclusion"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 296,
+          "anchor": "+\tif (required_size > (32U \u003c\u003c 20) && !Thread::is_main_thread() && Thread::get_caller_id() != render_thread_id &&",
+          "why": "Strict initial upload threshold"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 309,
+          "anchor": "+\t\tif (granule > 0 && granule \u003c= chunk_bytes / (texture->width * 4U)) {",
+          "why": "Granularity guard"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 326,
+          "anchor": "+\t\t\t\t\tupload_queue = driver->command_queue_create(main_queue_family);",
+          "why": "Graphics queue family"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 331,
+          "anchor": "+\t\t\t\tscratch.staging_buffer = driver->buffer_create(chunk_bytes, RDD::BUFFER_USAGE_TRANSFER_FROM_BIT, RDD::MEMORY_ALLOCATION_TYPE_CPU, 0);",
+          "why": "Private staging allocation"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 396,
+          "anchor": "+\t\t\t\t\t\t\tif (driver->fence_wait(scratch.command_fence) != OK) {",
+          "why": "Strip retirement"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 415,
+          "anchor": "+\t\t\tERR_FAIL_COND_V_MSG(unretired, FAILED, \"Vulkan did not retire the loading transfer.\");",
+          "why": "Failed wait retains in-flight memory"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 429,
+          "anchor": "+\t\t\tERR_FAIL_COND_V_MSG(submit_failed, FAILED, \"Vulkan rejected the loading transfer.\");",
+          "why": "Rejected submission cannot fall back"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 440,
+          "anchor": "+\t\t\t\t_flush_barriers_for_transfer_worker(&scratch);",
+          "why": "Sampling barrier after full completion"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 443,
+          "anchor": "+\t\t\t// On setup failure, any submitted strips have already retired and no sampling",
+          "why": "Recoverable fallback"
+        },
+        {
+          "file": "docs/boost/engine/Build.txt",
+          "line": 101,
+          "anchor": "git apply --check @patches",
+          "why": "Apply checked six-patch recipe"
+        },
+        {
+          "file": "docs/boost/README.md",
+          "line": 33,
+          "anchor": "| Godot upgrade or rendering patches | Review extension compatibility and pin changes first | Rebase the six patches, rebuild the template and native pair, refresh shader and pose data and validate the exported player |",
+          "why": "Renderer rebuild obligations"
+        },
+        {
+          "file": "docs/boost/GODOT_4_8.md",
+          "line": 105,
+          "anchor": "The tuned template keeps large initial background RGBA8 uploads on a queue in the graphics family. Each worker can have one 8 MiB strip in flight. Validate the full mip chain and confirm the cover keeps moving during a first restart with a Stone Sentinel. When investigating queue ownership, see [Vulkan synchronization](https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-queue-transfers). Keep driver and script working-set measurements separate.",
+          "why": "Mip and restart check"
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 46,
+          "anchor": "if ($actual -ne $expected) { Write-Warning 'Local template differs from the measured build. Verify the patch set and toolchain.' }",
+          "why": "Hash mismatch only warns"
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 106,
+          "anchor": "if ($Safe) { $runArgs += @('--render-thread', 'safe') }",
+          "why": "Safe mode switch"
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 306,
+          "anchor": "or main.run.final_fight != (index == 6)",
+          "why": "Final arena marker"
+        },
+        {
+          "file": "tests/unit/presentation/test_shader_warmup.gd",
+          "line": 240,
+          "anchor": "assert_eq(w.bosses, 2)",
+          "why": "Queued boss assertion"
+        },
+        {
+          "file": "tests/unit/presentation/test_pack_fx_session_warm.gd",
+          "line": 46,
+          "anchor": "PackFx.finish_reads()",
+          "why": "Shutdown collects started reads"
+        },
+        {
+          "file": "tests/unit/presentation/test_final_boss_views.gd",
+          "line": 107,
+          "anchor": "assert_false(BossModels.get_model(id).is_empty(), \"%s is installed\" % id)",
+          "why": "All three models present"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 150,
+          "anchor": "await loads.stop(get_tree())",
+          "why": "Close awaits the whole covered build before collecting final reads."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 64,
+          "anchor": "while busy() or preparing_hall or _retiring > 0 or not ViewWarmup.common_done():",
+          "why": "The close barrier still needs mandatory progress."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 96,
+          "anchor": "_view.queue_pools(q, _reader, _biome.palette)",
+          "why": "Effect demand precedes the staged boss queue."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 148,
+          "anchor": "_view.queue_stage(q, ArtLayers.palette_for(_biome.id, _biome.palette), half + 4.0)",
+          "why": "Only mounted views enqueue boss work here."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 613,
+          "anchor": "PackPrefill.wait_for_reads(q)",
+          "why": "The covered owner must be able to advance reads."
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_prefill.gd",
+          "line": 47,
+          "anchor": "q.add_next_draw(\"pack_reads\", wait_for_reads.bind(q))",
+          "why": "A frozen queued path would hold this loop forever."
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+          "line": 144,
+          "anchor": "PackFx.pump_requests()",
+          "why": "Session pumping can continue through close."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 97,
+          "anchor": "return int(_common_task.occupies_pool()) + PackFx.background_workers()",
+          "why": "The probe subtracts the background worker hint."
+        },
+        {
+          "file": "src/presentation/world_view/pipeline_pace.gd",
+          "line": 57,
+          "anchor": "_width = maxi(1, slots() - reserved - renderer)",
+          "why": "Probe width must account for admitted and bypassed workers."
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_fx.gd",
+          "line": 950,
+          "anchor": "return IN_FLIGHT if _background_reads and requests_queued() else 0",
+          "why": "A fixed reservation needs rechecking after any change to admission."
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_fx.gd",
+          "line": 997,
+          "anchor": "ResourceLoader.load_threaded_request(scene_path)",
+          "why": "Direct demand can submit outside the pump limit."
+        }
+      ],
+      "watch": [
+        "src/sim/world/world_reader.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/colossus_avatar.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/boss_models.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "src/presentation/asset_job.gd",
+        "src/presentation/world_view/vfx/pack_fx.gd",
+        "src/presentation/world_view/vat_bake.gd",
+        "docs/boost/engine/godot-loading.patch",
+        "docs/boost/engine/Build.txt",
+        "docs/boost/README.md",
+        "docs/boost/GODOT_4_8.md",
+        "scripts/export_boost.ps1",
+        "scripts/checks/measure_transitions.ps1",
+        "scripts/checks/transition_route.gd",
+        "tests/unit/presentation/test_shader_warmup.gd",
+        "tests/unit/presentation/test_pack_fx_session_warm.gd",
+        "tests/unit/presentation/test_final_boss_views.gd",
+        "docs/boost/engine/godot-template.json",
+        "scripts/Play Safe.cmd",
+        "scripts/prepare_windows_shaders.ps1",
+        "scripts/ci/gut_shard.sh",
+        "project.godot",
+        "export_presets.cfg",
+        "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip",
+        "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip",
+        "docs/boost/engine/godot-125355.patch",
+        "docs/boost/engine/godot-125324.patch",
+        "docs/boost/engine/godot-126350.patch",
+        "docs/boost/engine/godot-particle-visibility.patch",
+        "docs/boost/engine/godot-motion-init.patch",
+        "assets/models/bosses/final_boss_colossus.glb.import",
+        "assets/models/bosses/final_boss_prism.glb.import",
+        "assets/models/bosses/final_boss_nemesis.glb.import",
+        "gdlintrc",
+        "docs/boost/PLAYTESTS.md",
+        "src/app/main.gd",
+        "src/app/cover_loads.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/vfx/pack_prefill.gd",
+        "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/pipeline_pace.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "Reconcile W01 timing, S01 physical texture identity and available memory consumers against this build.",
+          "refs": [
+            "R1",
+            "C2"
+          ],
+          "why": "One shared backing image changes the request count and burst reserve."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual Verify manifest source 6b1d9928d, six patches and template. For diagnostic engine changes follow isolated Build.txt with reviewed hashes, reverse checks, version and driver checks. Use GODOT_4_8.md native setup and both fixtures. Refresh both shader ZIPs after renderer changes. Run pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin per isolated build.",
+          "expect": "Both fixtures report ok. Export exits zero with matching hashes, pose and shader counts.",
+          "false_pass": "An older template passes with a warning.",
+          "control": "Check hashes and import logs against reviewed inputs.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "& $GodotBin --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \"-gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_final_boss_views.gd\" -gexit",
+          "expect": "Exit zero. Verify queued handoff, exit collection and final models. Extend test_shader_warmup with deferred admission, explicit demand and close during the active cover.",
+          "false_pass": "Dummy rendering runs synchronously.",
+          "control": "Check three file headers, named assertions and no disabled warmup. Require live coverage separately. Force a multi-frame in-flight read in a controlled seam and assert progress while optional work stays deferred. Observe PipelinePace reservations before and after the change.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Seed 1239528712 -Hero blade -Floors 6 -Cap 60",
+          "expect": "Exit zero, release=true, gate_6 frames, FLOOR 6 and TRACE DONE.",
+          "false_pass": "Offscreen Dummy audio route skips first-run settings.",
+          "control": "Repeat with -Safe. Inspect actual threads, JSON, hashes and engine errors even on exit zero.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Align W01 traces. Inspect S01 scene bindings and GPU backing across final bodies. Compare cold uploads, reuse and S06 RGBAF. If none qualify, verify exclusion reasons for every large candidate.",
+          "expect": "Report actual multiplicity, updated W04 reserve and S23 fit if present. No float strips.",
+          "false_pass": "Three views alias one allocation.",
+          "control": "Check actual image identity and overlap times. Recompute affected peers after revisions.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Trace 4096 × 2048 RGBA8 without mips (32 MiB) and with mips, mapping failure after retirement, rejected submit and failed wait in source. For actual strips check rows = floor(8388608 / (4 × mip width × granule)) × granule, clipped at mip end.",
+          "expect": "Boundary bypasses. Eligible bytes match the source across mips. Only retired setup failures fall through.",
+          "false_pass": "A returned RID masks failure.",
+          "control": "Trace failure branches through texture_create independently. Reject added retries, premature frees or false completion.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual For any trial follow two confirmed competing reads and an unrelated small read. Quit during transfer, then repeat through first effect use. In Boost and Safe trigger window close with the large request active, another deferred and mandatory covered effects pending. Repeat by direct quit and at menu.",
+          "expect": "Background competitor defers, small reads proceed and ownership drains exactly once. On close no new independent work starts. Covered demand still drains, the owner joins each start once, and quit completes without timeout.",
+          "false_pass": "A cached request never contends.",
+          "control": "Verify initial misses, distinct worker intervals and no new demand wait. Compare first use of a deferred path with first use of an already submitted path. Only the former starts a new read. Without a trial record the observed stop condition. Verify the forced close reaches the waiting pump before the mount shortcut. Record last queue, bypass and collected path IDs.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect W03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for stageMiB, fence and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Reduce measured pressure or exposed delay without degrading play. Retain the baseline if concurrency is harmless.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "Preserve full visible detail, control, gameplay and clean shutdown in both modes.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Alternate at least three matched ordinary baseline and trial pairs per mode and device using W01 with audio, identical cap, hero, route and settings. Separate fresh, returning and OS cache states. Include late recorded combat.",
+      "expect": "Require a repeatable gain above baseline spread and clock error. Compare private bytes, local and nonlocal usage, faults, queue delays, input-to-control and p95, p99, worst frames and missed deadlines by phase.",
+      "false_pass": "A faster cover moves stalls into combat.",
+      "control": "Remove probes. Reject repeatable losses through first boss use, combat and return. Without a trial confirm the stop condition in repeated baseline traces.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On visible Boost and Play Safe inspect two portals, two death restarts, private Continue and all three final bodies. Close during a read and after idle.",
+      "expect": "Moving cover, walls, warnings, cues, first attack, restored tick and damage match. No hung exit, lost effects or validation errors.",
+      "false_pass": "A distant shot conceals corrupt mips or a launcher exits before the player.",
+      "control": "Compare near and distant frames and every mip in a separate GPU capture. Verify the child exits and Safe drains outstanding commands.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched W03 trial use python3 docs/optimization/measure.py template W03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:17:21.697317+00:00",
+      "reason": "Trace caller deferral separately from headless checks and retain a discriminating control when all real uploads bypass the strip path.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Reduce measured pressure or exposed delay without degrading play. Retain the baseline if concurrency is harmless.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve full visible detail, control, gameplay and clean shutdown in both modes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least two matched ordinary baseline and trial pairs per mode and device using W01 with audio, identical cap, hero, route and settings. Separate fresh, returning and OS cache states. Include late recorded combat.",
+              "expect": "Require a repeatable gain above baseline spread and clock error. Compare private bytes, local and nonlocal usage, faults, queue delays, input-to-control and p95, p99, worst frames and missed deadlines by phase.",
+              "false_pass": "A faster cover moves stalls into combat.",
+              "control": "Remove probes. Reject repeatable losses through first boss use, combat and return. Without a trial confirm the stop condition in repeated baseline traces.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On visible Boost and Play Safe inspect two portals, two death restarts, private Continue and all three final phases. Close during a read and after idle.",
+              "expect": "Walls, motion, cues, first attack, restored tick and damage match. No hung exit, lost effects or validation errors.",
+              "false_pass": "A distant shot conceals corrupt mips or a launcher exits before the player.",
+              "control": "Compare near and distant frames and every mip in a separate GPU capture. Verify the child exits and Safe drains outstanding commands.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Reconcile W01 timing, S01 physical texture identity and available memory consumers against this build.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One shared backing image changes the request count and burst reserve."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Verify manifest source 6b1d9928d, six patches and template. For diagnostic engine changes use isolated Build.txt recipe with separately reviewed patch hashes, reverse checks, version and driver checks. Follow GODOT_4_8.md native setup and both fixtures, refresh both shader ZIPs after renderer changes. Run pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin for each isolated build.",
+              "expect": "Both fixtures report ok. Export exits zero with matching hashes, pose and shader counts.",
+              "false_pass": "An older template passes with a warning.",
+              "control": "Resolve hash drift against reviewed inputs and inspect import logs. Keep measured originals.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "& $GodotBin --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \"-gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_final_boss_views.gd\" -gexit",
+              "expect": "Exit zero. Verify queued handoff, exit collection and final models.",
+              "false_pass": "Dummy rendering runs synchronously.",
+              "control": "Check three file headers, named assertions and no disabled warmup. Require live coverage separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Seed 1239528712 -Hero blade -Floors 6 -Cap 60",
+              "expect": "Exit zero, release=true, gate_6 frames, FLOOR 6 and TRACE DONE.",
+              "false_pass": "Offscreen Dummy audio route skips first-run settings.",
+              "control": "Repeat with -Safe. Inspect actual threads, JSON, hashes and engine errors even on exit zero.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Align each trace to W01. Inspect S01 scene bindings and GPU backing across three final bodies. Compare a confirmed large cold upload with reuse and RGBAF.",
+              "expect": "Report actual multiplicity, updated W04 reserve and S23 fit if present. No float strips.",
+              "false_pass": "Three views alias one allocation.",
+              "control": "Check underlying image identity and overlap timestamps. Recompute affected peers after revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trace the guard for 4096 × 2048 RGBA8 without mips (exactly 32 MiB) and with mips, a partial last strip, mapping failure after a retired strip, rejected submit and failed wait. In diagnostic capture follow actual copies to sampling. Check strip rows = floor(8388608 / (4 × mip width × granule)) × granule, clipped at mip end.",
+              "expect": "Boundary bypasses. Eligible bytes match the source across mips. Only retired setup failures fall through.",
+              "false_pass": "A returned RID masks failure.",
+              "control": "Trace failure branches through texture_create independently. Reject added retries, premature frees or false completion.",
+              "covers": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:18:18.836028+00:00",
+      "reason": "Reconcile shared export, allocation and shutdown paths across independent trials without coupling unrelated activations.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Reduce measured pressure or exposed delay without degrading play. Retain the baseline if concurrency is harmless.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve full visible detail, control, gameplay and clean shutdown in both modes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least two matched ordinary baseline and trial pairs per mode and device using W01 with audio, identical cap, hero, route and settings. Separate fresh, returning and OS cache states. Include late recorded combat.",
+              "expect": "Require a repeatable gain above baseline spread and clock error. Compare private bytes, local and nonlocal usage, faults, queue delays, input-to-control and p95, p99, worst frames and missed deadlines by phase.",
+              "false_pass": "A faster cover moves stalls into combat.",
+              "control": "Remove probes. Reject repeatable losses through first boss use, combat and return. Without a trial confirm the stop condition in repeated baseline traces.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On visible Boost and Play Safe inspect two portals, two death restarts, private Continue and all three final bodies. Close during a read and after idle.",
+              "expect": "Moving cover, walls, warnings, cues, first attack, restored tick and damage match. No hung exit, lost effects or validation errors.",
+              "false_pass": "A distant shot conceals corrupt mips or a launcher exits before the player.",
+              "control": "Compare near and distant frames and every mip in a separate GPU capture. Verify the child exits and Safe drains outstanding commands.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:40:31.481188+00:00",
+      "reason": "Distinguish already ordered reads, active cover demand and background admissions to preserve close progress and probe width.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Reconcile W01 timing, S01 physical texture identity and available memory consumers against this build.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One shared backing image changes the request count and burst reserve."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Verify manifest source 6b1d9928d, six patches and template. For diagnostic engine changes follow isolated Build.txt with reviewed hashes, reverse checks, version and driver checks. Use GODOT_4_8.md native setup and both fixtures. Refresh both shader ZIPs after renderer changes. Run pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin per isolated build.",
+              "expect": "Both fixtures report ok. Export exits zero with matching hashes, pose and shader counts.",
+              "false_pass": "An older template passes with a warning.",
+              "control": "Check hashes and import logs against reviewed inputs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "& $GodotBin --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \"-gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_final_boss_views.gd\" -gexit",
+              "expect": "Exit zero. Verify queued handoff, exit collection and final models.",
+              "false_pass": "Dummy rendering runs synchronously.",
+              "control": "Check three file headers, named assertions and no disabled warmup. Require live coverage separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Seed 1239528712 -Hero blade -Floors 6 -Cap 60",
+              "expect": "Exit zero, release=true, gate_6 frames, FLOOR 6 and TRACE DONE.",
+              "false_pass": "Offscreen Dummy audio route skips first-run settings.",
+              "control": "Repeat with -Safe. Inspect actual threads, JSON, hashes and engine errors even on exit zero.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Align W01 traces. Inspect S01 scene bindings and GPU backing across final bodies. Compare cold uploads, reuse and S06 RGBAF. If none qualify, verify exclusion reasons for every large candidate.",
+              "expect": "Report actual multiplicity, updated W04 reserve and S23 fit if present. No float strips.",
+              "false_pass": "Three views alias one allocation.",
+              "control": "Check actual image identity and overlap times. Recompute affected peers after revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trace 4096 × 2048 RGBA8 without mips (32 MiB) and with mips, mapping failure after retirement, rejected submit and failed wait in source. For actual strips check rows = floor(8388608 / (4 × mip width × granule)) × granule, clipped at mip end.",
+              "expect": "Boundary bypasses. Eligible bytes match the source across mips. Only retired setup failures fall through.",
+              "false_pass": "A returned RID masks failure.",
+              "control": "Trace failure branches through texture_create independently. Reject added retries, premature frees or false completion.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual For any trial follow two confirmed competing reads and an unrelated small read. Quit during transfer, then repeat through first effect use.",
+              "expect": "Background competitor defers, small reads proceed and ownership drains exactly once.",
+              "false_pass": "A cached request never contends.",
+              "control": "Verify initial misses, distinct worker intervals and no new demand wait. Without a trial record the observed stop condition.",
+              "covers": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:24.072952+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Bound concurrent Vulkan upload pressure.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Reduce measured pressure or exposed delay without degrading play. Retain the baseline if concurrency is harmless.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve full visible detail, control, gameplay and clean shutdown in both modes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three matched ordinary baseline and trial pairs per mode and device using W01 with audio, identical cap, hero, route and settings. Separate fresh, returning and OS cache states. Include late recorded combat.",
+              "expect": "Require a repeatable gain above baseline spread and clock error. Compare private bytes, local and nonlocal usage, faults, queue delays, input-to-control and p95, p99, worst frames and missed deadlines by phase.",
+              "false_pass": "A faster cover moves stalls into combat.",
+              "control": "Remove probes. Reject repeatable losses through first boss use, combat and return. Without a trial confirm the stop condition in repeated baseline traces.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On visible Boost and Play Safe inspect two portals, two death restarts, private Continue and all three final bodies. Close during a read and after idle.",
+              "expect": "Moving cover, walls, warnings, cues, first attack, restored tick and damage match. No hung exit, lost effects or validation errors.",
+              "false_pass": "A distant shot conceals corrupt mips or a launcher exits before the player.",
+              "control": "Compare near and distant frames and every mip in a separate GPU capture. Verify the child exits and Safe drains outstanding commands.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Reconcile W01 timing, S01 physical texture identity and available memory consumers against this build.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One shared backing image changes the request count and burst reserve."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Verify manifest source 6b1d9928d, six patches and template. For diagnostic engine changes follow isolated Build.txt with reviewed hashes, reverse checks, version and driver checks. Use GODOT_4_8.md native setup and both fixtures. Refresh both shader ZIPs after renderer changes. Run pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin per isolated build.",
+              "expect": "Both fixtures report ok. Export exits zero with matching hashes, pose and shader counts.",
+              "false_pass": "An older template passes with a warning.",
+              "control": "Check hashes and import logs against reviewed inputs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "& $GodotBin --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \"-gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_final_boss_views.gd\" -gexit",
+              "expect": "Exit zero. Verify queued handoff, exit collection and final models. Extend test_shader_warmup with deferred admission, explicit demand and close during the active cover.",
+              "false_pass": "Dummy rendering runs synchronously.",
+              "control": "Check three file headers, named assertions and no disabled warmup. Require live coverage separately. Force a multi-frame in-flight read in a controlled seam and assert progress while optional work stays deferred. Observe PipelinePace reservations before and after the change.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Seed 1239528712 -Hero blade -Floors 6 -Cap 60",
+              "expect": "Exit zero, release=true, gate_6 frames, FLOOR 6 and TRACE DONE.",
+              "false_pass": "Offscreen Dummy audio route skips first-run settings.",
+              "control": "Repeat with -Safe. Inspect actual threads, JSON, hashes and engine errors even on exit zero.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Align W01 traces. Inspect S01 scene bindings and GPU backing across final bodies. Compare cold uploads, reuse and S06 RGBAF. If none qualify, verify exclusion reasons for every large candidate.",
+              "expect": "Report actual multiplicity, updated W04 reserve and S23 fit if present. No float strips.",
+              "false_pass": "Three views alias one allocation.",
+              "control": "Check actual image identity and overlap times. Recompute affected peers after revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trace 4096 × 2048 RGBA8 without mips (32 MiB) and with mips, mapping failure after retirement, rejected submit and failed wait in source. For actual strips check rows = floor(8388608 / (4 × mip width × granule)) × granule, clipped at mip end.",
+              "expect": "Boundary bypasses. Eligible bytes match the source across mips. Only retired setup failures fall through.",
+              "false_pass": "A returned RID masks failure.",
+              "control": "Trace failure branches through texture_create independently. Reject added retries, premature frees or false completion.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual For any trial follow two confirmed competing reads and an unrelated small read. Quit during transfer, then repeat through first effect use. In Boost and Safe trigger window close with the large request active, another deferred and mandatory covered effects pending. Repeat by direct quit and at menu.",
+              "expect": "Background competitor defers, small reads proceed and ownership drains exactly once. On close no new independent work starts. Covered demand still drains, the owner joins each start once, and quit completes without timeout.",
+              "false_pass": "A cached request never contends.",
+              "control": "Verify initial misses, distinct worker intervals and no new demand wait. Without a trial record the observed stop condition. Verify the forced close reaches the waiting pump before the mount shortcut. Record last queue, bypass and collected path IDs.",
+              "covers": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:50.843195+00:00",
+      "reason": "At 4ab06365b, W03 retains performance, quality and baseline checks. Direct first-use requests can bypass the queue limit. Count starts separately from joins.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Reconcile W01 timing, S01 physical texture identity and available memory consumers against this build.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One shared backing image changes the request count and burst reserve."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Verify manifest source 6b1d9928d, six patches and template. For diagnostic engine changes follow isolated Build.txt with reviewed hashes, reverse checks, version and driver checks. Use GODOT_4_8.md native setup and both fixtures. Refresh both shader ZIPs after renderer changes. Run pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin per isolated build.",
+              "expect": "Both fixtures report ok. Export exits zero with matching hashes, pose and shader counts.",
+              "false_pass": "An older template passes with a warning.",
+              "control": "Check hashes and import logs against reviewed inputs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "& $GodotBin --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \"-gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_final_boss_views.gd\" -gexit",
+              "expect": "Exit zero. Verify queued handoff, exit collection and final models. Extend test_shader_warmup with deferred admission, explicit demand and close during the active cover.",
+              "false_pass": "Dummy rendering runs synchronously.",
+              "control": "Check three file headers, named assertions and no disabled warmup. Require live coverage separately. Force a multi-frame in-flight read in a controlled seam and assert progress while optional work stays deferred. Observe PipelinePace reservations before and after the change.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Seed 1239528712 -Hero blade -Floors 6 -Cap 60",
+              "expect": "Exit zero, release=true, gate_6 frames, FLOOR 6 and TRACE DONE.",
+              "false_pass": "Offscreen Dummy audio route skips first-run settings.",
+              "control": "Repeat with -Safe. Inspect actual threads, JSON, hashes and engine errors even on exit zero.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Align W01 traces. Inspect S01 scene bindings and GPU backing across final bodies. Compare cold uploads, reuse and S06 RGBAF. If none qualify, verify exclusion reasons for every large candidate.",
+              "expect": "Report actual multiplicity, updated W04 reserve and S23 fit if present. No float strips.",
+              "false_pass": "Three views alias one allocation.",
+              "control": "Check actual image identity and overlap times. Recompute affected peers after revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trace 4096 × 2048 RGBA8 without mips (32 MiB) and with mips, mapping failure after retirement, rejected submit and failed wait in source. For actual strips check rows = floor(8388608 / (4 × mip width × granule)) × granule, clipped at mip end.",
+              "expect": "Boundary bypasses. Eligible bytes match the source across mips. Only retired setup failures fall through.",
+              "false_pass": "A returned RID masks failure.",
+              "control": "Trace failure branches through texture_create independently. Reject added retries, premature frees or false completion.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual For any trial follow two confirmed competing reads and an unrelated small read. Quit during transfer, then repeat through first effect use. In Boost and Safe trigger window close with the large request active, another deferred and mandatory covered effects pending. Repeat by direct quit and at menu.",
+              "expect": "Background competitor defers, small reads proceed and ownership drains exactly once. On close no new independent work starts. Covered demand still drains, the owner joins each start once, and quit completes without timeout.",
+              "false_pass": "A cached request never contends.",
+              "control": "Verify initial misses, distinct worker intervals and no new demand wait. Without a trial record the observed stop condition. Verify the forced close reaches the waiting pump before the mount shortcut. Record last queue, bypass and collected path IDs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for stageMiB, fence and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.411727+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Bound concurrent Vulkan upload pressure.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Reduce measured pressure or exposed delay without degrading play. Retain the baseline if concurrency is harmless.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve full visible detail, control, gameplay and clean shutdown in both modes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three matched ordinary baseline and trial pairs per mode and device using W01 with audio, identical cap, hero, route and settings. Separate fresh, returning and OS cache states. Include late recorded combat.",
+              "expect": "Require a repeatable gain above baseline spread and clock error. Compare private bytes, local and nonlocal usage, faults, queue delays, input-to-control and p95, p99, worst frames and missed deadlines by phase.",
+              "false_pass": "A faster cover moves stalls into combat.",
+              "control": "Remove probes. Reject repeatable losses through first boss use, combat and return. Without a trial confirm the stop condition in repeated baseline traces.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On visible Boost and Play Safe inspect two portals, two death restarts, private Continue and all three final bodies. Close during a read and after idle.",
+              "expect": "Moving cover, walls, warnings, cues, first attack, restored tick and damage match. No hung exit, lost effects or validation errors.",
+              "false_pass": "A distant shot conceals corrupt mips or a launcher exits before the player.",
+              "control": "Compare near and distant frames and every mip in a separate GPU capture. Verify the child exits and Safe drains outstanding commands.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched W03 trial use python3 docs/optimization/measure.py template W03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Reconcile W01 timing, S01 physical texture identity and available memory consumers against this build.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One shared backing image changes the request count and burst reserve."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Verify manifest source 6b1d9928d, six patches and template. For diagnostic engine changes follow isolated Build.txt with reviewed hashes, reverse checks, version and driver checks. Use GODOT_4_8.md native setup and both fixtures. Refresh both shader ZIPs after renderer changes. Run pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin per isolated build.",
+              "expect": "Both fixtures report ok. Export exits zero with matching hashes, pose and shader counts.",
+              "false_pass": "An older template passes with a warning.",
+              "control": "Check hashes and import logs against reviewed inputs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "& $GodotBin --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \"-gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_final_boss_views.gd\" -gexit",
+              "expect": "Exit zero. Verify queued handoff, exit collection and final models. Extend test_shader_warmup with deferred admission, explicit demand and close during the active cover.",
+              "false_pass": "Dummy rendering runs synchronously.",
+              "control": "Check three file headers, named assertions and no disabled warmup. Require live coverage separately. Force a multi-frame in-flight read in a controlled seam and assert progress while optional work stays deferred. Observe PipelinePace reservations before and after the change.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Seed 1239528712 -Hero blade -Floors 6 -Cap 60",
+              "expect": "Exit zero, release=true, gate_6 frames, FLOOR 6 and TRACE DONE.",
+              "false_pass": "Offscreen Dummy audio route skips first-run settings.",
+              "control": "Repeat with -Safe. Inspect actual threads, JSON, hashes and engine errors even on exit zero.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Align W01 traces. Inspect S01 scene bindings and GPU backing across final bodies. Compare cold uploads, reuse and S06 RGBAF. If none qualify, verify exclusion reasons for every large candidate.",
+              "expect": "Report actual multiplicity, updated W04 reserve and S23 fit if present. No float strips.",
+              "false_pass": "Three views alias one allocation.",
+              "control": "Check actual image identity and overlap times. Recompute affected peers after revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trace 4096 × 2048 RGBA8 without mips (32 MiB) and with mips, mapping failure after retirement, rejected submit and failed wait in source. For actual strips check rows = floor(8388608 / (4 × mip width × granule)) × granule, clipped at mip end.",
+              "expect": "Boundary bypasses. Eligible bytes match the source across mips. Only retired setup failures fall through.",
+              "false_pass": "A returned RID masks failure.",
+              "control": "Trace failure branches through texture_create independently. Reject added retries, premature frees or false completion.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual For any trial follow two confirmed competing reads and an unrelated small read. Quit during transfer, then repeat through first effect use. In Boost and Safe trigger window close with the large request active, another deferred and mandatory covered effects pending. Repeat by direct quit and at menu.",
+              "expect": "Background competitor defers, small reads proceed and ownership drains exactly once. On close no new independent work starts. Covered demand still drains, the owner joins each start once, and quit completes without timeout.",
+              "false_pass": "A cached request never contends.",
+              "control": "Verify initial misses, distinct worker intervals and no new demand wait. Compare first use of a deferred path with first use of an already submitted path. Only the former starts a new read. Without a trial record the observed stop condition. Verify the forced close reaches the waiting pump before the mount shortcut. Record last queue, bypass and collected path IDs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for stageMiB, fence and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

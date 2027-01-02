@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan suspension of speculative work and proven invisible decoration updates under full Mac occlusion, preserving foreground cap, simulation, saves, sound and the first visible frame.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "M05 · Pause invisible work while fully occluded",
+  "objective": "Reduce wasted Mac energy while every game pixel is hidden. Recover the exact decoration phase on the first presented frame.",
+  "current": "Godot can suppress presentation while scripts still process. The curse room refreshes its sigils and crystal glow every process call. MacFloorWarm can read surfaces, register materials and prebuild view parts before Play.",
+  "evidence": "The pinned Mac delegate tracks occlusion separately from focus. Current materials derive from elapsed time and event state. Residual energy cost is unmeasured.",
+  "expected": "Suspend eligible speculative submissions and proven invisible material updates. Retain the baseline wherever there is no measurable safe saving.",
+  "cause": "Stopping an entire scene would also stop required work. Presentation can resume between a script check and draw.",
+  "path": "Cover the game at a curse altar → AppKit occlusion changes → window_can_draw becomes false → SimDriver and CurseRoomView still process → uncover → first draw must show the current pulse or spent altar.",
+  "strategy": "Measure remaining work after engine suppression. Reuse existing scheduling gates and pilot one independently recoverable visual effect.",
+  "constraints": "Mac · Apple silicon Metal · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Set GODOT=\"$PWD/build/macos/Godot.app/Contents/MacOS/Godot\", verify user data stays in the disposable HOME and prepare with bash scripts/native/ensure.sh debug.",
+  "exclusions": "No global throttle, engine patch, gameplay pause, camera culling, shader edits, new worker or Windows policy.",
+  "dependencies": "Use S00 timings. Reconcile M04 and S23 admission with S17 and S18 reveal behavior where delivered.",
+  "risks": "A focus proxy freezes a partly visible game. A stale budget can authorize another worker after hiding.",
+  "recovery": "Revert only the failing branch and rerun matched occlusion and reveal. Retain conservative refusal of unsafe optional work.",
+  "notes": "Pinned Godot sources for DisplayServerMacOS::window_can_draw and can_any_window_draw at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/macos/display_server_macos.mm and windowDidChangeOcclusionState at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/macos/godot_window_delegate.mm . Check Main::iteration at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/main/main.cpp and RenderingServerDefault::draw at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/servers/rendering/rendering_server_default.cpp . Earlier estimate · P3 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Mac · Apple silicon Metal",
+    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "title": "Gate only optional starts and recoverable material writes",
+      "objective": "Distinguish a hidden game window from lost focus, a loading cover and other render consumers.",
+      "current": "At the engine pin, platform/macos/godot_window_delegate.mm updates is_visible from AppKit occlusion and window visibility on occlusion change and deminiaturization. DisplayServerMacOS::window_can_draw returns it. Focus is independent.",
+      "evidence": "Main::iteration in main/main.cpp processes before testing any drawable window or additional output. Pending resources can still trigger a draw. SimDriver emits ticks for saves and audio separately from frame sync.",
+      "cause": "A second window, offscreen consumer or unexpected draw could show stale materials.",
+      "expected": "A fresh main-thread visibility decision for each eligible consumer. Decoration remains current on any draw. Hidden or uncertain Mac visibility allows zero new speculative chunks.",
+      "ownership": "CurseRoomView owns its gate and dirty bit. M04 and S23 check visibility at admission independently of any room. BootWarm drives MacFloorWarm independently of the room.",
+      "patterns": "Reuse HudStill’s render signal lifetime and any delivered main-thread drawable query. FxTextures creates individual sigil materials.",
+      "approach": "Review #9 of 34 · Background energy. Measure power and wakeups with the window completely hidden. Check immediate response on return. No benefit is expected while the game is visible. Measure residual work first. On standalone Mac Metal validate the sole root ID against DisplayServer.get_window_list(). After observing it drawable, defer only while window_can_draw(id) returns false and has_additional_outputs() is false. Recheck each process. Keep normal writes for uncertainty, partial visibility, SubViewport consumers, embedded editor, movie output, scripted shots and captures.",
+      "changes": "In curse_room_view.gd preserve setup, _t, calm and wall motion. Split private sigil alpha, turn and emission writes from _apply. Mark dirty on deferral. Clear after applying current values during normal processing or, if still dirty, at frame_pre_draw before submission. Never advance time twice. Disconnect on exit and refresh on reentry. Extend test_curse_room_view.gd with injected visibility cases. In MacFloorWarm.step, keep the stop/run/view handoff first. Check visibility before optional surface, material and prebuild slices. Preserve partial progress for the floor queue. Never pause BootWarm._process or block a worker on visibility.",
+      "constraints": "Do not wait for a tick or frame_post_draw to resume. Keep shader restoration, icon cleanup, ViewWarmup joins, covered work and shutdown live. The first_floor_assets worker must finish before common_done() publishes the caches.",
+      "edges": "The altar can become spent while hidden or retire before a draw. Recompute from the attached room only. Never replay skipped setters.",
+      "fallback": "Keep writes unchanged if callbacks already stop, first-draw ordering fails or costs outweigh savings. Keep sufficient admission checks.",
+      "shared": "Required input from S00. Match S00 traces. Watch delivered sampler and admission sources when present. If M04 or S23 accepts a cached positive sample after hiding, revise that owner to invalidate its generation and timing history before dispatch. Drain outstanding work with its charge intact. Requalify after reveal. Report absent peers separately from existing MacFloorWarm activity. Preserve S17 completion flags and S18 pending reward poses. Remove any conflicting parent gate and retest both reveals. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For M05, record power, wakeups, input and applicable common guardrails in the tracker. Use metal. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Keep the room signal independent of optional loading. Visibility never establishes pressure or grants budget by itself.",
+      "regression": "Compare elapsed phase, first draw, real-time cadence, audio and Continue.",
+      "observations": "Record drawable edges, process and material counts, worker starts, display intervals and energy over equal wall time. On Metal identify the early asset worker and remaining BootWarm._mac owner slices including view prebuild. common_done alone cannot certify idle time.",
+      "prohibited": "No edits to Engine.max_fps, VSync, physics, input, audio, saves or mandatory warmup.",
+      "sources": [
+        {
+          "file": "docs/macos/README.md",
+          "line": 30,
+          "anchor": "test \"$(git -C \"$engine\" rev-parse HEAD)\" = 6b1d9928daae3867beddb1110a99468b4b09cf34",
+          "why": "Pinned engine revision."
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 93394,
+          "anchor": "\"name\": \"get_window_list\",",
+          "why": "Enumerate IDs."
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 94202,
+          "anchor": "\"name\": \"window_can_draw\",",
+          "why": "Window-specific drawable query."
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 96946,
+          "anchor": "\"name\": \"has_additional_outputs\",",
+          "why": "Additional output guard."
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 111366,
+          "anchor": "\"name\": \"is_embedded_in_editor\",",
+          "why": "Embedded game check."
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 111377,
+          "anchor": "\"name\": \"get_write_movie_path\",",
+          "why": "Movie capture guard."
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 266783,
+          "anchor": "\"name\": \"get_current_rendering_driver_name\",",
+          "why": "Active renderer check."
+        },
+        {
+          "file": "src/app/run_seeds.gd",
+          "line": 38,
+          "anchor": "if \"-s\" in args or \"--script\" in args:",
+          "why": "Recognize scripted launches."
+        },
+        {
+          "file": "scripts/shots/tour.gd",
+          "line": 140,
+          "anchor": "var image := root.get_texture().get_image()",
+          "why": "Texture capture consumer."
+        },
+        {
+          "file": "src/app/sim_driver.gd",
+          "line": 129,
+          "anchor": "world.step(last_frame)",
+          "why": "Gameplay clock and tick dispatch."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 494,
+          "anchor": "driver.frame_ticked.connect(view.sync)  # The views sync once a frame, on the latest tick",
+          "why": "Frame sync distinct from ticks."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 499,
+          "anchor": "driver.ticked.connect(audio.sync.bind(driver.reader))",
+          "why": "Tick audio."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 529,
+          "anchor": "saves.after_tick(driver.world, run, _stage_seed)",
+          "why": "Save boundary."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 43,
+          "anchor": "return 1.0 if ViewWarmup.common_done() else 0.0",
+          "why": "Startup waits on common preparation."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 201,
+          "anchor": "for i in ShaderWarmup.FRAMES + 1:",
+          "why": "Covered process steps."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 180,
+          "anchor": "Engine.max_fps = 0 if String(v) == \"off\" else int(v)",
+          "why": "Player cap owner."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 819,
+          "anchor": "_sync_view(&\"events\", events)  # v0.5.0 EV",
+          "why": "Event sync."
+        },
+        {
+          "file": "src/presentation/world_view/event_pedestal_views.gd",
+          "line": 87,
+          "anchor": "curse_room = CurseRoomView.new()",
+          "why": "Room lifetime."
+        },
+        {
+          "file": "src/presentation/world_view/event_pedestal_views.gd",
+          "line": 168,
+          "anchor": "_glyphs[k].rotation.y += turn * delta",
+          "why": "Incremental yaw cannot skip deltas."
+        },
+        {
+          "file": "src/presentation/world_view/reward_views.gd",
+          "line": 185,
+          "anchor": "light.light_energy = move_toward(",
+          "why": "Path-dependent easing."
+        },
+        {
+          "file": "src/presentation/world_view/curse_room_view.gd",
+          "line": 161,
+          "anchor": "_apply()",
+          "why": "Initial application."
+        },
+        {
+          "file": "src/presentation/world_view/curse_room_view.gd",
+          "line": 215,
+          "anchor": "if not calm:",
+          "why": "Time accumulation."
+        },
+        {
+          "file": "src/presentation/world_view/curse_room_view.gd",
+          "line": 222,
+          "anchor": "if spent():",
+          "why": "Spent state wins."
+        },
+        {
+          "file": "src/presentation/world_view/curse_room_view.gd",
+          "line": 243,
+          "anchor": "(m as ShaderMaterial).set_shader_parameter(\"alpha\", k / GLOW_HI)",
+          "why": "Private sigil uniform."
+        },
+        {
+          "file": "src/presentation/world_view/curse_room_view.gd",
+          "line": 248,
+          "anchor": "sigils[j].position.y = SIGIL_Y + 0.05 * sin(_t * 0.9 + _phase[j])",
+          "why": "Keep transform updates."
+        },
+        {
+          "file": "src/presentation/world_view/curse_room_view.gd",
+          "line": 251,
+          "anchor": "glow_mats[i].emission_energy_multiplier = g * (2.6 if i % 2 == 0 else 2.0)",
+          "why": "Crystal emission."
+        },
+        {
+          "file": "src/presentation/world_view/fx_textures.gd",
+          "line": 148,
+          "anchor": "var m := ShaderMaterial.new()",
+          "why": "Fresh material per sigil."
+        },
+        {
+          "file": "src/presentation/hud/hud_still.gd",
+          "line": 104,
+          "anchor": "RenderingServer.frame_pre_draw.connect(step)",
+          "why": "Draw signal pattern."
+        },
+        {
+          "file": "tests/unit/presentation/test_curse_room_view.gd",
+          "line": 22,
+          "anchor": "func _world() -> World:",
+          "why": "Curse fixture."
+        },
+        {
+          "file": "tests/unit/presentation/test_curse_room_view.gd",
+          "line": 192,
+          "anchor": "EventLab.pick(w, t.choice_count())  # the last choice",
+          "why": "Actual choice."
+        },
+        {
+          "file": "tests/support/event_lab.gd",
+          "line": 77,
+          "anchor": "if not rare:  # TEST SETUP: 1-2 event rooms on every floor, repeats allowed (more pedestals to test)",
+          "why": "Default fixture forces event frequency."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused runner."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Trace the extra Metal asset producer alongside kit work."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 56,
+          "anchor": "if _mac != null and _mac.step(get_parent() as Main):",
+          "why": "BootWarm drives optional work before hall readiness."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 41,
+          "anchor": "if main.loads.stopping or main.run != null or main.view != null:",
+          "why": "Run, view and stop handoff precedes speculative slices."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 30,
+          "anchor": "var first := FloorPrograms.pending()",
+          "why": "Covered queue takes over pending programs."
+        }
+      ],
+      "watch": [
+        "docs/macos/README.md",
+        "native/api/extension_api.json",
+        "src/app/run_seeds.gd",
+        "scripts/shots/tour.gd",
+        "src/app/sim_driver.gd",
+        "src/app/main.gd",
+        "src/app/boot_warm.gd",
+        "src/app/cover_loads.gd",
+        "src/application/game_settings.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/event_pedestal_views.gd",
+        "src/presentation/world_view/reward_views.gd",
+        "src/presentation/world_view/curse_room_view.gd",
+        "src/presentation/world_view/fx_textures.gd",
+        "src/presentation/hud/hud_still.gd",
+        "tests/unit/presentation/test_curse_room_view.gd",
+        "tests/support/event_lab.gd",
+        "scripts/ci/gut_shard.sh",
+        "project.godot",
+        "tests/unit/presentation/test_event_views.gd",
+        "src/app/mac_floor_warm.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/app/floor_assembly.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "Deferred materials match continuous processing at the next draw and no retired view receives callbacks.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "Actual optional admission stops on lost visibility despite an earlier valid sample. Neighboring views keep their independent update rules.",
+          "refs": [
+            "R1",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_curse_room_view.gd,res://tests/unit/presentation/test_event_views.gd -gexit",
+          "expect": "Exit zero with all 17 existing tests and added cases if implemented. No errors or skips. Exercise hidden intervals with unequal deltas, calm, spent and detach.",
+          "false_pass": "Headless always bypasses the gate or a clock getter hides stale pixels.",
+          "control": "If changed, inject visible then hidden. Verify skipped writes, call the draw handler before another process and compare actual uniforms, crystal emission and wall height to a continuously updated twin. Repeat with additional output and invalid ID for uninterrupted updates.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Trace delivered M04 and S23 together. Hide after a positive sample, deliver an older success, then restore. Inspect S17 completion and S18 reward reveal across that interval. On prepared cold and repeat Mac launches, hide mid-slice, then uncover and press Play immediately. Repeat with a hidden quit.",
+          "expect": "Zero new speculative starts until fresh visibility and any required budget and timing return. No stale adoption, early charge release or skipped sibling state. Document absent hooks. Confirm common_done(), first-floor completion and clean shutdown without waiting for visibility in a worker.",
+          "false_pass": "The worker was never eligible.",
+          "control": "Prove a visible positive control with valid injected headroom and timing. Check a late completion and a fresh eligible retry. Keep Metal preparation enabled in both builds. Trace actual owner slices separately from compulsory boot, joins and covered work. Compare time to control and first combat stalls.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect M05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for power, wakeups, input and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Matched Mac measurements justify each retained change without shifting work into foreground play or loading.",
+      "refs": [
+        "R1",
+        "C1",
+        "C2",
+        "C4"
+      ]
+    },
+    {
+      "text": "First-frame visuals, active and paused gameplay, audio, settings and durable progress match baseline.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Alternate three baseline and candidate pairs with S00 settings, identical Mac, power, thermals, caches and audio. Launch \"$GODOT\" --path . -- --seed=N with a verified ordinary blade curse floor. Compare 30 seconds each visible, unfocused but partly exposed, fully covered by another app and restored. Repeat at 120 Hz where supported and at a quiet eligible portal.",
+      "expect": "Lower hidden CPU time or energy beyond baseline spread. Compare wakeups, GPU and submission time, p95/p99, worst, misses, first response and portal-to-control. Reject repeatable losses beyond spread, including wake spikes.",
+      "false_pass": "App Nap or native draw suppression explains both results.",
+      "control": "Use Instruments to align actual visibility with presentation. Isolate each gate and repeat without probes. Seek N in 300–359 with EventLab.world(N, 1, &\"blade\", [], true), confirm in play or use a known private save. Stop unchanged on no residual gain.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Minimize, hide, switch Spaces and rapidly uncover during altar animation, pause, combat and portal. Test another game window and temporarily register then unregister an additional output. Close while hidden and Continue from the private save. Compare consecutive portals and two death restarts.",
+      "expect": "First visible sigils, crystal pulse, pedestal, reward, warnings, walls and shadows match. Tick order, RNG, damage, input, cap, music, cues and restored room agree.",
+      "false_pass": "Recording forces drawing or a later correct frame masks the first.",
+      "control": "Check actual drawable transitions and first presented frame against elapsed-phase reference without registering capture, using an external view if necessary. Compare collision and minimap after leaving spawn. Verify additional output separately and check save readback after relaunch.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched M05 trial use python3 docs/optimization/measure.py template M05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:26:15.908534+00:00",
+      "reason": "Use the window ID argument explicitly, match ordinary event selection, and verify CPU wakeups and additional output cleanup without widening the pilot.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched Mac measurements justify each retained change without shifting work into foreground play or loading.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First-frame visuals, active and paused gameplay, audio, settings and durable progress match baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate three baseline and candidate pairs with S00 settings, identical Mac, power, thermals, caches and audio. Launch \"$GODOT\" --path . -- --seed=N with a verified ordinary blade curse floor. Compare 30 seconds each visible, unfocused but partly exposed, fully covered by another app and restored. Repeat at 120 Hz where supported and at a quiet eligible portal.",
+              "expect": "Lower hidden CPU time or energy beyond baseline spread. Compare Metal submission, GPU time, energy, p95/p99, worst, missed frames, first response and portal-to-control. Reject repeatable losses beyond spread, including wake spikes.",
+              "false_pass": "App Nap or native draw suppression explains both results.",
+              "control": "Match actual drawable and presentation intervals in Instruments. Isolate each gate and repeat without probes. Select N using EventLab.world with rare=true and confirm in play. Stop unchanged on no residual gain.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Minimize, hide, switch Spaces and rapidly uncover during altar animation, pause, combat and portal. Test another window and a registered output. Close while hidden and Continue from the private save. Compare consecutive portals and two death restarts.",
+              "expect": "First visible sigils, crystal pulse, pedestal, reward, warnings, walls and shadows match. Tick order, RNG, damage, input, cap, music, cues and restored room agree.",
+              "false_pass": "Recording forces drawing or a later correct frame masks the first.",
+              "control": "Check actual drawable transitions and first presented frame against elapsed-phase reference without registering capture, using an external view if necessary. Compare collision and minimap after leaving spawn. Verify additional output separately and check save readback after relaunch.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Deferred materials match continuous processing at the next draw and no retired view receives callbacks.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Actual optional admission stops on lost visibility despite an earlier valid sample. Neighboring views keep their independent update rules.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_curse_room_view.gd,res://tests/unit/presentation/test_event_views.gd -gexit",
+              "expect": "Exit zero with all 17 existing tests and added cases if implemented. No errors or skips. Exercise hidden intervals with unequal deltas, calm, spent and detach.",
+              "false_pass": "Headless always bypasses the gate or a clock getter hides stale pixels.",
+              "control": "Inject valid visible then hidden observations. Verify skipped setters, invoke the pre-draw handler before another process and compare actual uniforms, fallback emission and wall height against a continuously updated twin. Repeat with additional output and invalid ID for uninterrupted writes.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace M04 and S23 together if present. Hide immediately after a valid sample, deliver an older success, then restore. Inspect S17 completion and S18 reward reveal across that interval.",
+              "expect": "Zero new starts until fresh visibility, budget and timing return. No stale adoption, early charge release or skipped sibling state. Document absent hooks.",
+              "false_pass": "The worker was never eligible.",
+              "control": "Prove a visible positive control with valid injected headroom and timing. Check a late completion and a fresh eligible retry. With no worker, trace the compulsory boot path separately.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:24.965825+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan suspension of speculative work and proven invisible decoration updates under full Mac occlusion, preserving foreground cap, simulation, saves, sound and the first visible frame.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched Mac measurements justify each retained change without shifting work into foreground play or loading.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First-frame visuals, active and paused gameplay, audio, settings and durable progress match baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate three baseline and candidate pairs with S00 settings, identical Mac, power, thermals, caches and audio. Launch \"$GODOT\" --path . -- --seed=N with a verified ordinary blade curse floor. Compare 30 seconds each visible, unfocused but partly exposed, fully covered by another app and restored. Repeat at 120 Hz where supported and at a quiet eligible portal.",
+              "expect": "Lower hidden CPU time or energy beyond baseline spread. Compare wakeups, GPU and submission time, p95/p99, worst, misses, first response and portal-to-control. Reject repeatable losses beyond spread, including wake spikes.",
+              "false_pass": "App Nap or native draw suppression explains both results.",
+              "control": "Use Instruments to align actual visibility with presentation. Isolate each gate and repeat without probes. Seek N in 300–359 with EventLab.world(N, 1, &\"blade\", [], true), confirm in play or use a known private save. Stop unchanged on no residual gain.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Minimize, hide, switch Spaces and rapidly uncover during altar animation, pause, combat and portal. Test another game window and temporarily register then unregister an additional output. Close while hidden and Continue from the private save. Compare consecutive portals and two death restarts.",
+              "expect": "First visible sigils, crystal pulse, pedestal, reward, warnings, walls and shadows match. Tick order, RNG, damage, input, cap, music, cues and restored room agree.",
+              "false_pass": "Recording forces drawing or a later correct frame masks the first.",
+              "control": "Check actual drawable transitions and first presented frame against elapsed-phase reference without registering capture, using an external view if necessary. Compare collision and minimap after leaving spawn. Verify additional output separately and check save readback after relaunch.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Deferred materials match continuous processing at the next draw and no retired view receives callbacks.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Actual optional admission stops on lost visibility despite an earlier valid sample. Neighboring views keep their independent update rules.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_curse_room_view.gd,res://tests/unit/presentation/test_event_views.gd -gexit",
+              "expect": "Exit zero with all 17 existing tests and added cases if implemented. No errors or skips. Exercise hidden intervals with unequal deltas, calm, spent and detach.",
+              "false_pass": "Headless always bypasses the gate or a clock getter hides stale pixels.",
+              "control": "If changed, inject visible then hidden. Verify skipped writes, call the draw handler before another process and compare actual uniforms, crystal emission and wall height to a continuously updated twin. Repeat with additional output and invalid ID for uninterrupted updates.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered M04 and S23 together. Hide after a positive sample, deliver an older success, then restore. Inspect S17 completion and S18 reward reveal across that interval.",
+              "expect": "Zero new starts until fresh visibility, budget and timing return. No stale adoption, early charge release or skipped sibling state. Document absent hooks.",
+              "false_pass": "The worker was never eligible.",
+              "control": "Prove a visible positive control with valid injected headroom and timing. Check a late completion and a fresh eligible retry. With no worker, trace the compulsory boot path separately.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:51.895752+00:00",
+      "reason": "At 4ab06365b, M05 retains performance, quality and baseline checks. The early Mac job overlaps the menu. Preserve joins and the handoff while checking optional work under occlusion.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Deferred materials match continuous processing at the next draw and no retired view receives callbacks.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Actual optional admission stops on lost visibility despite an earlier valid sample. Neighboring views keep their independent update rules.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_curse_room_view.gd,res://tests/unit/presentation/test_event_views.gd -gexit",
+              "expect": "Exit zero with all 17 existing tests and added cases if implemented. No errors or skips. Exercise hidden intervals with unequal deltas, calm, spent and detach.",
+              "false_pass": "Headless always bypasses the gate or a clock getter hides stale pixels.",
+              "control": "If changed, inject visible then hidden. Verify skipped writes, call the draw handler before another process and compare actual uniforms, crystal emission and wall height to a continuously updated twin. Repeat with additional output and invalid ID for uninterrupted updates.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered M04 and S23 together. Hide after a positive sample, deliver an older success, then restore. Inspect S17 completion and S18 reward reveal across that interval.",
+              "expect": "Zero new starts until fresh visibility, budget and timing return. No stale adoption, early charge release or skipped sibling state. Document absent hooks.",
+              "false_pass": "The worker was never eligible.",
+              "control": "Prove a visible positive control with valid injected headroom and timing. Check a late completion and a fresh eligible retry. With no worker, trace the compulsory boot path separately.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for power, wakeups, input and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:25.533531+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan suspension of speculative work and proven invisible decoration updates under full Mac occlusion, preserving foreground cap, simulation, saves, sound and the first visible frame.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched Mac measurements justify each retained change without shifting work into foreground play or loading.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First-frame visuals, active and paused gameplay, audio, settings and durable progress match baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate three baseline and candidate pairs with S00 settings, identical Mac, power, thermals, caches and audio. Launch \"$GODOT\" --path . -- --seed=N with a verified ordinary blade curse floor. Compare 30 seconds each visible, unfocused but partly exposed, fully covered by another app and restored. Repeat at 120 Hz where supported and at a quiet eligible portal.",
+              "expect": "Lower hidden CPU time or energy beyond baseline spread. Compare wakeups, GPU and submission time, p95/p99, worst, misses, first response and portal-to-control. Reject repeatable losses beyond spread, including wake spikes.",
+              "false_pass": "App Nap or native draw suppression explains both results.",
+              "control": "Use Instruments to align actual visibility with presentation. Isolate each gate and repeat without probes. Seek N in 300–359 with EventLab.world(N, 1, &\"blade\", [], true), confirm in play or use a known private save. Stop unchanged on no residual gain.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Minimize, hide, switch Spaces and rapidly uncover during altar animation, pause, combat and portal. Test another game window and temporarily register then unregister an additional output. Close while hidden and Continue from the private save. Compare consecutive portals and two death restarts.",
+              "expect": "First visible sigils, crystal pulse, pedestal, reward, warnings, walls and shadows match. Tick order, RNG, damage, input, cap, music, cues and restored room agree.",
+              "false_pass": "Recording forces drawing or a later correct frame masks the first.",
+              "control": "Check actual drawable transitions and first presented frame against elapsed-phase reference without registering capture, using an external view if necessary. Compare collision and minimap after leaving spawn. Verify additional output separately and check save readback after relaunch.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M05 trial use python3 docs/optimization/measure.py template M05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Deferred materials match continuous processing at the next draw and no retired view receives callbacks.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Actual optional admission stops on lost visibility despite an earlier valid sample. Neighboring views keep their independent update rules.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_curse_room_view.gd,res://tests/unit/presentation/test_event_views.gd -gexit",
+              "expect": "Exit zero with all 17 existing tests and added cases if implemented. No errors or skips. Exercise hidden intervals with unequal deltas, calm, spent and detach.",
+              "false_pass": "Headless always bypasses the gate or a clock getter hides stale pixels.",
+              "control": "If changed, inject visible then hidden. Verify skipped writes, call the draw handler before another process and compare actual uniforms, crystal emission and wall height to a continuously updated twin. Repeat with additional output and invalid ID for uninterrupted updates.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered M04 and S23 together. Hide after a positive sample, deliver an older success, then restore. Inspect S17 completion and S18 reward reveal across that interval. On prepared cold and repeat Mac launches, hide mid-slice, then uncover and press Play immediately. Repeat with a hidden quit.",
+              "expect": "Zero new speculative starts until fresh visibility and any required budget and timing return. No stale adoption, early charge release or skipped sibling state. Document absent hooks. Confirm common_done(), first-floor completion and clean shutdown without waiting for visibility in a worker.",
+              "false_pass": "The worker was never eligible.",
+              "control": "Prove a visible positive control with valid injected headroom and timing. Check a late completion and a fresh eligible retry. Keep Metal preparation enabled in both builds. Trace actual owner slices separately from compulsory boot, joins and covered work. Compare time to control and first combat stalls.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for power, wakeups, input and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

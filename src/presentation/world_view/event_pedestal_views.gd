@@ -56,6 +56,7 @@ var _roots: Array[Node3D] = []
 var _glyphs: Array[Node3D] = []
 var _glyph_mats: Array[StandardMaterial3D] = []
 var _lights: Array[OmniLight3D] = []
+var _done_applied: Array[bool] = []
 var _ring: MeshInstance3D
 var _ring_fill: Node3D
 var _fill_mat := StandardMaterial3D.new()
@@ -87,6 +88,7 @@ func setup(reader: WorldReader) -> void:
 		root.position = SimPlane.to_3d(reader.event_pos(k))
 		add_child(root)
 		_roots.append(root)
+		_done_applied.append(false)
 	if reader.event_curse_altar() >= 0:  # The dark room round it
 		curse_room = CurseRoomView.new()
 		add_child(curse_room)
@@ -166,20 +168,26 @@ func _process(delta: float) -> void:
 				spark.scale = Vector3.ONE * (1.0 if i % 3 == 0 else 0.6)
 	for k in _roots.size():
 		var state := _reader.event_state(k)
-		var c := GUARD if _reader.event_choice_cost(k, 0) == WorldReader.EVENT_COST_DEFEND else GLOW
+		# A spent Power Beacon still shimmers and responds to reduced motion.
+		var crystal := _crystals[k] if _crystals.has(k) else null
+		if crystal != null:
+			crystal.set_shader_parameter("clock", 0.0 if ViewPrefs.reduced_motion else _t)
+		var done := state == WorldReader.EVENT_DONE
+		if done and _done_applied[k]:
+			continue
+		var c := GUARD
 		var energy := GLYPH_ENERGY
 		var turn := 0.9
-		match state:
-			WorldReader.EVENT_ACTIVE:
-				c = GUARD  # A defence (the Ambush Cache's fight is gone)
-				energy = GLYPH_ENERGY * (1.0 + 0.6 * absf(sin(_t * 5.0)))
-				turn = 2.4
-			WorldReader.EVENT_DONE:
+		if state == WorldReader.EVENT_ACTIVE:
+			energy = GLYPH_ENERGY * (1.0 + 0.6 * absf(sin(_t * 5.0)))
+			turn = 2.4
+		else:
+			if _reader.event_choice_cost(k, 0) != WorldReader.EVENT_COST_DEFEND:
+				c = GLOW
+			if done:
 				energy = 0.15
 				turn = 0.0
-		if _crystals.has(k):
-			var crystal := _crystals[k]
-			crystal.set_shader_parameter("clock", 0.0 if ViewPrefs.reduced_motion else _t)
+		if crystal != null:
 			crystal.set_shader_parameter("energy", energy / GLYPH_ENERGY)
 			crystal.set_shader_parameter("progress", _power if _reader.event_defend() == k else 0.0)
 		var m := _glyph_mats[k]
@@ -194,9 +202,8 @@ func _process(delta: float) -> void:
 			_lights[k].light_color = CURSE_LIGHT if state == WorldReader.EVENT_READY else c
 			_lights[k].light_energy = CURSE_LIGHT_ENERGY * pulse * energy / GLYPH_ENERGY
 		_glyphs[k].rotation.y += turn * delta
-		_glyphs[k].position.y = (
-			GLYPH_Y + (sin(_t * 2.0 + k) * 0.06 if state != WorldReader.EVENT_DONE else -0.2)
-		)
+		_glyphs[k].position.y = GLYPH_Y + (sin(_t * 2.0 + k) * 0.06 if not done else -0.2)
+		_done_applied[k] = done
 
 
 ## The pedestal model: stepped hexagonal base, a slanted lectern, the glyph crystal and its light.

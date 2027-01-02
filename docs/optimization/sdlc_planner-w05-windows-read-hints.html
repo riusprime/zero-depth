@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce next-floor wait on Windows where existing mapped ranges permit safe advisory reads.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+  },
+  "title": "W05 · Test mapped-range hints on Windows",
+  "objective": "Determine whether an existing Windows mapping can hide costly page faults during one-floor lookahead.",
+  "current": "Boost and Play Safe share a patched player and separate PCK.",
+  "evidence": "The pinned Windows pack path seeks and reads. No mapped handoff or measured gain was established.",
+  "expected": "Retain covered loading unless a supported hint improves time to control.",
+  "cause": "Offset-based speculation cannot address a process view that the reader never owned.",
+  "path": "Portal → committed biome → models → Belfry CTEX → PCK read → kit surfaces → movement.",
+  "strategy": "Check ownership first. Restrict any later trial to a measured limiting range.",
+  "constraints": "Windows · Vulkan Boost and Play Safe · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use approved private Windows sessions. Verify effective Vulkan, quality and thread mode.",
+  "exclusions": "No loader redesign, simulation or renderer changes.",
+  "dependencies": "S25 supplies physical demand and W04 supplies budget via S23. Reconcile W01 and M06.",
+  "risks": "Stale mappings, competing I/O and additional physical pressure can harm play.",
+  "recovery": "Stop hints and retain normal demand. Revert only a qualified trial if needed.",
+  "notes": "References · Godot pack reader https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/core/io/file_access_pack.cpp · Windows reader https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/drivers/windows/file_access_windows.cpp · Registration https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/windows/os_windows.cpp · Microsoft https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-prefetchvirtualmemory Earlier estimate · P3 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Windows · Vulkan Boost and Play Safe",
+    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
+  },
+  "tasks": [
+    {
+      "kind": "verify",
+      "title": "Prove that a covered read uses an existing mapped view",
+      "objective": "Determine if one confirmed next-floor dependency can benefit from PrefetchVirtualMemory.",
+      "current": "At a Wispwood → Belfry portal, Main commits the destination and schedules FloorAssembly under cover. WorldViewRoot queues models with the new style. ViewWarmup retains wall textures in _kept. StageView asks for them again only with nonempty wall geometry. A missing face falls back to Ruins.",
+      "evidence": "The Belfry face remaps to a CTEX. In Godot 6b1d9928d, CompressedTexture2D._load_data opens through FileAccess. FileAccessPack opens the pack, seeks to pf.offset and forwards get_buffer. Windows registers FileAccessWindows, whose get_buffer uses fread. The six patches leave these readers intact.",
+      "cause": "The current path supplies a file position and destination buffer. Neither provides a stable view of the future file bytes. A hard fault elsewhere in the process proves nothing about that texture.",
+      "expected": "For each mode return reader, eligible range count, decision and any measured exposed interval. Expect zero qualifying mappings here. Leave unmeasured intervals unknown.",
+      "ownership": "Only the native loader could retain an existing readable process view. S25 owns the physical range claim. S23 controls admission and cancellation. The ordinary covered reader always owns demand and decode.",
+      "patterns": "Use W01 clocks and S25 evidence first. Check core/io/file_access_pack.cpp, platform/windows/os_windows.cpp and drivers/windows/file_access_windows.cpp at the manifest revision against actual patch headers and loaded extension.",
+      "approach": "Review #34 of 34 · Windows file hints. The current pack reader uses fread. This check needs an existing mapped range and costly faults. Keep it closed without both. Resolve the winning exported remap, PCK revision, entry offset and length. For each S25 candidate require a live mapping before dispatch through demand, with an owner that can defer unmap without blocking play. Match WPR/WPA hard faults by process, reader stack, virtual address, file offset and time. Require repeated cold faults dominating avoidable wait after retirement overlap, plus lead time. Reject uncorrelated faults, streamed reads, cache hits and unknowns.",
+      "changes": "Verify only. If a changed loader proves all conditions, have the coordinator revise this task to delivery first, naming and watching the actual native owner, S23 hook and tests. Rebuild both DLLs per native/README.md and re-export for any native changes. Trial one disabled-by-default call inside that owner via floor_lookahead.gd’s existing worker. Retain the view by opaque generation-bound handle. Validate entry bounds, offset ≥ view file start, delta = offset − start ≤ view size and 0 \u003c bytes ≤ size − delta. Check pointer arithmetic and page-rounded footprint. Resolve Kernel32 support, then PrefetchVirtualMemory(GetCurrentProcess(), 1, &range, 0) using WIN32_MEMORY_RANGE_ENTRY {base + delta, bytes}.",
+      "constraints": "Require a cheap cold signal, bounded time and physical cost including read amplification. Recheck S22 confirmed key, generation, cancellation and budget immediately before issue. Never pass a raw address to script. A successful hint guarantees neither residency nor adoption.",
+      "edges": "On skip or portal entry, stop submissions. If death, pressure or close races an issued hint, retain ownership through return, drain once and drop stale status. Do not retry. Keep physical cost reserved through process exit for a one-attempt trial. Never delay demand or unload a live view.",
+      "fallback": "Without a qualified owner stop unchanged. On failure keep normal covered reads. Disable any revised pilot, drain and restore the matched package if costs regress.",
+      "shared": "Required input from S25 W04. Check S25 aliases and CPU claims, including across restart. Use W04 fresh matching adapter and generation, normal pressure and applicable gates. S23 subtracts unreflected reservations once and applies timing. Return duplicate claims to S25 or stale grants to W04/S23 and repeat cancellation checks. M06 descriptor advice cannot authorize Windows addresses. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, return it to the relevant plan to revise the owning implementation and its consumers together. Keep this measurement task read-only. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. On a justified stop, reconcile conditional file watches and unused commands. Keep untested results pending. For W05, record faults, hintBytes, exposed and applicable common guardrails in the tracker. Use boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Return a rejection or validated capability to S25. Count advisory requests separately from adopted CPU payloads.",
+      "regression": "The procedural wall test checks five older biomes and omits Belfry. A nonnull fallback could conceal a missed asset.",
+      "observations": "Distinguish first CTEX demand in models from later kit reuse. Count a second physical read only with matching I/O. Record requested and actual disk bytes, hard-fault latency, late attempts, residual pressure, held frames and first visible response.",
+      "prohibited": "No new mapping, second buffer, manual page touches, extra worker, engine patch, cache purge or early warmup.",
+      "sources": [
+        {
+          "file": "docs/boost/engine/Build.txt",
+          "line": 40,
+          "anchor": "Base commit 6b1d9928daae3867beddb1110a99468b4b09cf34",
+          "why": "Pinned engine source."
+        },
+        {
+          "file": "docs/boost/engine/godot-template.json",
+          "line": 39,
+          "anchor": "\"patched_files\": {",
+          "why": "Nine patched files."
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 105,
+          "anchor": "if ((Get-FileHash \"$out/ZeroDepth.exe\").Hash -ne $actual) { throw 'Unexpected template' }",
+          "why": "Match the export against its template."
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 64,
+          "anchor": "binary_format/embed_pck=false",
+          "why": "Separate PCK for Boost."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 552,
+          "anchor": "MetaHooks.finish_floor(self)",
+          "why": "Carry commits before the next plan."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 409,
+          "anchor": "await loads.build_view(get_tree(), nodes[\"queue\"])",
+          "why": "Covered queue precedes reveal."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 96,
+          "anchor": "_view.queue_pools(q, _reader, _biome.palette)",
+          "why": "Staged pool construction."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 393,
+          "anchor": "ViewWarmup.warm.bind(",
+          "why": "Models bind the stage style."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 44,
+          "anchor": "_kept = StageView.wall_textures(biome).values()",
+          "why": "Retains wall textures."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 791,
+          "anchor": "out[pair[0]] = load(path) if ResourceLoader.exists(path) else null",
+          "why": "Demand after fallback selection."
+        },
+        {
+          "file": "assets/textures/kit/tex_wall_belfry.png.import",
+          "line": 6,
+          "anchor": "path=\"res://.godot/imported/tex_wall_belfry.png-901cc2710681231649aa576014b6215a.ctex\"",
+          "why": "Current CTEX remap. Verify exported identity."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 705,
+          "anchor": "kit.queue_build(_queue, displayed, wall_specs.size(), palette[\"cover\"], mood, geometry, tex)",
+          "why": "Materials reach wall construction."
+        },
+        {
+          "file": "tests/unit/presentation/test_procedural_wall.gd",
+          "line": 15,
+          "anchor": "&\"ruins\", &\"night_rocks\", &\"red_canyon\", &\"frozen_shore\", &\"starfall\"",
+          "why": "Belfry omitted from BIOMES."
+        },
+        {
+          "file": "tests/unit/presentation/test_procedural_wall.gd",
+          "line": 424,
+          "anchor": "assert_true((tex[\"face\"] as Texture2D).resource_path.ends_with(\"tex_wall_%s.png\" % b))",
+          "why": "Checks the face path only inside that loop."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 104,
+          "anchor": "'--audio-driver', 'Dummy', '--max-fps', '144', '--quit-after', '36000'",
+          "why": "Offscreen dummy audio diagnostic."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 140,
+          "anchor": "if ($proc.ExitCode -ne 0 -or $lines -notcontains 'TRACE DONE' -or",
+          "why": "Release route completion checks."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 33,
+          "anchor": "# The normal timing route has a blank in-memory profile, skipping first-run graphics.",
+          "why": "First-run graphics bypass."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 311,
+          "anchor": "await _frames(40)",
+          "why": "Forty extra frames after cover clearance."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 688,
+          "anchor": "var tex := wall_textures(prop_style) if not geometry.is_empty() else {}",
+          "why": "The kit lookup is conditional and may reuse retained textures."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 159,
+          "anchor": "Write-RunNote \"$file $((Get-FileHash -LiteralPath $file).Hash)\"",
+          "why": "Pack hashing precedes the timed route."
+        }
+      ],
+      "watch": [
+        "docs/boost/engine/Build.txt",
+        "docs/boost/engine/godot-template.json",
+        "scripts/export_boost.ps1",
+        "export_presets.cfg",
+        "src/app/main.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "assets/textures/kit/tex_wall_belfry.png.import",
+        "tests/unit/presentation/test_procedural_wall.gd",
+        "scripts/checks/measure_transitions.ps1",
+        "scripts/checks/transition_route.gd",
+        "docs/boost/engine/godot-125355.patch",
+        "docs/boost/engine/godot-125324.patch",
+        "docs/boost/engine/godot-126350.patch",
+        "docs/boost/engine/godot-particle-visibility.patch",
+        "docs/boost/engine/godot-motion-init.patch",
+        "docs/boost/engine/godot-loading.patch",
+        "src/app/cover_loads.gd",
+        "native/src/register_types.cpp",
+        "scripts/Play Safe.cmd",
+        "project.godot",
+        "docs/boost/PLAYTESTS.md",
+        "src/app/floor_lookahead.gd",
+        "src/app/floor_lookahead.gd.uid",
+        "src/app/windows_budget.gd",
+        "src/app/windows_budget.gd.uid",
+        "tests/unit/app/test_floor_lookahead.gd",
+        "tests/unit/app/test_floor_lookahead.gd.uid",
+        "native/README.md",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "A real address owner and limiting fault are proven together or the build stays unchanged.",
+          "refs": [
+            "R1",
+            "C1",
+            "C4"
+          ]
+        },
+        {
+          "text": "S25 exclusivity and W04 expiry survive cancellation. Resolve changed dependencies before any trial.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+          "refs": [
+            "R1",
+            "C3",
+            "C5"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual Trace the Belfry face through the actual pack and all six patch lists. If W01 lacks route evidence use pwsh -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 12151695 -Floors 3 -Cap 60 and repeat with -Safe.",
+          "expect": "Expect release=true, gate_2 and gate_3, verified styles, TRACE DONE, exit 0 and clean logs. Document the reader and refusal reason or owner proof.",
+          "false_pass": "An unrelated mapped DLL or driver fault overlaps models.",
+          "control": "Require matching file, address and lifetime. Inspect actual PCK reads. The helper hashes the source PCK and runs a copy in standalone mode. Use its trace for route identity only and verify cold storage separately.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Trace delivered S25 and W04 cases through S23 or their recorded zero-work outcomes. Compare an offset alone, pages overlapping a CPU claim, expiry at issue and same-seed restart during a held call.",
+          "expect": "No unsupported, duplicate, expired or stale grant. Hold any issued slot through drain. Record each peer disposition.",
+          "false_pass": "An always-disabled stub masks bad accounting.",
+          "control": "Without a mapping verify rejection before reservation and no new call site. For a revised pilot require one valid in-bounds attempt. Refuse a one-byte overrun. Simulate API failure separately and check normal demand without retry.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect W05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for faults, hintBytes, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Only retain repeatable exposed savings with no pressure or pacing regression.",
+      "refs": [
+        "R1",
+        "C1",
+        "C4"
+      ]
+    },
+    {
+      "text": "Preserve visual fidelity, gameplay, audio and input through cancellation and normal demand.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3",
+        "C5"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Reuse matched S25 and W01 evidence for an unchanged build. For a qualified trial alternate three audio-on off/on pairs per mode and cold or warm condition. Match gun seed 12151695, route, settings, cap and hardware. Compare alone then combined through late combat.",
+      "expect": "For eligible cold reads require median portal-to-displayed-movement gain above control spread and clock error in both orders. Require zero attempts when warm. Reject repeatable p95, p99, worst-frame, input, CPU, GPU, paging or I/O regression. Credit zero savings on refusal.",
+      "false_pass": "Hints warm the next comparison or shift faults into combat.",
+      "control": "Check storage state, issue count and subsequent demand. Inspect private bytes, available physical memory and adapter budgets separately from working set.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Reuse matching S25 evidence where unchanged. In each ordinary visible player compare consecutive portals, late Void choice, mid-fight Continue, death and two restarts against S25 with hints off. Include refusal and any qualified late cancellation.",
+      "expect": "Identical wall face and top, shadows, boss cues, RNG, damage, loot and reload. No pop-in or missed controls.",
+      "false_pass": "State equality hides missing walls and arrival motion hides delayed input.",
+      "control": "Walk edges against collision and minimap. Reverse direction at reveal and compare first visible movement and attack with audio on.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched W05 trial use python3 docs/optimization/measure.py template W05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:31:55.007442+00:00",
+      "reason": "Separate cold gains from warm refusal. Reuse matching controls on a verified unchanged reader and preserve evidence requirements for any future pilot.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only retain repeatable exposed savings with no pressure or pacing regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve visual fidelity, gameplay, audio and input through cancellation and normal demand.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Reuse matched S25 and W01 evidence for an unchanged build. For a qualified trial alternate three audio-on off/on pairs per mode and cold or warm condition. Match gun seed 12151695, route, settings, cap and hardware. Compare alone then combined through late combat.",
+              "expect": "Require median portal-to-displayed-movement improvement above baseline spread and clock error in both orders. Reject repeatable p95, p99, worst-frame, input, CPU, GPU, paging or I/O regression. Credit zero savings on refusal.",
+              "false_pass": "Hints warm the next comparison or shift faults into combat.",
+              "control": "Verify storage state, actual issue and subsequent demand. Inspect private bytes, available physical memory and adapter budgets separately from working set.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In each ordinary visible player compare two consecutive portals, late Void choice, mid-fight Continue, death and two restarts against S25 with hints off. Include refusal and any qualified late cancellation.",
+              "expect": "Identical wall face and top, shadows, boss cues, RNG, damage, loot and reload. No pop-in or missed controls.",
+              "false_pass": "State equality hides missing walls and arrival motion hides delayed input.",
+              "control": "Walk edges against collision and minimap. Reverse direction at reveal and compare first visible movement and attack with audio on.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A real address owner and limiting fault are proven together or the build stays unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S25 exclusivity and W04 expiry survive cancellation. Resolve changed dependencies before any trial.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Trace the Belfry face through the actual pack and all six patch lists. If W01 lacks route evidence use pwsh -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 12151695 -Floors 3 -Cap 60 and repeat with -Safe.",
+              "expect": "Expect release=true, gate_2 and gate_3, verified styles, TRACE DONE, exit 0 and clean logs. Document the reader and refusal reason or owner proof.",
+              "false_pass": "An unrelated mapped DLL or driver fault overlaps models.",
+              "control": "Require matching file, address and lifetime. Inspect actual PCK reads. The helper copies the pack and may warm caches, so never use it to establish cold delay.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Walk delivered S25 and W04 cases through S23. Compare a file offset alone, a page overlapping a CPU claim, expiry at issue and same-seed restart during a held call.",
+              "expect": "No unsupported, duplicate, expired or stale grant. Hold any issued slot through drain. Record each peer disposition.",
+              "false_pass": "An always-disabled stub masks bad accounting.",
+              "control": "For a revised pilot require one valid in-bounds attempt, then refuse a one-byte overrun and simulated API failure without retry. Without a mapping trace the rejection before reservation and confirm no new call site.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:25.894997+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce next-floor wait on Windows where existing mapped ranges permit safe advisory reads.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only retain repeatable exposed savings with no pressure or pacing regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve visual fidelity, gameplay, audio and input through cancellation and normal demand.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Reuse matched S25 and W01 evidence for an unchanged build. For a qualified trial alternate three audio-on off/on pairs per mode and cold or warm condition. Match gun seed 12151695, route, settings, cap and hardware. Compare alone then combined through late combat.",
+              "expect": "For eligible cold reads require median portal-to-displayed-movement gain above control spread and clock error in both orders. Require zero attempts when warm. Reject repeatable p95, p99, worst-frame, input, CPU, GPU, paging or I/O regression. Credit zero savings on refusal.",
+              "false_pass": "Hints warm the next comparison or shift faults into combat.",
+              "control": "Check storage state, issue count and subsequent demand. Inspect private bytes, available physical memory and adapter budgets separately from working set.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reuse matching S25 evidence where unchanged. In each ordinary visible player compare consecutive portals, late Void choice, mid-fight Continue, death and two restarts against S25 with hints off. Include refusal and any qualified late cancellation.",
+              "expect": "Identical wall face and top, shadows, boss cues, RNG, damage, loot and reload. No pop-in or missed controls.",
+              "false_pass": "State equality hides missing walls and arrival motion hides delayed input.",
+              "control": "Walk edges against collision and minimap. Reverse direction at reveal and compare first visible movement and attack with audio on.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A real address owner and limiting fault are proven together or the build stays unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S25 exclusivity and W04 expiry survive cancellation. Resolve changed dependencies before any trial.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Trace the Belfry face through the actual pack and all six patch lists. If W01 lacks route evidence use pwsh -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 12151695 -Floors 3 -Cap 60 and repeat with -Safe.",
+              "expect": "Expect release=true, gate_2 and gate_3, verified styles, TRACE DONE, exit 0 and clean logs. Document the reader and refusal reason or owner proof.",
+              "false_pass": "An unrelated mapped DLL or driver fault overlaps models.",
+              "control": "Require matching file, address and lifetime. Inspect actual PCK reads. The helper copies the pack and may warm caches, so never use it to establish cold delay.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered S25 and W04 cases through S23 or their recorded zero-work outcomes. Compare an offset alone, pages overlapping a CPU claim, expiry at issue and same-seed restart during a held call.",
+              "expect": "No unsupported, duplicate, expired or stale grant. Hold any issued slot through drain. Record each peer disposition.",
+              "false_pass": "An always-disabled stub masks bad accounting.",
+              "control": "Without a mapping verify rejection before reservation and no new call site. For a revised pilot require one valid in-bounds attempt. Refuse a one-byte overrun. Simulate API failure separately and check normal demand without retry.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:53.137279+00:00",
+      "reason": "At 4ab06365b, W05 retains performance, quality and baseline checks. The helper copies and hashes the pack. Verify cold demand independently from route confirmation and later reuse.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A real address owner and limiting fault are proven together or the build stays unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S25 exclusivity and W04 expiry survive cancellation. Resolve changed dependencies before any trial.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Trace the Belfry face through the actual pack and all six patch lists. If W01 lacks route evidence use pwsh -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 12151695 -Floors 3 -Cap 60 and repeat with -Safe.",
+              "expect": "Expect release=true, gate_2 and gate_3, verified styles, TRACE DONE, exit 0 and clean logs. Document the reader and refusal reason or owner proof.",
+              "false_pass": "An unrelated mapped DLL or driver fault overlaps models.",
+              "control": "Require matching file, address and lifetime. Inspect actual PCK reads. The helper copies the pack and may warm caches, so never use it to establish cold delay.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered S25 and W04 cases through S23 or their recorded zero-work outcomes. Compare an offset alone, pages overlapping a CPU claim, expiry at issue and same-seed restart during a held call.",
+              "expect": "No unsupported, duplicate, expired or stale grant. Hold any issued slot through drain. Record each peer disposition.",
+              "false_pass": "An always-disabled stub masks bad accounting.",
+              "control": "Without a mapping verify rejection before reservation and no new call site. For a revised pilot require one valid in-bounds attempt. Refuse a one-byte overrun. Simulate API failure separately and check normal demand without retry.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for faults, hintBytes, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:29.285092+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce next-floor wait on Windows where existing mapped ranges permit safe advisory reads.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only retain repeatable exposed savings with no pressure or pacing regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve visual fidelity, gameplay, audio and input through cancellation and normal demand.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Reuse matched S25 and W01 evidence for an unchanged build. For a qualified trial alternate three audio-on off/on pairs per mode and cold or warm condition. Match gun seed 12151695, route, settings, cap and hardware. Compare alone then combined through late combat.",
+              "expect": "For eligible cold reads require median portal-to-displayed-movement gain above control spread and clock error in both orders. Require zero attempts when warm. Reject repeatable p95, p99, worst-frame, input, CPU, GPU, paging or I/O regression. Credit zero savings on refusal.",
+              "false_pass": "Hints warm the next comparison or shift faults into combat.",
+              "control": "Check storage state, issue count and subsequent demand. Inspect private bytes, available physical memory and adapter budgets separately from working set.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reuse matching S25 evidence where unchanged. In each ordinary visible player compare consecutive portals, late Void choice, mid-fight Continue, death and two restarts against S25 with hints off. Include refusal and any qualified late cancellation.",
+              "expect": "Identical wall face and top, shadows, boss cues, RNG, damage, loot and reload. No pop-in or missed controls.",
+              "false_pass": "State equality hides missing walls and arrival motion hides delayed input.",
+              "control": "Walk edges against collision and minimap. Reverse direction at reveal and compare first visible movement and attack with audio on.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched W05 trial use python3 docs/optimization/measure.py template W05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A real address owner and limiting fault are proven together or the build stays unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S25 exclusivity and W04 expiry survive cancellation. Resolve changed dependencies before any trial.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Trace the Belfry face through the actual pack and all six patch lists. If W01 lacks route evidence use pwsh -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 12151695 -Floors 3 -Cap 60 and repeat with -Safe.",
+              "expect": "Expect release=true, gate_2 and gate_3, verified styles, TRACE DONE, exit 0 and clean logs. Document the reader and refusal reason or owner proof.",
+              "false_pass": "An unrelated mapped DLL or driver fault overlaps models.",
+              "control": "Require matching file, address and lifetime. Inspect actual PCK reads. The helper hashes the source PCK and runs a copy in standalone mode. Use its trace for route identity only and verify cold storage separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered S25 and W04 cases through S23 or their recorded zero-work outcomes. Compare an offset alone, pages overlapping a CPU claim, expiry at issue and same-seed restart during a held call.",
+              "expect": "No unsupported, duplicate, expired or stale grant. Hold any issued slot through drain. Record each peer disposition.",
+              "false_pass": "An always-disabled stub masks bad accounting.",
+              "control": "Without a mapping verify rejection before reservation and no new call site. For a revised pilot require one valid in-bounds attempt. Refuse a one-byte overrun. Simulate API failure separately and check normal demand without retry.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for faults, hintBytes, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

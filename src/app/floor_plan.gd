@@ -166,10 +166,12 @@ func _build_world() -> void:
 	# The floor's boss: drawn from its floor's pool, scaled like the enemies; its arena sizes the room.
 	var bosses := ContentCompiler.compile_bosses(repo)
 	run.scale_bosses(bosses)
-	var finals := ContentCompiler.compile_final_bosses(repo, run.table)  # The final boss's bodies
-	run.scale_bosses(finals)
+	var final_count := 0
 	var w: World
 	if arena_def != null:  # FB1; P2: the Ascension portal brought the hero here
+		var finals := ContentCompiler.compile_final_bosses(repo, run.table)
+		run.scale_bosses(finals)
+		final_count = finals.size()
 		w = FinalArenaScenario.build(
 			run,
 			arena_def,
@@ -240,7 +242,7 @@ func _build_world() -> void:
 			calm, true, BossFlow.arrival_length(w.tuning, calm, run.run_floor() == 1)  # AP: run_floor() counts across loops
 		)
 	if arena_def != null and w.approach == null:  # The first body rises (after the loadout: its hidden
-		FinalArenaScenario.begin(w, run, finals.size())  # catch-up counts); the approach begins it later
+		FinalArenaScenario.begin(w, run, final_count)  # catch-up counts); the approach begins it later
 	# The collectibles this floor can hold (the run's not yet collected), after every source is set up
 	CollectibleBook.arm(w, run, CollectibleBook.defs(repo), biome.id if arena_def == null else &"")
 	# The flow fields, once, from the walls the floor ended with (before a save is written into it)

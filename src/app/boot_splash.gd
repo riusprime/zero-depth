@@ -23,6 +23,7 @@ extends CanvasLayer
 ## TAIL: a warm launch's title is gone (hidden, input passes) while the jobs finish behind the menu.
 enum Phase { LOAD, WARM, FADE, TAIL }
 
+const MacMetal := preload("res://src/presentation/mac_metal.gd")
 const AssetJob := preload("res://src/presentation/asset_job.gd")
 const PipelinePace := preload("res://src/presentation/world_view/pipeline_pace.gd")
 const MAIN := "res://src/app/main.tscn"
@@ -278,6 +279,8 @@ func _process(delta: float) -> void:
 
 
 static func _read_scene(result: Array, path := MAIN) -> void:
+	if path == MAIN and OS.has_feature("macos"):
+		MacMetal.restore_shaders()
 	result.append(ResourceLoader.load(path, "PackedScene"))
 
 
